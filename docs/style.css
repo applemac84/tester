@@ -22,8 +22,7 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom));
-  background-attachment: fixed;
+  background-color: var(--sky-top);
   color: var(--text);
   font-family: var(--font);
   -webkit-user-select: none;
@@ -32,8 +31,9 @@ html, body {
   -webkit-text-size-adjust: 100%;
 }
 
+body { background: linear-gradient(180deg, var(--sky-top), var(--sky-bottom)) var(--sky-bottom); min-height: 100vh; }
 #app {
-  min-height: 100%;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));

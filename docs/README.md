@@ -1,0 +1,41 @@
+# Word Forge
+
+A small phonics game for iPad. A robot builds a bridge one block at a time; each block is earned by reading or building a word.
+
+## What's in a level (about 10 minutes)
+
+1. **Build the word** (4): hear a word, build it from letter blocks. One word is review from the level before.
+2. **Read it out loud** (3): the iPad's speech-to-text listens. If it hears the word, it celebrates. If not, it shows what it heard and offers *Hear it*, *Try again*, or *I said it*. It never says "wrong".
+3. **Word chain** (4): change one block to turn one word into the next (cake → make → made → fade).
+4. **Creature names** (2): made-up words. Record yourself, hear yourself, then hear how it should sound.
+5. **Fix the signal** (2): choose the word that makes a sentence make sense.
+
+Every word has a hint ladder: tap once to split it into chunks with the pattern highlighted, twice to hear the pattern sound, three times to hear the whole word.
+
+## Put it on the iPad
+
+1. On GitHub: **Settings → Pages → Build and deployment → Deploy from a branch**. Choose the branch and the `/docs` folder, then **Save**. After a minute or two the page shows the web address.
+2. On the iPad, open that address in **Safari**, tap **Share → Add to Home Screen**.
+3. Open it once from the Home Screen while online so it saves itself for offline use.
+4. Optional: **Settings → Accessibility → Guided Access** keeps the game on screen during a session.
+
+## Parent screen
+
+Press and **hold the ⚙️ button for 2 seconds** on the home screen. It has:
+
+- **Microphone test**: say words right and wrong on purpose to see how well speech-to-text catches mistakes on this iPad.
+- Progress, words that needed hints, and a log of what the iPad heard.
+- A switch to turn the speech check off (it falls back to record-and-compare) and one to unlock all levels.
+- Backup and reset. Progress is stored only on the iPad.
+
+## Changing the words
+
+Edit `words.js`. Instructions are at the top of that file. After any edit, change `VERSION` at the top of `sw.js` (e.g. `v1` → `v2`) so the iPad picks up the new version.
+
+## Recording your own pattern sounds (optional)
+
+The iPad voice says whole words well but single sounds poorly. Record short clips (for example "a-e says /ā/") and save them in `audio/` with the names used in `words.js` (`a_e.m4a`, `i_e.m4a`, `o_e.m4a`, `igh.m4a`). Missing clips fall back to the iPad voice.
+
+## Privacy
+
+No accounts, no tracking, no server. Speech-to-text uses Apple's speech recognition, which may send audio to Apple and usually needs internet. Record-and-compare audio stays on the iPad and is not saved.

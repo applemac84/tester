@@ -760,7 +760,7 @@
 
     const settings = h('div', { class: 'card' }, h('h3', null, 'Settings'),
       toggle('Check reading with speech-to-text', 'speechCheck',
-        speechSupported ? 'Uses the iPad’s speech recognition (usually needs internet; audio may go to Apple). If off, he records himself and compares.' : 'Not available in this browser. Record-and-compare will be used instead.'),
+        speechSupported ? 'Uses the iPad’s speech recognition (usually needs internet; audio may go to Apple). If off, the player records themselves and compares.' : 'Not available in this browser. Record-and-compare will be used instead.'),
       toggle('Unlock all levels', 'unlockAll', 'Includes levels marked locked in words.js (e.g. the igh level).'));
 
     const data = h('div', { class: 'card' }, h('h3', null, 'Data'),
