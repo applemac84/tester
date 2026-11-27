@@ -4,6 +4,9 @@
   'use strict';
 
   const DATA = window.GAME_DATA;
+  const HOUSE = window.HOUSE;
+  const BOSS = Object.assign({ seconds: 60, hp: 100, damage: 34, healPerSecond: 1 }, DATA.boss || {});
+  const REWARD = Object.assign({ perTask: 1, noHintBonus: 1, bossWin: 15, bossTry: 3 }, DATA.rewards || {});
   const app = document.getElementById('app');
   const STORE_KEY = 'wordforge.v1';
 
@@ -11,33 +14,52 @@
   // Saved progress (on this device only)
   // ------------------------------------------------------------------
   const defaultState = () => ({
+    v: 2,
     completed: {},          // levelId -> times finished
-    blocks: [],             // reward colours collected
+    bank: 0,                // blocks to spend
+    earned: 0,              // blocks earned all time
+    owned: [],              // house items bought
+    equipped: {},           // chosen wall / roof / door look
+    bossWins: {},           // levelId -> wins
+    bossBest: {},           // levelId -> best time in seconds
     hints: {},              // word -> hint count
     log: [],                // recent read-aloud attempts
     micTest: [],            // parent microphone test results
-    settings: { speechCheck: true, unlockAll: false }
+    settings: { mode: 'together', speechCheck: false, unlockAll: false }
   });
   let state = load();
   function load() {
-    try {
-      const raw = localStorage.getItem(STORE_KEY);
-      if (raw) return Object.assign(defaultState(), JSON.parse(raw));
-    } catch (e) {}
-    return defaultState();
+    let s = null;
+    try { const raw = localStorage.getItem(STORE_KEY); if (raw) s = JSON.parse(raw); } catch (e) {}
+    if (!s) return defaultState();
+    const oldVersion = s.v || 1;
+    s = Object.assign(defaultState(), s);
+    s.settings = Object.assign(defaultState().settings, s.settings || {});
+    if (oldVersion < 2) {
+      // Upgrade from the first version: each finished level becomes 25 blocks to spend.
+      const old = Array.isArray(s.blocks) ? s.blocks.length : 0;
+      s.bank += old * 25; s.earned += old * 25;
+      delete s.blocks;
+      s.settings.speechCheck = false;
+      s.settings.mode = 'together';
+      s.v = 2;
+    }
+    return s;
   }
-  function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
-  }
+  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
   function logAttempt(entry) {
     state.log.unshift(Object.assign({ t: Date.now() }, entry));
     state.log = state.log.slice(0, 300);
     save();
   }
+  let taskHinted = false;   // did the current task use a hint?
   function addHint(word) {
+    taskHinted = true;
+    if (!word) return;
     state.hints[word] = (state.hints[word] || 0) + 1;
     save();
   }
+  function earn(n) { state.bank += n; state.earned += n; save(); }
 
   // ------------------------------------------------------------------
   // Helpers
@@ -53,7 +75,7 @@
       else if (v !== false && v != null) el.setAttribute(k, v);
     }
     for (const kid of kids.flat()) {
-      if (kid == null || kid === false) continue;
+      if (kid == null || kid === false || kid === '') continue;
       el.appendChild(typeof kid === 'string' || typeof kid === 'number' ? document.createTextNode(String(kid)) : kid);
     }
     return el;
@@ -64,22 +86,32 @@
   const pick = (a, n) => shuffle(a).slice(0, n);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const norm = (s) => s.toLowerCase().replace(/[^a-z\s']/g, ' ').replace(/\s+/g, ' ').trim();
+  const patterns = (lv) => Array.isArray(lv.pattern) ? lv.pattern : [lv.pattern];
+  const patternLabel = (lv) => patterns(lv).map((p) => p.replace('_', '–')).join(' ');
 
-  // Which chunks of a word show the pattern (for hint highlighting).
+  // Which chunks of a word show a pattern (for hint highlighting).
   function patternIndexes(chunks, pattern) {
     const out = [];
     const m = /^([a-z])_e$/.exec(pattern);
     if (m) {
-      if (chunks[chunks.length - 1] === 'e') {
+      if (chunks.length > 1 && chunks[chunks.length - 1] === 'e') {
         for (let i = chunks.length - 2; i >= 0; i--) {
-          if (chunks[i] === m[1]) { out.push(i); break; }
+          if (chunks[i] === m[1]) { out.push(i, chunks.length - 1); break; }
         }
-        out.push(chunks.length - 1);
       }
     } else {
       chunks.forEach((c, i) => { if (c === pattern) out.push(i); });
     }
     return out;
+  }
+  // Find the level whose pattern a word uses (review words come from older levels).
+  function levelForWord(chunks, preferred) {
+    const order = preferred ? [preferred].concat(DATA.levels) : DATA.levels;
+    for (const lv of order) for (const p of patterns(lv)) {
+      const idx = patternIndexes(chunks, p);
+      if (idx.length) return { level: lv, idx };
+    }
+    return { level: preferred || DATA.levels[0], idx: [] };
   }
 
   // ------------------------------------------------------------------
@@ -92,10 +124,7 @@
     voice = vs.find((v) => /samantha|ava|allison|karen|daniel/i.test(v.name)) ||
             vs.find((v) => /en-(US|CA)/i.test(v.lang)) || vs[0] || null;
   }
-  if ('speechSynthesis' in window) {
-    chooseVoice();
-    speechSynthesis.onvoiceschanged = chooseVoice;
-  }
+  if ('speechSynthesis' in window) { chooseVoice(); speechSynthesis.onvoiceschanged = chooseVoice; }
   function say(text, rate) {
     return new Promise((resolve) => {
       if (!('speechSynthesis' in window)) return resolve();
@@ -113,16 +142,15 @@
       } catch (e) { resolve(); }
     });
   }
-  const clipCache = {};
+  const clipBad = {};
   function playPatternSound(level) {
     const fallback = () => say(level.sound, 0.7);
-    if (!level.soundClip) return fallback();
-    if (clipCache[level.soundClip] === false) return fallback();
+    if (!level.soundClip || clipBad[level.soundClip]) return fallback();
     return new Promise((resolve) => {
       const a = new Audio(level.soundClip);
       a.onended = resolve;
-      a.onerror = () => { clipCache[level.soundClip] = false; fallback().then(resolve); };
-      a.play().catch(() => { clipCache[level.soundClip] = false; fallback().then(resolve); });
+      a.onerror = () => { clipBad[level.soundClip] = true; fallback().then(resolve); };
+      a.play().catch(() => { clipBad[level.soundClip] = true; fallback().then(resolve); });
     });
   }
 
@@ -130,11 +158,11 @@
   function beep(kind) {
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      const notes = kind === 'good' ? [523, 659, 784] : kind === 'win' ? [523, 659, 784, 1047, 784, 1047] : kind === 'pop' ? [880] : [220, 180];
+      const notes = { good: [523, 659, 784], win: [523, 659, 784, 1047, 784, 1047], pop: [880], hit: [180, 120], coin: [988, 1319], bad: [220, 180] }[kind] || [440];
       const step = kind === 'win' ? 0.12 : 0.08;
       notes.forEach((f, i) => {
         const o = actx.createOscillator(), g = actx.createGain();
-        o.type = kind === 'bad' ? 'triangle' : 'square';
+        o.type = kind === 'bad' ? 'triangle' : kind === 'hit' ? 'sawtooth' : 'square';
         o.frequency.value = f;
         const t = actx.currentTime + i * step;
         g.gain.setValueAtTime(0.0001, t);
@@ -147,40 +175,29 @@
   }
 
   // ------------------------------------------------------------------
-  // Microphone: speech-to-text check, and record-and-replay
+  // Microphone: optional speech-to-text check, and record-and-replay
   // ------------------------------------------------------------------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const speechSupported = !!SR;
   const HOMOPHONES = [
     ['night', 'knight', 'nite'], ['right', 'write', 'rite'], ['high', 'hi'], ['plane', 'plain'],
-    ['made', 'maid'], ['tale', 'tail'], ['sale', 'sail'], ['rode', 'road', 'rowed'],
-    ['know', 'no'], ['knew', 'new'], ['knot', 'not'], ['sight', 'site', 'cite'], ['tide', 'tied'],
-    ['eight', 'ate'], ['hole', 'whole'], ['flight', 'flite'], ['light', 'lite'], ['tight', 'tite'],
-    ['cube', 'queue'], ['bike', 'byke']
+    ['made', 'maid'], ['tale', 'tail'], ['sale', 'sail'], ['rode', 'road', 'rowed'], ['main', 'mane'],
+    ['pain', 'pane'], ['paid', 'payed'], ['pail', 'pale'], ['feet', 'feat'], ['seen', 'scene'],
+    ['know', 'no'], ['knot', 'not'], ['sight', 'site', 'cite'], ['tide', 'tied'], ['hole', 'whole'],
+    ['light', 'lite'], ['tight', 'tite'], ['cube', 'queue'], ['tee', 'tea'], ['team', 'teem']
   ];
-  function sameSound(a, b) {
-    if (a === b) return true;
-    return HOMOPHONES.some((g) => g.includes(a) && g.includes(b));
-  }
+  const sameSound = (a, b) => a === b || HOMOPHONES.some((g) => g.includes(a) && g.includes(b));
 
-  // Listen once. Resolves { heard: 'text' } or { error: 'reason' }.
   function listenOnce(maxMs) {
     return new Promise((resolve) => {
       if (!speechSupported) return resolve({ error: 'unsupported' });
-      let settled = false;
+      let settled = false, rec;
       const finish = (r) => { if (!settled) { settled = true; try { rec.abort(); } catch (e) {} resolve(r); } };
-      let rec;
       try {
         if ('speechSynthesis' in window) speechSynthesis.cancel();
         rec = new SR();
-        rec.lang = 'en-US';
-        rec.interimResults = false;
-        rec.continuous = false;
-        rec.maxAlternatives = 1;
-        rec.onresult = (e) => {
-          const r = e.results[e.results.length - 1];
-          finish({ heard: r && r[0] ? r[0].transcript : '' });
-        };
+        rec.lang = 'en-US'; rec.interimResults = false; rec.continuous = false; rec.maxAlternatives = 1;
+        rec.onresult = (e) => { const r = e.results[e.results.length - 1]; finish({ heard: r && r[0] ? r[0].transcript : '' }); };
         rec.onerror = (e) => finish({ error: e.error || 'error' });
         rec.onend = () => finish({ heard: '' });
         rec.start();
@@ -189,11 +206,8 @@
       } catch (e) { finish({ error: 'start-failed' }); }
     });
   }
-  // Strict-ish match: the target word must be what was heard (allowing
-  // same-sounding spellings and a little extra like "um" or "the").
   function heardMatches(heard, target) {
     const words = norm(heard).split(' ').filter(Boolean);
-    if (!words.length) return false;
     const filler = ['um', 'uh', 'the', 'a', 'it', 'is', 'its', "it's", 'says', 'say'];
     const core = words.filter((w) => !filler.includes(w));
     if (core.length === 0 || core.length > 2) return false;
@@ -202,7 +216,7 @@
 
   const recordSupported = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   let micStream = null;
-  async function recordClip(ms, onTick) {
+  async function recordClip(ms, onStopper) {
     if (!micStream) micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     return new Promise((resolve) => {
       const chunks = [];
@@ -212,7 +226,7 @@
       mr.onstop = () => resolve(chunks.length ? new Blob(chunks, { type: mr.mimeType || 'audio/mp4' }) : null);
       mr.start();
       const stop = () => { if (mr.state !== 'inactive') mr.stop(); };
-      if (onTick) onTick(stop);
+      if (onStopper) onStopper(stop);
       setTimeout(stop, ms);
     });
   }
@@ -226,11 +240,10 @@
   }
 
   // ------------------------------------------------------------------
-  // Pictures (original robot and creatures, drawn in code)
+  // Pictures (original robot, creatures and bosses, drawn in code)
   // ------------------------------------------------------------------
   function botSVG(cls) {
-    const wrap = h('div', { class: cls });
-    wrap.innerHTML = `
+    return h('div', { class: cls, html: `
       <svg viewBox="0 0 100 110" width="100%" height="100%" aria-label="Rivet the robot">
         <line x1="50" y1="6" x2="50" y2="20" stroke="#cfd6ea" stroke-width="4"/>
         <circle cx="50" cy="6" r="6" fill="#ffd23f"/>
@@ -245,20 +258,17 @@
         <rect x="76" y="68" width="14" height="8" rx="4" fill="#3fb6c4"/>
         <rect x="24" y="94" width="52" height="12" rx="6" fill="#2a3352"/>
         <circle cx="34" cy="100" r="4" fill="#8d97b5"/><circle cx="50" cy="100" r="4" fill="#8d97b5"/><circle cx="66" cy="100" r="4" fill="#8d97b5"/>
-      </svg>`;
-    return wrap;
+      </svg>` });
   }
   function creatureSVG(seed) {
-    const hues = [150, 280, 20, 200, 330, 60];
-    const hue = hues[seed % hues.length];
+    const hue = [150, 280, 20, 200, 330, 60][seed % 6];
     const eyes = 1 + (seed % 3);
     let eyeSvg = '';
     for (let i = 0; i < eyes; i++) {
       const x = 75 + (i - (eyes - 1) / 2) * 26;
       eyeSvg += `<circle cx="${x}" cy="52" r="10" fill="white"/><circle cx="${x + 2}" cy="54" r="5" fill="#111"/>`;
     }
-    const wrap = h('div', { class: 'creature' });
-    wrap.innerHTML = `
+    return h('div', { class: 'creature', html: `
       <svg viewBox="0 0 150 130" width="100%" height="100%" aria-label="a creature">
         <rect x="25" y="25" width="100" height="85" rx="18" fill="hsl(${hue} 65% 55%)"/>
         <rect x="25" y="92" width="100" height="18" rx="8" fill="hsl(${hue} 55% 40%)"/>
@@ -266,36 +276,48 @@
         <rect x="101" y="10" width="14" height="22" rx="5" fill="hsl(${hue} 65% 45%)"/>
         ${eyeSvg}
         <rect x="58" y="76" width="34" height="8" rx="4" fill="#1b1b2b"/>
-      </svg>`;
-    return wrap;
+      </svg>` });
+  }
+  function bossSVG(color) {
+    return `<svg viewBox="0 0 200 190" width="100%" height="100%" aria-label="the boss">
+      <polygon points="40,52 28,8 70,40" fill="#2b2b35"/><polygon points="160,52 172,8 130,40" fill="#2b2b35"/>
+      <rect x="25" y="35" width="150" height="135" rx="26" fill="${color}" stroke="#1b1b2b" stroke-width="5"/>
+      <rect x="25" y="140" width="150" height="30" rx="12" fill="rgba(0,0,0,0.22)"/>
+      <line x1="55" y1="70" x2="90" y2="84" stroke="#1b1b2b" stroke-width="8" stroke-linecap="round"/>
+      <line x1="145" y1="70" x2="110" y2="84" stroke="#1b1b2b" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="75" cy="98" r="15" fill="#fff"/><circle cx="125" cy="98" r="15" fill="#fff"/>
+      <circle cx="78" cy="101" r="7" fill="#d62828"/><circle cx="122" cy="101" r="7" fill="#d62828"/>
+      <rect x="62" y="124" width="76" height="22" rx="6" fill="#1b1b2b"/>
+      <polygon points="70,124 78,136 86,124" fill="#fff"/><polygon points="92,124 100,136 108,124" fill="#fff"/><polygon points="114,124 122,136 130,124" fill="#fff"/>
+    </svg>`;
   }
 
   // ------------------------------------------------------------------
   // Word with hint ladder: 1) split + highlight  2) pattern sound  3) word
   // ------------------------------------------------------------------
-  function hintWord(raw, level, opts) {
-    opts = opts || {};
+  function hintWord(raw, level) {
     const chunks = chunksOf(raw);
-    const pats = patternIndexes(chunks, level.pattern);
-    const el = h('div', { class: 'big-word' }, chunks.map((c, i) => h('span', { class: 'chunk' + (pats.includes(i) ? ' pat' : '') }, c)));
+    const found = levelForWord(chunks, level);
+    const el = h('div', { class: 'big-word' }, chunks.map((c, i) => h('span', { class: 'chunk' + (found.idx.includes(i) ? ' pat' : '') }, c)));
     let step = 0;
     const next = async () => {
       step = Math.min(step + 1, 3);
-      if (!opts.noLog) addHint(wordOf(raw));
-      if (step === 1) { el.classList.add('split'); beep('pop'); }
-      else if (step === 2) { el.classList.add('split'); await playPatternSound(level); }
-      else { el.classList.add('split'); await say(opts.speakAs || wordOf(raw)); }
-      if (opts.onHint) opts.onHint(step);
+      addHint(wordOf(raw));
+      el.classList.add('split');
+      if (step === 1) beep('pop');
+      else if (step === 2) await playPatternSound(found.level);
+      else await say(wordOf(raw));
     };
     el.addEventListener('click', next);
     const btn = h('button', { class: 'btn secondary small', onclick: next }, '💡 Hint');
-    return { el, btn, next, get step() { return step; } };
+    return { el, btn, get step() { return step; } };
   }
 
   // ------------------------------------------------------------------
   // Screens
   // ------------------------------------------------------------------
-  function clear() { if ('speechSynthesis' in window) speechSynthesis.cancel(); app.innerHTML = ''; }
+  function clear() { if ('speechSynthesis' in window) speechSynthesis.cancel(); stopBossTimer(); app.innerHTML = ''; }
+  const bankPill = () => h('div', { class: 'bank' }, '🧱 ', h('span', { class: 'bank-n' }, String(state.bank)));
 
   function levelUnlocked(i) {
     const lv = DATA.levels[i];
@@ -320,75 +342,69 @@
     const gear = h('button', { class: 'icon-btn gear', 'aria-label': 'Parent settings (hold)' }, h('span', { class: 'gear-fill' }), '⚙️');
     holdToOpen(gear, showParent);
 
+    const together = state.settings.mode === 'together';
+    const modeBtn = h('button', {
+      class: 'mode-chip',
+      onclick: () => { state.settings.mode = together ? 'solo' : 'together'; save(); beep('pop'); showHome(); }
+    }, together ? '👥 Playing with a grown-up' : '🙋 Playing solo');
+
     const levels = h('div', { class: 'levels' }, DATA.levels.map((lv, i) => {
       const open = levelUnlocked(i);
       const done = state.completed[lv.id] || 0;
+      const wins = state.bossWins[lv.id] || 0;
       return h('button', {
         class: 'level-card' + (open ? '' : ' locked'),
-        style: `background:${lv.reward.color}`,
-        onclick: () => { if (open) { beep('pop'); playLevel(i); } else { beep('bad'); } }
+        style: `background:${lv.boss ? lv.boss.color : '#ff9b3d'}`,
+        onclick: () => { if (open) { beep('pop'); playLevel(i); } else beep('bad'); }
       },
-        h('div', { class: 'pat' }, open ? lv.pattern.replace('_', '–') : '🔒'),
+        h('div', { class: 'pat' }, open ? patternLabel(lv) : '🔒'),
         h('div', null, lv.title),
-        h('div', { class: 'stars' }, done ? '★'.repeat(Math.min(done, 5)) : open ? 'New!' : '')
+        h('div', { class: 'stars' }, done ? (wins ? '👑 ' : '') + '★'.repeat(Math.min(done, 5)) : open ? 'New!' : '')
       );
     }));
 
-    const inv = h('div', { class: 'inventory' },
-      h('h3', null, `Blocks: ${state.blocks.length}`),
-      h('div', { class: 'inv-blocks' },
-        state.blocks.length ? state.blocks.map((c) => h('div', { class: 'inv-block', style: `background:${c}` })) :
-          h('span', { class: 'empty-note' }, 'Finish a level to get a block.'))
-    );
-
-    app.appendChild(h('div', { class: 'home' }, gear, botSVG('hero-bot'), h('h1', { class: 'title' }, 'Word Forge'), levels, inv));
+    app.appendChild(h('div', { class: 'home' },
+      h('div', { class: 'home-top' }, bankPill(), modeBtn, gear),
+      botSVG('hero-bot small-bot'),
+      h('h1', { class: 'title' }, 'Word Forge'),
+      h('button', { class: 'btn house-btn', onclick: () => { beep('pop'); showHouse(); } }, '🏠 My House'),
+      levels
+    ));
   }
 
   function holdToOpen(btn, fn) {
     let timer = null;
     const fill = btn.querySelector('.gear-fill');
-    const start = (e) => {
-      e.preventDefault();
-      fill.style.transition = 'transform 2s linear';
-      fill.style.transform = 'scaleX(1)';
-      timer = setTimeout(fn, 2000);
-    };
-    const cancel = () => {
-      clearTimeout(timer);
-      fill.style.transition = 'none';
-      fill.style.transform = 'scaleX(0)';
-    };
+    const start = (e) => { e.preventDefault(); fill.style.transition = 'transform 2s linear'; fill.style.transform = 'scaleX(1)'; timer = setTimeout(fn, 2000); };
+    const cancel = () => { clearTimeout(timer); fill.style.transition = 'none'; fill.style.transform = 'scaleX(0)'; };
     btn.addEventListener('pointerdown', start);
-    btn.addEventListener('pointerup', cancel);
-    btn.addEventListener('pointerleave', cancel);
-    btn.addEventListener('pointercancel', cancel);
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, cancel));
   }
 
   // ------------------------------------------------------------------
-  // A level: a list of tasks; each correct answer adds a bridge block.
+  // A level: a list of tasks; each correct answer adds a bridge block
+  // and earns blocks to spend. A boss waits at the end.
   // ------------------------------------------------------------------
   function playLevel(index) {
     const level = DATA.levels[index];
     const prev = index > 0 ? DATA.levels[index - 1] : null;
 
-    // Split the level's words so build and read use different words.
     const pool = shuffle(level.forge);
     let buildWords = pool.slice(0, 3);
     const readWords = pool.slice(3, 6);
-    // One review word from the level before, if there is one.
     if (prev && !prev.locked) buildWords.push(pick(prev.forge, 1)[0]);
     else buildWords.push(pool[6] || pool[0]);
     buildWords = shuffle(buildWords);
 
     const tasks = [];
-    buildWords.forEach((w) => tasks.push({ type: 'forge', word: w, level: level.forge.includes(w) ? level : prev }));
+    buildWords.forEach((w) => tasks.push({ type: 'forge', word: w, level }));
     readWords.forEach((w) => tasks.push({ type: 'read', word: w, level }));
-    for (let i = 1; i < level.chain.length; i++) tasks.push({ type: 'chain', from: level.chain[i - 1], word: level.chain[i], level, first: i === 1 });
+    for (let i = 1; i < level.chain.length; i++) tasks.push({ type: 'chain', from: level.chain[i - 1], word: level.chain[i], level });
     pick(level.creatures, 2).forEach((w, i) => tasks.push({ type: 'creature', word: w, level, seed: Math.floor(Math.random() * 100) + i }));
     pick(level.signals, 2).forEach((s) => tasks.push({ type: 'signal', signal: s, level }));
 
     const total = tasks.length;
-    let done = 0;
+    let done = 0, earnedRun = 0;
 
     clear();
     const home = h('button', { class: 'icon-btn', 'aria-label': 'Home', onclick: () => showHome() }, '🏠');
@@ -396,55 +412,235 @@
     for (let i = 0; i < total; i++) bridge.appendChild(h('div', { class: 'slot' }));
     const bot = botSVG('bot');
     bridge.appendChild(bot);
+    const bank = bankPill();
     const stage = h('div', { class: 'stage' });
-    app.appendChild(h('div', { class: 'topbar' }, home, bridge));
+    app.appendChild(h('div', { class: 'topbar' }, home, bridge, bank));
     app.appendChild(stage);
 
-    const placeBot = () => { bot.style.left = `calc(${((done + 0.5) / total) * 100}% )`; };
+    const placeBot = () => { bot.style.left = `${((done + 0.5) / total) * 100}%`; };
     placeBot();
 
     const advance = () => {
+      const gain = REWARD.perTask + (taskHinted ? 0 : REWARD.noHintBonus);
+      earn(gain); earnedRun += gain;
+      popGain(bank, gain);
       const slot = bridge.children[done];
       slot.classList.add('filled');
-      slot.style.background = level.reward.color;
+      slot.style.background = level.boss ? level.boss.color : '#ff9b3d';
       done++;
       placeBot();
-      if (done >= total) setTimeout(() => finishLevel(level), 700);
+      if (done >= total) setTimeout(() => finishLevel(index, earnedRun), 700);
       else setTimeout(() => runTask(tasks[done]), 650);
     };
 
     const runTask = (t) => {
+      taskHinted = false;
       stage.innerHTML = '';
-      const runner = { forge: taskForge, chain: taskChain, read: taskRead, creature: taskCreature, signal: taskSignal }[t.type];
-      runner(stage, t, advance);
+      ({ forge: taskForge, chain: taskChain, read: taskRead, creature: taskCreature, signal: taskSignal })[t.type](stage, t, advance);
     };
     runTask(tasks[0]);
   }
 
-  function finishLevel(level) {
+  function popGain(bankEl, n) {
+    const num = bankEl.querySelector('.bank-n');
+    if (num) num.textContent = String(state.bank);
+    bankEl.appendChild(h('span', { class: 'gain' }, '+' + n));
+    bankEl.classList.remove('bump'); void bankEl.offsetWidth; bankEl.classList.add('bump');
+    beep('coin');
+    setTimeout(() => { const g = bankEl.querySelector('.gain'); if (g) g.remove(); }, 900);
+  }
+
+  function finishLevel(index, earnedRun) {
+    const level = DATA.levels[index];
     state.completed[level.id] = (state.completed[level.id] || 0) + 1;
-    state.blocks.push(level.reward.color);
     save();
     clear();
     beep('win');
-    say(`You got the ${level.reward.name}!`);
+    const boss = level.boss || { name: 'Boss', color: '#ff5d6c' };
+    say(`Level done! But wait... ${boss.name} is here!`);
     app.appendChild(h('div', { class: 'stage' },
-      h('div', { class: 'reward-block', style: `background:${level.reward.color}` }),
-      h('h1', { class: 'title' }, level.reward.name),
-      h('div', { class: 'prompt' }, `Blocks: ${state.blocks.length}`),
-      h('button', { class: 'btn', onclick: showHome }, 'Done')
+      h('div', { class: 'prompt big' }, 'Level done! ', h('b', null, `+${earnedRun} 🧱`)),
+      h('div', { class: 'boss-pic warn-in', html: bossSVG(boss.color) }),
+      h('h1', { class: 'title' }, `${boss.name} is here!`),
+      h('div', { class: 'prompt' }, `Build words fast to beat it. You have ${BOSS.seconds} seconds!`),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn boss-go', onclick: () => bossFight(index) }, '⚔️ Fight!'),
+        h('button', { class: 'btn ghost', onclick: showHome }, 'Not now'))
     ));
+  }
+
+  // ------------------------------------------------------------------
+  // Boss fight: a one-minute speed run. Every word built does damage;
+  // the boss slowly heals; if time runs out, it runs away.
+  // ------------------------------------------------------------------
+  let bossTimer = null;
+  function stopBossTimer() { if (bossTimer) { clearInterval(bossTimer); bossTimer = null; } }
+
+  function bossFight(index) {
+    const level = DATA.levels[index];
+    const boss = level.boss || { name: 'Boss', color: '#ff5d6c' };
+    // Words: this level plus every level before it.
+    let words = [];
+    for (let i = 0; i <= index; i++) if (!DATA.levels[i].locked || i === index) words = words.concat(DATA.levels[i].forge);
+    words = shuffle(Array.from(new Set(words)));
+    let wi = 0;
+
+    clear();
+    let hp = BOSS.hp;
+    let timeLeft = BOSS.seconds;
+    let hits = 0;
+    let over = false;
+
+    const hpFill = h('div', { class: 'hp-fill' });
+    const hpText = h('div', { class: 'hp-text' });
+    const timeFill = h('div', { class: 'time-fill' });
+    const timeText = h('div', { class: 'time-text' });
+    const pic = h('div', { class: 'boss-pic', html: bossSVG(boss.color) });
+    const fx = h('div', { class: 'boss-fx' });
+    const area = h('div', { class: 'boss-area' });
+
+    app.appendChild(h('div', { class: 'boss-screen' },
+      h('div', { class: 'boss-head' },
+        h('button', { class: 'icon-btn', onclick: () => { over = true; showHome(); } }, '🏠'),
+        h('div', { class: 'boss-name' }, boss.name),
+        h('div', { class: 'hp-bar' }, hpFill, hpText)),
+      h('div', { class: 'boss-stage' }, h('div', { class: 'boss-wrap' }, pic, fx)),
+      h('div', { class: 'time-bar' }, timeFill, timeText),
+      area
+    ));
+
+    const draw = () => {
+      hpFill.style.width = Math.max(0, hp / BOSS.hp * 100) + '%';
+      hpText.textContent = `❤️ ${Math.max(0, Math.ceil(hp))}`;
+      timeFill.style.width = Math.max(0, timeLeft / BOSS.seconds * 100) + '%';
+      timeText.textContent = `⏱️ ${Math.ceil(timeLeft)}`;
+      timeFill.classList.toggle('low', timeLeft <= 10);
+    };
+
+    // countdown 3-2-1
+    (async () => {
+      draw();
+      for (const n of ['3', '2', '1', 'GO!']) {
+        area.innerHTML = '';
+        area.appendChild(h('div', { class: 'countdown' }, n));
+        beep(n === 'GO!' ? 'good' : 'pop');
+        await wait(650);
+      }
+      if (over) return;
+      nextWord();
+      let last = performance.now();
+      bossTimer = setInterval(() => {
+        const now = performance.now();
+        const dt = (now - last) / 1000; last = now;
+        timeLeft -= dt;
+        if (hp < BOSS.hp) {
+          const before = Math.ceil(hp);
+          hp = Math.min(BOSS.hp, hp + BOSS.healPerSecond * dt);
+          if (Math.ceil(hp) > before && Math.random() < 0.35) floatText('+1', 'heal');
+        }
+        draw();
+        if (timeLeft <= 0 && !over) end(false);
+      }, 100);
+    })();
+
+    function floatText(t, cls) {
+      const el = h('div', { class: 'float ' + cls, style: `left:${30 + Math.random() * 40}%` }, t);
+      fx.appendChild(el);
+      setTimeout(() => el.remove(), 900);
+    }
+
+    function nextWord() {
+      if (over) return;
+      const raw = words[wi++ % words.length];
+      const target = chunksOf(raw);
+      const word = wordOf(raw);
+      const lv = levelForWord(target, level).level;
+      const extras = pick((lv.extraTiles || []).filter((x) => !target.includes(x)), 2);
+      const tiles = shuffle(target.concat(extras));
+      const used = tiles.map(() => false);
+      let filled = 0;
+
+      area.innerHTML = '';
+      const slots = h('div', { class: 'slots boss-slots' }, target.map(() => h('div', { class: 'slot-box' })));
+      const pool = h('div', { class: 'pool' });
+      tiles.forEach((c, i) => {
+        const b = h('button', { class: 'tile' }, c);
+        b.onclick = () => {
+          if (over || used[i]) return;
+          if (c === target[filled]) {
+            used[i] = true; b.classList.add('used');
+            const s = slots.children[filled];
+            s.textContent = c; s.classList.add('full');
+            filled++;
+            beep('pop');
+            if (filled === target.length) hit(word);
+          } else {
+            b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake', 'nope');
+            setTimeout(() => b.classList.remove('nope'), 400);
+            beep('bad');
+          }
+        };
+        pool.appendChild(b);
+      });
+      area.append(
+        h('div', { class: 'row' }, h('button', { class: 'speak-btn', onclick: () => say(word) }, '🔊'), h('div', { class: 'prompt' }, 'Build it!')),
+        slots, pool
+      );
+      say(word);
+    }
+
+    async function hit(word) {
+      hits++;
+      hp -= BOSS.damage;
+      [...area.querySelectorAll('.slot-box')].forEach((s) => s.classList.add('right'));
+      pic.classList.remove('ouch'); void pic.offsetWidth; pic.classList.add('ouch');
+      floatText('-' + BOSS.damage, 'dmg');
+      beep('hit');
+      draw();
+      if (hp <= 0) return end(true);
+      await wait(350);
+      nextWord();
+    }
+
+    function end(won) {
+      if (over) return;
+      over = true;
+      stopBossTimer();
+      const secs = Math.round(BOSS.seconds - Math.max(0, timeLeft));
+      let gain, best = false;
+      if (won) {
+        gain = REWARD.bossWin;
+        state.bossWins[level.id] = (state.bossWins[level.id] || 0) + 1;
+        if (!state.bossBest[level.id] || secs < state.bossBest[level.id]) { state.bossBest[level.id] = secs; best = true; }
+      } else gain = REWARD.bossTry;
+      earn(gain);
+      save();
+      if (won) { pic.classList.add('defeated'); beep('win'); say(`You beat ${boss.name}!`); }
+      else { pic.classList.add('runaway'); beep('bad'); say(`${boss.name} ran away!`); }
+      setTimeout(() => {
+        clear();
+        app.appendChild(h('div', { class: 'stage' },
+          won ? h('div', { class: 'reward-icon' }, '👑') : h('div', { class: 'boss-pic small', html: bossSVG(boss.color) }),
+          h('h1', { class: 'title' }, won ? `You beat ${boss.name}!` : `${boss.name} ran away!`),
+          h('div', { class: 'prompt big' }, won ? `Time: ${secs} seconds` + (best ? ' — new best! 🏁' : ` (best: ${state.bossBest[level.id]}s)`) : (hits ? `You hit it ${hits} time${hits === 1 ? '' : 's'}. So close!` : 'Build words fast to hit it!')),
+          h('div', { class: 'prompt big' }, h('b', null, `+${gain} 🧱`)),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn', onclick: () => bossFight(index) }, won ? '⚔️ Fight again' : '⚔️ Try again'),
+            h('button', { class: 'btn secondary', onclick: showHouse }, '🏠 My House'),
+            h('button', { class: 'btn secondary', onclick: showHome }, 'Done'))
+        ));
+      }, 1300);
+    }
   }
 
   // ---------- Task: hear a word, build it from blocks ----------
   function taskForge(stage, t, advance) {
     const target = chunksOf(t.word);
-    const word = wordOf(t.word);
+    const lv = levelForWord(target, t.level).level;
     buildTask(stage, {
       prompt: 'Build the word',
-      word, target, start: target.map(() => null),
-      tiles: shuffle(target.concat(pick(t.level.extraTiles.filter((x) => !target.includes(x)), 3))),
-      level: t.level,
+      word: wordOf(t.word), target, start: target.map(() => null),
+      tiles: shuffle(target.concat(pick((lv.extraTiles || t.level.extraTiles).filter((x) => !target.includes(x)), 3))),
       advance
     });
   }
@@ -453,13 +649,11 @@
   function taskChain(stage, t, advance) {
     const from = chunksOf(t.from), target = chunksOf(t.word);
     const changed = target.filter((c, i) => c !== from[i]);
-    const extras = pick(t.level.extraTiles.filter((x) => !changed.includes(x)), 3);
     buildTask(stage, {
-      prompt: 'Change one block to make',
+      prompt: 'Listen. Change one block to make the new word',
       fromWord: wordOf(t.from),
       word: wordOf(t.word), target, start: from.slice(),
-      tiles: shuffle(changed.concat(extras)),
-      level: t.level,
+      tiles: shuffle(changed.concat(pick(t.level.extraTiles.filter((x) => !changed.includes(x)), 3))),
       chain: true,
       advance
     });
@@ -467,8 +661,8 @@
 
   function buildTask(stage, o) {
     const slots = o.start.slice();
-    const tileState = o.tiles.map(() => false); // used?
-    const slotFrom = slots.map(() => -1);       // which tile index filled a slot
+    const tileState = o.tiles.map(() => false);
+    const slotFrom = slots.map(() => -1);
     let hintStep = 0;
     let locked = false;
 
@@ -480,37 +674,29 @@
     const fb = h('div', { class: 'feedback' });
     const hintBtn = h('button', { class: 'btn secondary small' }, '💡 Hint');
 
-    function render() {
-      slotRow.innerHTML = '';
-      slots.forEach((c, i) => {
-        slotRow.appendChild(h('button', {
-          class: 'slot-box' + (c ? ' full' : ''),
-          onclick: () => {
-            if (locked || !c) return;
-            emptySlot(i);
-            beep('pop'); render();
-          }
-        }, c || ''));
-      });
-      poolRow.innerHTML = '';
-      o.tiles.forEach((c, i) => {
-        const glowing = hintStep >= 2 && nextNeeded() === i;
-        poolRow.appendChild(h('button', {
-          class: 'tile' + (tileState[i] ? ' used' : '') + (glowing ? ' glow' : ''),
-          onclick: () => placeTile(i)
-        }, c));
-      });
-    }
-    // Take a block out of a slot and put it back in the pile.
     function emptySlot(i) {
       if (slotFrom[i] >= 0) tileState[slotFrom[i]] = false;
-      else if (slots[i]) { o.tiles.push(slots[i]); tileState.push(false); } // a block that was already in the word
+      else if (slots[i]) { o.tiles.push(slots[i]); tileState.push(false); }
       slots[i] = null; slotFrom[i] = -1;
     }
     function nextNeeded() {
       const gap = slots.findIndex((c, i) => c !== o.target[i]);
       if (gap < 0) return -1;
       return o.tiles.findIndex((c, i) => !tileState[i] && c === o.target[gap]);
+    }
+    function render() {
+      slotRow.innerHTML = '';
+      slots.forEach((c, i) => {
+        slotRow.appendChild(h('button', {
+          class: 'slot-box' + (c ? ' full' : ''),
+          onclick: () => { if (locked || !c) return; emptySlot(i); beep('pop'); render(); }
+        }, c || ''));
+      });
+      poolRow.innerHTML = '';
+      const glowIdx = hintStep >= 2 ? nextNeeded() : -1;
+      o.tiles.forEach((c, i) => {
+        poolRow.appendChild(h('button', { class: 'tile' + (tileState[i] ? ' used' : '') + (glowIdx === i ? ' glow' : ''), onclick: () => placeTile(i) }, c));
+      });
     }
     function placeTile(i) {
       if (locked || tileState[i]) return;
@@ -522,8 +708,7 @@
       if (!slots.includes(null)) check();
     }
     async function check() {
-      const right = slots.every((c, i) => c === o.target[i]);
-      if (right) {
+      if (slots.every((c, i) => c === o.target[i])) {
         locked = true;
         [...slotRow.children].forEach((s) => s.classList.add('right'));
         fb.className = 'feedback good'; fb.textContent = 'Yes! ' + o.word;
@@ -532,16 +717,10 @@
         o.advance();
       } else {
         beep('bad');
-        slots.forEach((c, i) => {
-          if (c !== o.target[i]) {
-            slotRow.children[i].classList.add('wrong');
-          }
-        });
+        slots.forEach((c, i) => { if (c !== o.target[i]) slotRow.children[i].classList.add('wrong'); });
         fb.className = 'feedback warn'; fb.textContent = 'Close! Fix the red blocks.';
         await wait(650);
-        slots.forEach((c, i) => {
-          if (c !== o.target[i]) emptySlot(i);
-        });
+        slots.forEach((c, i) => { if (c !== o.target[i]) emptySlot(i); });
         render();
       }
     }
@@ -549,33 +728,59 @@
       hintStep++;
       addHint(o.word);
       if (hintStep === 1) { fb.className = 'feedback'; fb.textContent = 'Listen slowly…'; await say(o.word, 0.5); }
-      else if (hintStep === 2) { fb.textContent = 'Look for the glowing block.'; clearWrong(); render(); }
-      else { clearWrong(); const n = nextNeeded(); if (n >= 0) placeTile(n); }
+      else if (hintStep === 2) { fb.textContent = 'Look for the glowing block.'; slots.forEach((c, i) => { if (c && c !== o.target[i]) emptySlot(i); }); render(); }
+      else { slots.forEach((c, i) => { if (c && c !== o.target[i]) emptySlot(i); }); const n = nextNeeded(); if (n >= 0) placeTile(n); }
     };
-    function clearWrong() {
-      // Remove any wrong blocks so the glowing one can go in.
-      slots.forEach((c, i) => {
-        if (c && c !== o.target[i]) emptySlot(i);
-      });
-    }
 
     render();
     stage.append(prompt, fromNote || '', slotRow, poolRow, h('div', { class: 'row' }, hintBtn), fb);
     setTimeout(() => say(o.word), 300);
   }
 
-  // ---------- Task: read a real word aloud; speech-to-text checks it ----------
+  // ---------- Task: read a real word aloud ----------
   function taskRead(stage, t, advance) {
+    if (state.settings.mode === 'together') return taskGrownUpCheck(stage, t, advance, { kind: 'read', prompt: 'Read it to your grown-up' });
+    if (speechSupported && state.settings.speechCheck) return taskSpeechCheck(stage, t, advance);
+    return taskSayAndCheck(stage, t, advance, { prompt: 'Read it out loud', kind: 'read' });
+  }
+
+  // Grown-up listens and taps ✓. The word to read is shown big.
+  function taskGrownUpCheck(stage, t, advance, o) {
+    const word = wordOf(t.word);
+    const hw = hintWord(t.word, t.level);
+    const fb = h('div', { class: 'feedback' });
+    let tries = 0;
+    const controls = h('div', { class: 'row' },
+      h('button', { class: 'btn good-btn', onclick: () => {
+        logAttempt({ word, heard: '', result: 'parent-yes:' + o.kind, hints: hw.step, tries });
+        beep('good'); fb.className = 'feedback good'; fb.textContent = 'Yes! ' + word;
+        advance();
+      } }, '✓ Got it'),
+      h('button', { class: 'btn secondary', onclick: () => {
+        tries++;
+        logAttempt({ word, heard: '', result: 'parent-retry:' + o.kind, hints: hw.step, tries });
+        beep('pop'); fb.className = 'feedback warn'; fb.textContent = 'Try again! Tap 💡 if you want help.';
+      } }, '↻ Try again'),
+      hw.btn
+    );
+    stage.append(
+      o.visual || '',
+      h('div', { class: 'prompt' }, o.prompt + ' 👂'),
+      hw.el, controls,
+      h('div', { class: 'grownup-note' }, 'Grown-up: tap ✓ when it’s read right. ',
+        h('button', { class: 'link-btn', onclick: () => say(word) }, '🔊 Hear it')),
+      fb
+    );
+  }
+
+  // Optional (parent screen): the iPad's speech-to-text listens.
+  function taskSpeechCheck(stage, t, advance) {
     const word = wordOf(t.word);
     const hw = hintWord(t.word, t.level);
     const fb = h('div', { class: 'feedback' });
     const heard = h('div', { class: 'heard' });
     const controls = h('div', { class: 'row' });
-    const prompt = h('div', { class: 'prompt' }, 'Read it out loud');
     let tries = 0;
-
-    const useSpeech = speechSupported && state.settings.speechCheck;
-    if (!useSpeech) return taskSayAndCheck(stage, t, advance, { prompt: 'Read it out loud', kind: 'read' });
 
     function showMic() {
       controls.innerHTML = '';
@@ -587,9 +792,7 @@
         tries++;
         if (r.error) {
           logAttempt({ word, heard: '', result: 'mic-error:' + r.error, hints: hw.step });
-          // Microphone/speech not available: switch to record-and-replay for this word.
-          fb.className = 'feedback warn';
-          fb.textContent = r.error === 'not-allowed' ? 'The microphone is turned off. Let’s check by listening instead.' : 'Couldn’t hear. Let’s check by listening instead.';
+          fb.className = 'feedback warn'; fb.textContent = 'Couldn’t hear. Let’s check by listening instead.';
           await wait(1400);
           stage.innerHTML = '';
           return taskSayAndCheck(stage, t, advance, { prompt: 'Read it out loud', kind: 'read' });
@@ -597,8 +800,7 @@
         const text = (r.heard || '').trim();
         if (text && heardMatches(text, word)) {
           logAttempt({ word, heard: text, result: 'match', hints: hw.step, tries });
-          beep('good');
-          fb.className = 'feedback good'; fb.textContent = 'Yes! ' + word;
+          beep('good'); fb.className = 'feedback good'; fb.textContent = 'Yes! ' + word;
           controls.innerHTML = '';
           await say(word);
           advance();
@@ -606,24 +808,21 @@
           logAttempt({ word, heard: text, result: 'no-match', hints: hw.step, tries });
           heard.innerHTML = '';
           heard.append(text ? h('span', null, 'I heard ', h('b', null, '“' + text + '”'), ' 🤔') : h('span', null, 'I didn’t catch that 🤔'));
-          showRetry();
+          controls.innerHTML = '';
+          controls.append(
+            h('button', { class: 'btn secondary', onclick: () => say(word) }, '🔊 Hear it'),
+            h('button', { class: 'btn mic', onclick: () => { showMic(); controls.querySelector('.mic').click(); } }, '🎤 Try again'),
+            h('button', { class: 'btn ghost', onclick: () => { logAttempt({ word, heard: '', result: 'self-said', hints: hw.step, tries }); beep('good'); advance(); } }, 'I said it')
+          );
         }
       };
       controls.append(mic, hw.btn);
     }
-    function showRetry() {
-      controls.innerHTML = '';
-      controls.append(
-        h('button', { class: 'btn secondary', onclick: () => say(word) }, '🔊 Hear it'),
-        h('button', { class: 'btn mic', onclick: () => { heard.textContent = ''; showMic(); controls.querySelector('.mic').click(); } }, '🎤 Try again'),
-        h('button', { class: 'btn ghost', onclick: () => { logAttempt({ word, heard: '', result: 'self-said', hints: hw.step, tries }); beep('good'); advance(); } }, 'I said it')
-      );
-    }
-    stage.append(prompt, hw.el, heard, controls, fb);
+    stage.append(h('div', { class: 'prompt' }, 'Read it out loud'), hw.el, heard, controls, fb);
     showMic();
   }
 
-  // ---------- Record yourself, hear yourself, hear the real thing, decide ----------
+  // Record yourself, hear yourself, hear the real thing, decide.
   function taskSayAndCheck(stage, t, advance, o) {
     const word = wordOf(t.word);
     const hw = hintWord(t.word, t.level);
@@ -639,9 +838,7 @@
           rec.classList.add('listening'); rec.textContent = '⏹ Done';
           let stopper = null;
           rec.onclick = () => stopper && stopper();
-          try {
-            myClip = await recordClip(4000, (s) => { stopper = s; });
-          } catch (e) { myClip = null; }
+          try { myClip = await recordClip(4000, (s) => { stopper = s; }); } catch (e) { myClip = null; }
           step2();
         };
         controls.append(rec, hw.btn);
@@ -667,11 +864,9 @@
 
   // ---------- Task: read a creature's made-up name ----------
   function taskCreature(stage, t, advance) {
-    taskSayAndCheck(stage, t, advance, {
-      prompt: 'A wild creature! Say its name.',
-      kind: 'creature',
-      visual: creatureSVG(t.seed)
-    });
+    const o = { prompt: 'A wild creature! Say its name.', kind: 'creature', visual: creatureSVG(t.seed) };
+    if (state.settings.mode === 'together') return taskGrownUpCheck(stage, t, advance, o);
+    taskSayAndCheck(stage, t, advance, o);
   }
 
   // ---------- Task: pick the word that fits the sentence ----------
@@ -698,6 +893,7 @@
           await say(s.text.replace('___', opt));
           advance();
         } else {
+          taskHinted = true;
           beep('bad');
           b.classList.add('shake', 'dim');
           logAttempt({ word: answer, heard: opt, result: 'sentence-wrong-pick' });
@@ -715,35 +911,124 @@
   }
 
   // ------------------------------------------------------------------
+  // My House: spend blocks
+  // ------------------------------------------------------------------
+  let houseTab = 'build';
+  function owns(id) { return state.owned.includes(id); }
+  function buy(it) {
+    if (owns(it.id) || state.bank < it.cost) return false;
+    state.bank -= it.cost;
+    state.owned.push(it.id);
+    const starter = HOUSE.starters[it.id];
+    if (starter) { state.owned.push(starter); state.equipped[it.id] = starter; }
+    if (['walls', 'roof', 'door'].includes(it.cat)) state.equipped[it.cat] = it.id;
+    save();
+    return true;
+  }
+
+  function showHouse() {
+    clear();
+    const scene = h('div', { class: 'house-scene', html: HOUSE.render(state) });
+    const bank = bankPill();
+    const tabsEl = h('div', { class: 'tabs' });
+    const grid = h('div', { class: 'shop-grid' });
+    const rooms = h('div', { class: 'rooms' });
+
+    function refresh() {
+      scene.innerHTML = HOUSE.render(state);
+      bank.querySelector('.bank-n').textContent = String(state.bank);
+      drawRooms(); drawTabs(); drawGrid();
+    }
+    function drawRooms() {
+      rooms.innerHTML = '';
+      const inside = HOUSE.items.filter((i) => i.cat === 'inside' && owns(i.id));
+      const byRoom = {};
+      inside.forEach((i) => { (byRoom[i.room] = byRoom[i.room] || []).push(i); });
+      Object.keys(byRoom).forEach((r) => rooms.appendChild(h('div', { class: 'room' }, h('div', { class: 'room-name' }, r), h('div', { class: 'room-items' }, byRoom[r].map((i) => h('span', null, i.icon))))));
+    }
+    function drawTabs() {
+      tabsEl.innerHTML = '';
+      HOUSE.tabs.forEach(([k, label]) => tabsEl.appendChild(h('button', { class: 'tab' + (k === houseTab ? ' sel' : ''), onclick: () => { houseTab = k; beep('pop'); drawTabs(); drawGrid(); } }, label)));
+    }
+    function drawGrid() {
+      grid.innerHTML = '';
+      const list = HOUSE.items.filter((i) => i.cat === houseTab && !(i.hidden && !owns(i.id)));
+      // starter looks (free) show first so they can be switched back to
+      const starters = HOUSE.items.filter((i) => i.cat === houseTab && i.hidden && owns(i.id));
+      starters.concat(list.filter((i) => !starters.includes(i))).sort((a, b) => a.cost - b.cost).forEach((it) => {
+        const own = owns(it.id);
+        const need = it.needs && !owns(it.needs) ? HOUSE.byId[it.needs] : null;
+        const isLook = ['walls', 'roof', 'door'].includes(it.cat);
+        const using = isLook && state.equipped[it.cat] === it.id;
+        const pic = it.icon ? h('div', { class: 'item-icon' }, it.icon)
+          : h('div', { class: 'item-swatch', style: `background:${it.color === 'rainbow' ? 'linear-gradient(90deg,#ff4d4d,#ffd23f,#4cd38a,#4f8ff7,#8a4fd6)' : it.color}` });
+        let status, cls = 'shop-item';
+        if (need) { status = `🔒 ${need.name} first`; cls += ' locked'; }
+        else if (own && isLook) { status = using ? '✓ Using' : 'Use'; cls += using ? ' using' : ' owned'; }
+        else if (own) { status = '✓ Got it'; cls += ' owned'; }
+        else if (state.bank >= it.cost) { status = `🧱 ${it.cost}`; cls += ' can'; }
+        else { status = `🧱 ${it.cost}`; cls += ' cant'; }
+        const card = h('button', { class: cls }, pic, h('div', { class: 'item-name' }, it.name), h('div', { class: 'item-cost' }, status));
+        card.onclick = () => {
+          if (need) { beep('bad'); return; }
+          if (own && isLook) { state.equipped[it.cat] = it.id; save(); beep('pop'); refresh(); return; }
+          if (own) return;
+          if (state.bank < it.cost) { beep('bad'); toast(`You need ${it.cost - state.bank} more 🧱`); return; }
+          confirmBuy(it);
+        };
+        grid.appendChild(card);
+      });
+    }
+    function toast(msg) {
+      const t = h('div', { class: 'toast' }, msg);
+      app.appendChild(t);
+      setTimeout(() => t.remove(), 1600);
+    }
+    function confirmBuy(it) {
+      const pic = it.icon ? h('div', { class: 'item-icon huge' }, it.icon) : h('div', { class: 'item-swatch huge', style: `background:${it.color === 'rainbow' ? 'linear-gradient(90deg,#ff4d4d,#ffd23f,#4cd38a,#4f8ff7,#8a4fd6)' : it.color}` });
+      const overlay = h('div', { class: 'overlay' },
+        h('div', { class: 'modal' },
+          pic,
+          h('div', { class: 'modal-title' }, `Buy ${it.name}?`),
+          h('div', { class: 'prompt big' }, `🧱 ${it.cost}`),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn', onclick: () => { overlay.remove(); if (buy(it)) { beep('win'); refresh(); scene.classList.remove('bought'); void scene.offsetWidth; scene.classList.add('bought'); } } }, 'Buy!'),
+            h('button', { class: 'btn secondary', onclick: () => overlay.remove() }, 'Not now'))));
+      app.appendChild(overlay);
+    }
+
+    app.appendChild(h('div', { class: 'house-screen' },
+      h('div', { class: 'topbar' }, h('button', { class: 'icon-btn', onclick: showHome }, '◀'), h('div', { class: 'house-title' }, 'My House'), bank),
+      scene, rooms, tabsEl, grid));
+    refresh();
+  }
+
+  // ------------------------------------------------------------------
   // Parent screen
   // ------------------------------------------------------------------
   function showParent() {
     clear();
     const fmt = (t) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-
     const toggle = (label, key, note) => h('label', { class: 'toggle' },
       h('span', null, label, note ? h('div', { style: 'font-size:14px;color:var(--muted)' }, note) : ''),
-      h('input', {
-        type: 'checkbox', checked: state.settings[key] ? 'checked' : false,
-        onchange: (e) => { state.settings[key] = e.target.checked; save(); }
-      }));
+      h('input', { type: 'checkbox', checked: state.settings[key] ? 'checked' : false, onchange: (e) => { state.settings[key] = e.target.checked; save(); } }));
 
-    // Progress
     const progress = h('div', { class: 'card' }, h('h3', null, 'Progress'),
+      h('p', null, `Blocks: ${state.bank} to spend · ${state.earned} earned in total · ${state.owned.length} house items`),
       h('table', null,
-        h('tr', null, h('th', null, 'Level'), h('th', null, 'Pattern'), h('th', null, 'Finished')),
-        DATA.levels.map((lv) => h('tr', null, h('td', null, lv.title), h('td', null, lv.pattern), h('td', null, String(state.completed[lv.id] || 0) + '×')))
-      ));
+        h('tr', null, h('th', null, 'Level'), h('th', null, 'Pattern'), h('th', null, 'Finished'), h('th', null, 'Boss wins'), h('th', null, 'Best time')),
+        DATA.levels.map((lv) => h('tr', null, h('td', null, lv.title), h('td', null, patternLabel(lv)), h('td', null, (state.completed[lv.id] || 0) + '×'),
+          h('td', null, String(state.bossWins[lv.id] || 0)), h('td', null, state.bossBest[lv.id] ? state.bossBest[lv.id] + 's' : '—')))));
 
-    // Words that needed help
-    const hintRows = Object.entries(state.hints).sort((a, b) => b[1] - a[1]).slice(0, 15);
+    const hintRows = Object.entries(state.hints).sort((a, b) => b[1] - a[1]).slice(0, 20);
     const hints = h('div', { class: 'card' }, h('h3', null, 'Words that needed hints'),
       hintRows.length ? h('div', { class: 'test-words' }, hintRows.map(([w, n]) => h('span', { class: 'chip' }, `${w} · ${n}`))) : h('p', null, 'None yet.'));
 
-    // Reading log
     const resultLabel = (r) => {
+      if (r.startsWith('parent-yes')) return h('span', { class: 'ok' }, 'grown-up ✓');
+      if (r.startsWith('parent-retry')) return h('span', { class: 'meh' }, 'grown-up: try again');
       if (r === 'match') return h('span', { class: 'ok' }, 'iPad heard it ✓');
-      if (r === 'no-match') return h('span', { class: 'meh' }, 'didn’t match');
+      if (r === 'no-match') return h('span', { class: 'meh' }, 'iPad: didn’t match');
       if (r === 'self-said') return h('span', { class: 'meh' }, 'tapped “I said it”');
       if (r.startsWith('self-match')) return h('span', { class: 'ok' }, 'self-check ✓');
       if (r.startsWith('self-retry')) return h('span', { class: 'meh' }, 'self-check: retry');
@@ -752,16 +1037,25 @@
       return r;
     };
     const log = h('div', { class: 'card' }, h('h3', null, 'Recent reading'),
-      h('p', null, '“Heard” is what the iPad’s speech-to-text typed. Look for patterns, like the same vowel being misread.'),
       state.log.length ? h('table', null,
         h('tr', null, h('th', null, 'When'), h('th', null, 'Word'), h('th', null, 'Heard / picked'), h('th', null, 'Result')),
         state.log.slice(0, 40).map((e) => h('tr', null, h('td', null, fmt(e.t)), h('td', null, h('b', null, e.word)), h('td', null, e.heard || '—'), h('td', null, resultLabel(e.result))))
       ) : h('p', null, 'Nothing yet.'));
 
-    const settings = h('div', { class: 'card' }, h('h3', null, 'Settings'),
-      toggle('Check reading with speech-to-text', 'speechCheck',
-        speechSupported ? 'Uses the iPad’s speech recognition (usually needs internet; audio may go to Apple). If off, the player records themselves and compares.' : 'Not available in this browser. Record-and-compare will be used instead.'),
-      toggle('Unlock all levels', 'unlockAll', 'Includes levels marked locked in words.js (e.g. the igh level).'));
+    const modeSel = h('div', { class: 'row', style: 'justify-content:flex-start' },
+      ['together', 'solo'].map((m) => h('button', { class: 'chip' + (state.settings.mode === m ? ' sel' : ''), onclick: () => { state.settings.mode = m; save(); showParent(); } },
+        m === 'together' ? '👥 With a grown-up' : '🙋 Solo')));
+    const settings = h('div', { class: 'card' }, h('h3', null, 'Reading out loud'),
+      h('p', null, 'With a grown-up: you listen and tap ✓. Solo: the player records themselves, hears it back, then hears the right reading. (Also switchable on the home screen.)'),
+      modeSel,
+      toggle('Solo: use speech-to-text instead (experimental)', 'speechCheck',
+        speechSupported ? 'Uses Apple speech recognition. It often mishears children, so it is off by default.' : 'Not available in this browser.'),
+      toggle('Unlock all levels', 'unlockAll', 'Includes any level marked locked in words.js.'));
+
+    const bonus = h('div', { class: 'card' }, h('h3', null, 'Bonus blocks'),
+      h('p', null, 'Reward real-world reading (a book, a sign, a recipe).'),
+      h('div', { class: 'row', style: 'justify-content:flex-start' },
+        [5, 10, 25].map((n) => h('button', { class: 'btn secondary small', onclick: () => { earn(n); beep('coin'); showParent(); } }, `+${n} 🧱`))));
 
     const data = h('div', { class: 'card' }, h('h3', null, 'Data'),
       h('p', null, 'Progress is saved only on this iPad. Clearing Safari website data erases it.'),
@@ -774,78 +1068,57 @@
         h('button', { class: 'btn secondary small', onclick: () => {
           const txt = prompt('Paste a backup:');
           if (!txt) return;
-          try { state = Object.assign(defaultState(), JSON.parse(txt)); save(); alert('Restored.'); showParent(); } catch (e) { alert('That backup didn’t work.'); }
+          try { localStorage.setItem(STORE_KEY, txt); state = load(); save(); alert('Restored.'); showParent(); } catch (e) { alert('That backup didn’t work.'); }
         } }, 'Restore backup'),
         h('button', { class: 'btn secondary small', onclick: () => {
-          if (confirm('Erase all progress on this iPad?')) { const s = state.settings; state = defaultState(); state.settings = s; save(); showParent(); }
-        } }, 'Reset progress')
-      ));
+          if (confirm('Erase all progress, blocks and the house on this iPad?')) { const s = state.settings; state = defaultState(); state.settings = s; save(); showParent(); }
+        } }, 'Reset everything')));
 
     app.appendChild(h('div', { class: 'parent' },
-      h('div', { class: 'row', style: 'justify-content:space-between' },
-        h('h2', null, 'Parent screen'),
-        h('button', { class: 'btn small', onclick: showHome }, 'Back to game')),
-      micTestCard(), progress, hints, log, settings, data
-    ));
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', null, 'Parent screen'), h('button', { class: 'btn small', onclick: showHome }, 'Back to game')),
+      progress, hints, log, settings, bonus, micTestCard(), data));
   }
 
-  // Microphone test: read words correctly and wrongly on purpose to see
-  // how well speech-to-text catches mistakes on this iPad.
   function micTestCard() {
-    const misreads = {
-      night: 'nit', bike: 'bik', cake: 'cak', home: 'hom', light: 'lit', kite: 'kit',
-      time: 'tim', rope: 'rop', made: 'mad', tape: 'tap', note: 'not', hope: 'hop', cube: 'cub', game: 'gam'
-    };
+    const misreads = { night: 'nit', bike: 'bik', cake: 'cak', home: 'hom', rain: 'ran', boat: 'bot', feet: 'fet', kite: 'kit', time: 'tim', rope: 'rop', made: 'mad', note: 'not', hope: 'hop', cube: 'cub' };
     const words = Object.keys(misreads);
-    let sel = words[0];
-    let mode = 'right';
-
-    const card = h('div', { class: 'card' });
+    let sel = words[0], mode = 'right';
     const chipsEl = h('div', { class: 'test-words' });
     const modeEl = h('div', { class: 'row', style: 'justify-content:flex-start' });
     const out = h('div', { class: 'feedback', style: 'font-size:20px' });
     const tally = h('div', { class: 'tally' });
-    const btn = h('button', { class: 'btn mic' }, '🎤 Test');
-
+    const btn = h('button', { class: 'btn mic small' }, '🎤 Test');
     function render() {
       chipsEl.innerHTML = '';
       words.forEach((w) => chipsEl.appendChild(h('button', { class: 'chip' + (w === sel ? ' sel' : ''), onclick: () => { sel = w; render(); } }, w)));
       modeEl.innerHTML = '';
       modeEl.append(
         h('button', { class: 'chip' + (mode === 'right' ? ' sel' : ''), onclick: () => { mode = 'right'; render(); } }, `Say it right: “${sel}”`),
-        h('button', { class: 'chip' + (mode === 'wrong' ? ' sel' : ''), onclick: () => { mode = 'wrong'; render(); } }, `Say it wrong: “${misreads[sel]}”`)
-      );
-      const r = state.micTest.filter((x) => x.mode === 'right');
-      const w = state.micTest.filter((x) => x.mode === 'wrong');
+        h('button', { class: 'chip' + (mode === 'wrong' ? ' sel' : ''), onclick: () => { mode = 'wrong'; render(); } }, `Say it wrong: “${misreads[sel]}”`));
+      const r = state.micTest.filter((x) => x.mode === 'right'), w = state.micTest.filter((x) => x.mode === 'wrong');
       tally.innerHTML = '';
       tally.append(
         h('div', null, h('b', null, r.length ? `${r.filter((x) => x.match).length}/${r.length}` : '–'), 'correct readings accepted'),
-        h('div', null, h('b', null, w.length ? `${w.filter((x) => !x.match).length}/${w.length}` : '–'), 'wrong readings caught')
-      );
+        h('div', null, h('b', null, w.length ? `${w.filter((x) => !x.match).length}/${w.length}` : '–'), 'wrong readings caught'));
     }
     btn.onclick = async () => {
       if (!speechSupported) { out.textContent = 'Speech-to-text is not available in this browser.'; return; }
       btn.classList.add('listening'); btn.textContent = '👂 Listening…'; btn.disabled = true; out.textContent = '';
       const r = await listenOnce(4000);
       btn.classList.remove('listening'); btn.textContent = '🎤 Test'; btn.disabled = false;
-      if (r.error) { out.className = 'feedback warn'; out.textContent = 'Microphone problem: ' + r.error + (r.error === 'not-allowed' ? ' (allow the microphone in Settings › Safari)' : ''); return; }
+      if (r.error) { out.className = 'feedback warn'; out.textContent = 'Microphone problem: ' + r.error; return; }
       const match = !!r.heard && heardMatches(r.heard, sel);
-      state.micTest.push({ word: sel, mode, heard: r.heard, match });
-      save();
+      state.micTest.push({ word: sel, mode, heard: r.heard, match }); save();
       const good = (mode === 'right') === match;
       out.className = 'feedback ' + (good ? 'good' : 'warn');
-      out.textContent = `Heard “${r.heard || 'nothing'}” → ${match ? 'accepted' : 'not accepted'}` + (good ? ' ✓' : mode === 'right' ? ' (would have marked a right answer wrong)' : ' (missed the mistake)');
+      out.textContent = `Heard “${r.heard || 'nothing'}” → ${match ? 'accepted' : 'not accepted'}` + (good ? ' ✓' : mode === 'right' ? ' (would mark a right answer wrong)' : ' (missed the mistake)');
       render();
     };
-
-    card.append(
-      h('h3', null, 'Microphone test'),
-      h('p', null, 'Try this before trusting the speech check. Pick a word, choose “right” or “wrong”, tap Test, and say it. Aim for 10 of each. Ideally your child does the “right” ones too, since kids’ voices are harder for it.'),
+    const card = h('div', { class: 'card' },
+      h('h3', null, 'Microphone test (only matters for solo speech-to-text)'),
       chipsEl, modeEl,
-      h('div', { class: 'row', style: 'justify-content:flex-start' }, btn,
-        h('button', { class: 'btn ghost', onclick: () => { state.micTest = []; save(); out.textContent = ''; render(); } }, 'Clear results')),
-      out, tally
-    );
+      h('div', { class: 'row', style: 'justify-content:flex-start' }, btn, h('button', { class: 'btn ghost', onclick: () => { state.micTest = []; save(); out.textContent = ''; render(); } }, 'Clear')),
+      out, tally);
     render();
     return card;
   }

@@ -5,10 +5,19 @@ A small phonics game for iPad. A robot builds a bridge one block at a time; each
 ## What's in a level (about 10 minutes)
 
 1. **Build the word** (4): hear a word, build it from letter blocks. One word is review from the level before.
-2. **Read it out loud** (3): the iPad's speech-to-text listens. If it hears the word, it celebrates. If not, it shows what it heard and offers *Hear it*, *Try again*, or *I said it*. It never says "wrong".
+2. **Read it out loud** (3): *with a grown-up*, the grown-up listens and taps ✓ or Try again. *Solo*, the player records themselves, hears it back, then hears the right reading. (Speech-to-text checking is available as an experiment on the parent screen, off by default.)
 3. **Word chain** (4): change one block to turn one word into the next (cake → make → made → fade).
-4. **Creature names** (2): made-up words. Record yourself, hear yourself, then hear how it should sound.
+4. **Creature names** (2): made-up words, checked the same way as reading out loud.
 5. **Fix the signal** (2): choose the word that makes a sentence make sense.
+6. **Boss fight**: a 60-second speed run. Each word built hits the boss; the boss slowly heals; if time runs out it runs away. Words come from this level and all earlier ones.
+
+Switch between *with a grown-up* and *solo* with the button at the top of the home screen.
+
+## Blocks and the house
+
+Every task earns 1 block, plus 1 more if no hint was used. Beating a boss earns 15; trying earns 3. Blocks are spent in **My House** on about 150 things (walls, roofs, doors, upstairs, a tower, rooms full of stuff, pets, rides, garden, sky). Everything costs about 14,000 blocks in total, so there is always something to save for. Tuning lives in `words.js` (`boss` and `rewards`) and the catalog is in `house.js`.
+
+The parent screen can also add bonus blocks, e.g. for reading a real book.
 
 Every word has a hint ladder: tap once to split it into chunks with the pattern highlighted, twice to hear the pattern sound, three times to hear the whole word.
 
