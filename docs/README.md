@@ -9,7 +9,7 @@ A small phonics game for iPad. A robot builds a bridge one block at a time; each
 3. **Word chain** (4): change one block to turn one word into the next (cake → make → made → fade).
 4. **Creature names** (2): made-up words, checked the same way as reading out loud.
 5. **Fix the signal** (2): choose the word that makes a sentence make sense.
-6. **Boss fight**: a 60-second speed run. Each word built hits the boss; the boss slowly heals; if time runs out it runs away. Words come from this level and all earlier ones.
+6. **Boss fight**: a 60-second speed run. Each word built hits the boss; the boss slowly heals; it runs away if time runs out or after 3 wrong blocks (strikes). Later bosses have more health. Words come from this level and all earlier ones.
 
 Switch between *with a grown-up* and *solo* with the button at the top of the home screen.
 

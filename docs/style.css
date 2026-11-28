@@ -378,3 +378,8 @@ th { color: var(--muted); font-weight: 600; }
   .boss-name { font-size: 20px; }
 }
 .boss-screen .time-bar { flex: none; height: 30px; }
+.boss-mid { display: flex; align-items: center; gap: 12px; }
+.boss-mid .time-bar { flex: 1; }
+.strikes { display: flex; gap: 4px; font-size: 26px; flex: none; }
+.strike { opacity: 0.45; }
+.strike.on { opacity: 1; }
