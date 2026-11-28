@@ -13,6 +13,12 @@ A small phonics game for iPad. A robot builds a bridge one block at a time; each
 
 Switch between *with a grown-up* and *solo* with the button at the top of the home screen.
 
+## Levels
+
+1–3 silent-e (a_e, i_e, o_e/u_e) · 4 ai/ay · 5 ee/ea · 6 oa/ow · 7 igh · 8 kn/wr (silent letters, incl. knight/night) · 9 two-part words (sunset, cupcake, rabbit) · 10 ar/or · 11 er/ir/ur · 12 oo/ew · 13 ou · 14 oi/oy · 15 two-part words with vowel teams and r-controlled vowels (rainbow, garden, popcorn).
+
+Each level mixes in review words from earlier levels. In two-part words the second hint says each part separately ("sun… set").
+
 ## Blocks and the house
 
 Every task earns 1 block, plus 1 more if no hint was used. Beating a boss earns 15; trying earns 3. Blocks are spent in **My House** on about 150 things (walls, roofs, doors, upstairs, a tower, rooms full of stuff, pets, rides, garden, sky). Everything costs about 14,000 blocks in total, so there is always something to save for. Tuning lives in `words.js` (`boss` and `rewards`) and the catalog is in `house.js`.

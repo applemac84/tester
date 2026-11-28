@@ -383,3 +383,8 @@ th { color: var(--muted); font-weight: 600; }
 .strikes { display: flex; gap: 4px; font-size: 26px; flex: none; }
 .strike { opacity: 0.45; }
 .strike.on { opacity: 1; }
+/* two-part words: a gap between the parts */
+.slot-box.syl { margin-left: 26px; }
+.big-word .chunk.syl { margin-left: 0.15em; }
+.big-word.split .chunk.syl { margin-left: 0.7em; }
+html, body { height: auto; min-height: 100%; } html { background-color: var(--sky-bottom); }

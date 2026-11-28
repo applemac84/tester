@@ -80,14 +80,23 @@
     }
     return el;
   }
-  const chunksOf = (w) => w.split('-');
-  const wordOf = (w) => w.replace(/-/g, '');
+  // Words are written "c-a-k-e"; "|" marks a syllable break: "s-u-n|s-e-t".
+  const chunksOf = (w) => w.split(/[-|]/);
+  const wordOf = (w) => w.replace(/[-|]/g, '');
+  const syllablesOf = (w) => w.split('|').map((p) => p.replace(/-/g, ''));
+  // indexes of chunks that start a new syllable (after the first)
+  function sylStarts(w) {
+    const out = new Set();
+    let n = 0;
+    w.split('|').forEach((part, i) => { if (i > 0) out.add(n); n += part.split('-').length; });
+    return out;
+  }
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const pick = (a, n) => shuffle(a).slice(0, n);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const norm = (s) => s.toLowerCase().replace(/[^a-z\s']/g, ' ').replace(/\s+/g, ' ').trim();
   const patterns = (lv) => Array.isArray(lv.pattern) ? lv.pattern : [lv.pattern];
-  const patternLabel = (lv) => patterns(lv).map((p) => p.replace('_', '–')).join(' ');
+  const patternLabel = (lv) => lv.label || patterns(lv).map((p) => p.replace('_', '–')).join(' ');
 
   // Which chunks of a word show a pattern (for hint highlighting).
   function patternIndexes(chunks, pattern) {
@@ -105,13 +114,21 @@
     return out;
   }
   // Find the level whose pattern a word uses (review words come from older levels).
+  // Every pattern in the word is highlighted; the first match (preferring
+  // the current level) decides which pattern sound the hint plays.
   function levelForWord(chunks, preferred) {
     const order = preferred ? [preferred].concat(DATA.levels) : DATA.levels;
+    let first = null;
+    const idx = new Set();
     for (const lv of order) for (const p of patterns(lv)) {
-      const idx = patternIndexes(chunks, p);
-      if (idx.length) return { level: lv, idx };
+      const found = patternIndexes(chunks, p);
+      if (!found.length) continue;
+      if (found.some((i) => idx.has(i))) continue; // already covered by an earlier pattern
+      found.forEach((i) => idx.add(i));
+      if (!first) first = { level: lv, pattern: p };
     }
-    return { level: preferred || DATA.levels[0], idx: [] };
+    return first ? { level: first.level, pattern: first.pattern, idx: [...idx] }
+                 : { level: preferred || DATA.levels[0], pattern: null, idx: [] };
   }
 
   // ------------------------------------------------------------------
@@ -143,8 +160,9 @@
     });
   }
   const clipBad = {};
-  function playPatternSound(level) {
-    const fallback = () => say(level.sound, 0.7);
+  function playPatternSound(level, pattern) {
+    if (level.sounds && pattern && level.sounds[pattern]) return say(level.sounds[pattern], 0.75);
+    const fallback = () => say(level.sound || '', 0.7);
     if (!level.soundClip || clipBad[level.soundClip]) return fallback();
     return new Promise((resolve) => {
       const a = new Audio(level.soundClip);
@@ -298,14 +316,16 @@
   function hintWord(raw, level) {
     const chunks = chunksOf(raw);
     const found = levelForWord(chunks, level);
-    const el = h('div', { class: 'big-word' }, chunks.map((c, i) => h('span', { class: 'chunk' + (found.idx.includes(i) ? ' pat' : '') }, c)));
+    const syl = sylStarts(raw);
+    const el = h('div', { class: 'big-word' }, chunks.map((c, i) => h('span', { class: 'chunk' + (found.idx.includes(i) ? ' pat' : '') + (syl.has(i) ? ' syl' : '') }, c)));
     let step = 0;
     const next = async () => {
       step = Math.min(step + 1, 3);
       addHint(wordOf(raw));
       el.classList.add('split');
       if (step === 1) beep('pop');
-      else if (step === 2) await playPatternSound(found.level);
+      // two-part words: hear each part; one-part words: hear the pattern sound
+      else if (step === 2) await (syl.size ? say(syllablesOf(raw).join('... '), 0.6) : playPatternSound(found.level, found.pattern));
       else await say(wordOf(raw));
     };
     el.addEventListener('click', next);
@@ -390,16 +410,17 @@
     const prev = index > 0 ? DATA.levels[index - 1] : null;
 
     const pool = shuffle(level.forge);
-    let buildWords = pool.slice(0, 3);
-    const readWords = pool.slice(3, 6);
+    const hasChain = level.chain && level.chain.length >= 2;
+    let buildWords = pool.slice(0, hasChain ? 3 : 5);
+    const readWords = pool.slice(hasChain ? 3 : 5, hasChain ? 6 : 8);
     if (prev && !prev.locked) buildWords.push(pick(prev.forge, 1)[0]);
-    else buildWords.push(pool[6] || pool[0]);
+    else buildWords.push(pool[8] || pool[0]);
     buildWords = shuffle(buildWords);
 
     const tasks = [];
     buildWords.forEach((w) => tasks.push({ type: 'forge', word: w, level }));
     readWords.forEach((w) => tasks.push({ type: 'read', word: w, level }));
-    for (let i = 1; i < level.chain.length; i++) tasks.push({ type: 'chain', from: level.chain[i - 1], word: level.chain[i], level });
+    if (hasChain) for (let i = 1; i < level.chain.length; i++) tasks.push({ type: 'chain', from: level.chain[i - 1], word: level.chain[i], level });
     pick(level.creatures, 2).forEach((w, i) => tasks.push({ type: 'creature', word: w, level, seed: Math.floor(Math.random() * 100) + i }));
     pick(level.signals, 2).forEach((s) => tasks.push({ type: 'signal', signal: s, level }));
 
@@ -486,7 +507,7 @@
     let wi = 0;
 
     clear();
-    const maxHp = BOSS.hp + index * (BOSS.hpPerLevel || 0);
+    const maxHp = Math.min(BOSS.hpMax || 999, BOSS.hp + index * (BOSS.hpPerLevel || 0));
     let hp = maxHp;
     let timeLeft = BOSS.seconds;
     let hits = 0;
@@ -566,7 +587,8 @@
       let filled = 0;
 
       area.innerHTML = '';
-      const slots = h('div', { class: 'slots boss-slots' }, target.map(() => h('div', { class: 'slot-box' })));
+      const syl = sylStarts(raw);
+      const slots = h('div', { class: 'slots boss-slots' }, target.map((c, i) => h('div', { class: 'slot-box' + (syl.has(i) ? ' syl' : '') })));
       const pool = h('div', { class: 'pool' });
       tiles.forEach((c, i) => {
         const b = h('button', { class: 'tile' }, c);
@@ -649,7 +671,7 @@
     const lv = levelForWord(target, t.level).level;
     buildTask(stage, {
       prompt: 'Build the word',
-      word: wordOf(t.word), target, start: target.map(() => null),
+      word: wordOf(t.word), target, start: target.map(() => null), syl: sylStarts(t.word),
       tiles: shuffle(target.concat(pick((lv.extraTiles || t.level.extraTiles).filter((x) => !target.includes(x)), 3))),
       advance
     });
@@ -662,7 +684,7 @@
     buildTask(stage, {
       prompt: 'Listen. Change one block to make the new word',
       fromWord: wordOf(t.from),
-      word: wordOf(t.word), target, start: from.slice(),
+      word: wordOf(t.word), target, start: from.slice(), syl: sylStarts(t.word),
       tiles: shuffle(changed.concat(pick(t.level.extraTiles.filter((x) => !changed.includes(x)), 3))),
       chain: true,
       advance
@@ -698,7 +720,7 @@
       slotRow.innerHTML = '';
       slots.forEach((c, i) => {
         slotRow.appendChild(h('button', {
-          class: 'slot-box' + (c ? ' full' : ''),
+          class: 'slot-box' + (c ? ' full' : '') + (o.syl && o.syl.has(i) ? ' syl' : ''),
           onclick: () => { if (locked || !c) return; emptySlot(i); beep('pop'); render(); }
         }, c || ''));
       });
