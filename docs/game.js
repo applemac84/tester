@@ -562,7 +562,9 @@
     const runTask = (t) => {
       taskHinted = false;
       stage.innerHTML = '';
-      ({ forge: taskForge, chain: taskChain, read: taskRead, creature: taskCreature, signal: taskSignal })[t.type](stage, t, advance);
+      let used = false; // a task can only count once, even if a button is tapped twice
+      const once = () => { if (used) return; used = true; advance(); };
+      ({ forge: taskForge, chain: taskChain, read: taskRead, creature: taskCreature, signal: taskSignal })[t.type](stage, t, once);
     };
     runTask(tasks[0]);
   }

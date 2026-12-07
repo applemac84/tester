@@ -217,16 +217,18 @@ window.GAME_DATA = {
       boss: { name: "Orbit", color: "#a0a8ff" }
     },
     {
-      id: "ou", title: "Cloud Town", pattern: ["ou"], sound: "ow",
-      forge: ["c-l-ou-d", "ou-t", "l-ou-d", "sh-ou-t", "m-ou-th", "r-ou-n-d", "h-ou-s-e", "f-ou-n-d", "m-oo-n", "sh-ir-t", "c-u-p|c-a-k-e"],
+      id: "ou", title: "Cloud Town", pattern: ["ou", "ow"], sound: "ow", sounds: { ou: "ou says ow, like in cloud.", ow: "This ow says ow, like in cow." },
+      forge: ["c-l-ou-d", "l-ou-d", "sh-ou-t", "m-ou-th", "h-ou-s-e", "c-ow", "h-ow-l", "t-ow-n", "br-ow-n", "d-ow-n", "cr-ow-d", "m-oo-n"],
       extraTiles: ["o", "u", "oo", "oa", "a"],
       chain: ["f-ou-n-d", "r-ou-n-d", "s-ou-n-d", "p-ou-n-d"],
-      creatures: ["z-ou-p", "bl-ou-t", "gr-ou-m"],
+      creatures: ["z-ou-p", "bl-ou-t", "gr-ou-m", "fl-ow-d", "pr-ow-n"],
       signals: [
         { text: "The sky was filled with a big, gray ___ that looked like rain.", options: ["cloud", "could", "clown"] },
         { text: "We must be quiet and not ___ in the library.", options: ["shout", "shut", "short"] },
         { text: "The ball is ___, so it can roll down the hill.", options: ["round", "rind", "run"] },
-        { text: "A tiny gray mouse ran inside the old ___.", options: ["house", "horse", "hose"] }
+        { text: "A tiny gray mouse ran inside the old ___.", options: ["house", "horse", "hose"] },
+        { text: "A big, brown ___ ate grass in the field all day.", options: ["cow", "cob", "cot"] },
+        { text: "The wolf lifted its head and began to ___ at the moon.", options: ["howl", "hold", "hole"] }
       ],
       boss: { name: "Thunder", color: "#7d8aa8" }
     },
@@ -256,6 +258,128 @@ window.GAME_DATA = {
         { text: "After the storm, a bright ___ stretched across the sky.", options: ["rainbow", "raincoat", "rainy"] }
       ],
       boss: { name: "Storm King", color: "#3d6fd6" }
+    },
+    {
+      id: "aw", title: "Hawk Hill", label: "aw au", pattern: ["aw", "au"], sound: "aw", sounds: {"aw": "aw, like in saw.", "au": "au says aw too, like in sauce."},
+      forge: ["p-aw", "s-aw", "cl-aw", "str-aw", "l-aw-n", "y-aw-n", "d-r-aw", "sh-aw-l", "h-aw-k", "h-au-l", "s-au-c-e"],
+      extraTiles: ["a", "w", "au", "o", "ow"],
+      chain: ["p-aw", "j-aw", "l-aw", "s-aw", "r-aw"],
+      creatures: ["z-aw", "bl-aw", "sn-au-p"],
+      signals: [
+        { text: "The cat licked its ___ and then washed its face.", options: ["paw", "pad", "pan"] },
+        { text: "The eagle and the ___ flew high over the mountain.", options: ["hawk", "hook", "hack"] },
+        { text: "On Saturday morning, Dad cut the ___ with the mower.", options: ["lawn", "lane", "loan"] },
+        { text: "Mom put hot tomato ___ on top of the pasta.", options: ["sauce", "sock", "sack"] },
+        { text: "I was so tired that I began to ___ in class.", options: ["yawn", "yarn", "yell"] }
+      ],
+      boss: { name: "Hawkeye", color: "#c96a3d" }
+    },
+    {
+      id: "air", title: "Bear Den", label: "air are", pattern: ["air", "are", "ear"], sound: "air", sounds: {"air": "air, like in chair.", "are": "are says air, like in care.", "ear": "This ear says air, like in bear."},
+      forge: ["ch-air", "h-air", "f-air", "st-air", "c-are", "sh-are", "d-are", "b-are", "b-ear", "p-ear", "w-ear"],
+      extraTiles: ["ar", "er", "or", "a", "ir"],
+      chain: ["h-air", "f-air", "p-air", "ch-air"],
+      creatures: ["z-air", "bl-are", "sn-air"],
+      signals: [
+        { text: "We sat on a ___ and ate our lunch.", options: ["chair", "cheer", "chain"] },
+        { text: "The girl brushed her long brown ___ before school.", options: ["hair", "hear", "hall"] },
+        { text: "A big brown ___ lives in the woods and sleeps all winter.", options: ["bear", "beard", "bar"] },
+        { text: "Please ___ your toys with your little sister.", options: ["share", "shirt", "shore"] }
+      ],
+      boss: { name: "Grizzle", color: "#8a6a4a" }
+    },
+    {
+      id: "soft", title: "City Gates", label: "c=s g=j", pattern: ["ce", "ci", "cy", "ge", "gi", "gy"], sound: "s", sounds: {"ce": "c says s before e.", "ci": "c says s before i.", "cy": "c says s before y.", "ge": "g says j before e.", "gi": "g says j before i.", "gy": "g says j before y."},
+      forge: ["ci-t-y", "ce-n-t", "m-i-ce", "r-i-ce", "f-a-ce", "pl-a-ce", "ge-m", "p-a-ge", "h-u-ge", "gi-a-n-t", "gy-m"],
+      extraTiles: ["c", "g", "s", "j", "k"],
+      chain: ["m-i-ce", "r-i-ce", "n-i-ce", "d-i-ce"],
+      creatures: ["ci-m", "ge-p", "gy-t"],
+      signals: [
+        { text: "We took a bus into the big ___ to see the tall buildings.", options: ["city", "pity", "kitty"] },
+        { text: "The pirate opened the chest and found a shiny, red ___.", options: ["gem", "gum", "gym"] },
+        { text: "A little gray ___ nibbled the cheese in the kitchen.", options: ["mice", "mine", "mile"] },
+        { text: "The man in the story was so tall that he was a ___.", options: ["giant", "gift", "grant"] },
+        { text: "Turn to the next ___ in your book and start to read.", options: ["page", "pace", "pale"] },
+        { text: "The cage is so ___ that a big dog can fit inside.", options: ["huge", "hug", "hum"] }
+      ],
+      boss: { name: "Jewel", color: "#d64fa3" }
+    },
+    {
+      id: "le", title: "Candle Camp", label: "-le", pattern: ["le"], sound: "ul", sounds: {"le": "le says ul at the end of a word."},
+      forge: ["t-a|b-le", "c-a-n|d-le", "l-i-t|t-le", "a-p|p-le", "p-u-z|z-le", "t-u-r|t-le", "b-o-t|t-le", "j-u-n|g-le", "g-e-n|t-le", "s-i-m|p-le", "m-i-d|d-le"],
+      extraTiles: ["al", "el", "il", "ul", "a", "e"],
+      creatures: ["z-i-n|d-le", "pl-o-t|t-le", "g-a|b-le"],
+      signals: [
+        { text: "For dinner, we all sat down at the big wooden ___.", options: ["table", "cable", "tale"] },
+        { text: "At night, we lit a ___ so we could see in the dark house.", options: ["candle", "handle", "kindle"] },
+        { text: "The monkeys swung from tree to tree in the hot, wet ___.", options: ["jungle", "jingle", "bangle"] },
+        { text: "After the race, she drank a whole ___ of cold water.", options: ["bottle", "bottom", "battle"] },
+        { text: "The slow ___ pulled its head into its shell.", options: ["turtle", "turkey", "tickle"] },
+        { text: "I ate a crisp red ___ for a snack.", options: ["apple", "ample", "ankle"] }
+      ],
+      boss: { name: "Puddle", color: "#e0b020" }
+    },
+    {
+      id: "ed", title: "Jump Town", label: "-ed", pattern: ["ed"], sound: "ed", sounds: {"ed": "ed can say t, d, or id."},
+      forge: ["j-u-m-p-ed", "k-i-ck-ed", "h-e-l-p-ed", "w-a-l-k-ed", "w-a-sh-ed", "p-l-ay-ed", "h-ow-l-ed", "c-oo-k-ed", "w-a-n-t-ed", "p-ai-n-t-ed", "l-a-n-d-ed"],
+      extraTiles: ["id", "et", "t", "d", "en"],
+      chain: ["j-u-m-p-ed", "b-u-m-p-ed", "d-u-m-p-ed", "l-u-m-p-ed", "p-u-m-p-ed"],
+      creatures: ["z-u-m-p-ed", "f-i-n-t-ed", "pl-o-d-ed"],
+      signals: [
+        { text: "Yesterday, my brother ___ over the puddle and got wet.", options: ["jumped", "jumps", "jump"] },
+        { text: "All night long, the wolves ___ at the moon.", options: ["howled", "howl", "howls"] },
+        { text: "Last night, Dad ___ the dishes after dinner.", options: ["washed", "wash", "washes"] },
+        { text: "I ___ with my friends at the park yesterday.", options: ["played", "play", "plays"] },
+        { text: "She ___ a picture of a house with red walls.", options: ["painted", "paint", "paints"] },
+        { text: "The plane ___ on the runway with a loud bump.", options: ["landed", "land", "lands"] }
+      ],
+      boss: { name: "Echo", color: "#6fa86f" }
+    },
+    {
+      id: "ing", title: "Spring Run", label: "-ing", pattern: ["ing"], sound: "ing", sounds: {"ing": "ing, like in king."},
+      forge: ["j-u-m-p-ing", "p-u-sh-ing", "p-l-ay-ing", "h-e-l-p-ing", "r-ai-n-ing", "s-l-ee-p-ing", "c-oo-k-ing", "w-a-l-k-ing", "k-i-ck-ing", "r-u-n|n-ing", "s-i-t|t-ing"],
+      extraTiles: ["in", "ng", "ig", "en", "ed"],
+      chain: ["j-u-m-p-ing", "b-u-m-p-ing", "d-u-m-p-ing", "p-u-m-p-ing"],
+      creatures: ["z-u-m-p-ing", "pl-i-t-ing", "sn-a-p-ing"],
+      signals: [
+        { text: "Right now, my sister is ___ in the kitchen with Dad.", options: ["cooking", "cook", "cooked"] },
+        { text: "Take your coat, because it is ___ outside.", options: ["raining", "rained", "rains"] },
+        { text: "The baby was ___ in her bed, so we were very quiet.", options: ["sleeping", "sleep", "sleeps"] },
+        { text: "He was so tired that he stopped ___ and sat down.", options: ["running", "ran", "run"] },
+        { text: "We are ___ to the park to play a game.", options: ["walking", "walked", "walks"] },
+        { text: "The boy kept ___ the heavy box across the floor.", options: ["pushing", "pushed", "push"] }
+      ],
+      boss: { name: "Springer", color: "#4fb6a8" }
+    },
+    {
+      id: "ly", title: "Slow Lane", label: "-ly -er", pattern: ["ly", "er"], sound: "lee", sounds: {"ly": "ly says lee at the end of a word.", "er": "er"},
+      forge: ["s-a-d-ly", "b-a-d-ly", "k-i-n-d-ly", "q-u-i-ck-ly", "s-o-f-t-ly", "l-ou-d-ly", "f-a-s-t-er", "t-a-ll-er", "h-i-gh-er", "l-ou-d-er", "b-i-g|g-er"],
+      extraTiles: ["ry", "le", "re", "ar", "ir"],
+      creatures: ["z-a-d-ly", "bl-i-n-t-er", "gl-o-p-ly"],
+      signals: [
+        { text: "The cat crept ___ across the floor so the mouse would not hear.", options: ["quietly", "quiet", "quite"] },
+        { text: "My dad can run ___ than I can, because his legs are long.", options: ["faster", "fast", "fastly"] },
+        { text: "The tree on the hill is ___ than the house next to it.", options: ["taller", "tall", "tallest"] },
+        { text: "When the dog got hurt, the girl spoke to it ___.", options: ["kindly", "kind", "kinder"] },
+        { text: "Sam ran ___ to catch the bus.", options: ["quickly", "quick", "quicker"] },
+        { text: "The band played so ___ that I had to cover my ears.", options: ["loudly", "loud", "louder"] }
+      ],
+      boss: { name: "Quickfoot", color: "#e0603a" }
+    },
+    {
+      id: "three", title: "Triple Tower", label: "ban\u00b7a\u00b7na", pattern: [], sound: "",
+      forge: ["b-a|n-a|n-a", "t-o|m-a|t-o", "p-o|t-a|t-o", "b-u-t|t-er|f-l-y", "k-a-n|g-a|r-oo", "h-a-m|b-ur|g-er", "w-a-t|er|f-a-ll", "um|b-r-e-l|l-a", "a-n|i|m-a-l", "c-a-l|en|d-ar"],
+      extraTiles: ["a", "e", "o", "er", "ar"],
+      creatures: ["z-a|b-i|d-o", "m-o|f-e|l-a", "p-i|t-o|n-a"],
+      signals: [
+        { text: "When it started to rain, I opened my ___ to stay dry.", options: ["umbrella", "hamburger", "calendar"] },
+        { text: "A ___ hops along on its strong back legs in Australia.", options: ["kangaroo", "carrot", "kennel"] },
+        { text: "I peeled a yellow ___ and ate it for a snack.", options: ["banana", "bandana", "tomato"] },
+        { text: "We stood by the loud ___ and got wet from the spray.", options: ["waterfall", "watermelon", "waterproof"] },
+        { text: "A bright orange ___ landed on the pretty flower.", options: ["butterfly", "buttercup", "button"] },
+        { text: "Mom put a slice of cheese and a tomato on my ___.", options: ["hamburger", "hammer", "hunger"] }
+      ],
+      boss: { name: "Tripod", color: "#b05fd0" }
     }
   ],
   // Speed Reads: short stories to read aloud and time. minLevel = index of the level that unlocks it.
@@ -268,6 +392,13 @@ window.GAME_DATA = {
     { id: "farm", title: "Farm Morning", minLevel: 9, text: "The farmer woke up early on the farm. A bird sang in the barn. The horse ate corn, and the sheep ate grass. Then she took a short walk past the pond. She saw a fox! It ran off to its den." },
     { id: "moon", title: "Moon Base", minLevel: 11, text: "On the moon, it is dark and cool. The crew ate soup with a spoon in the moon base. Then Sue said, \"Look! A new star!\" They all went out to look. It was big and bright, but soon it was gone. The crew went to bed and had a good snooze." },
     { id: "coin", title: "The Gold Coin", minLevel: 13, text: "A boy named Roy dug in the soil near his house. He found a shiny gold coin! He wanted to shout, but he made no noise. He put it in his pocket and ran to town. He bought a toy with the coin and a round cake for his mom." },
-    { id: "garden", title: "Rainbow Garden", minLevel: 14, text: "After the storm, we ran into the garden. A rainbow stretched across the sky above the trees. My raincoat was wet, but I did not care. My sister picked some tomatoes and a sunflower. Then we ate popcorn on the porch and watched the sunset." }
+    { id: "garden", title: "Rainbow Garden", minLevel: 14, text: "After the storm, we ran into the garden. A rainbow stretched across the sky above the trees. My raincoat was wet, but I did not care. My sister picked some tomatoes and a sunflower. Then we ate popcorn on the porch and watched the sunset." },
+    { id: "hawk", title: "Hawk on the Lawn", minLevel: 15, text: "A hawk sat on the old fence by the lawn. It saw a mouse in the straw. The cat yawned and put out its paw, but the hawk was faster. It flew up with a loud cry. The cat sat down in the sun and licked its claws. Then Dad called us in to eat pasta with sauce." },
+    { id: "bear", title: "Bear Den", minLevel: 16, text: "A bear came out of its den to find food. It had thick brown hair and big paws. Near the lake, it found a pear tree. The bear ate a pear, then sat on a chair that a hiker had left. It stared at the lake and did not care that the day was ending." },
+    { id: "city", title: "The Big City", minLevel: 17, text: "We rode the bus into the big city. Mom found a nice place to stay. In a shop, we saw mice run past a cage. A giant gem sat on a stage in a glass case. Dad said it was worth a huge pile of money. Then we ate rice and went to bed." },
+    { id: "jungle", title: "Jungle Table", minLevel: 18, text: "In the hot jungle, a little turtle sat by a puddle. A monkey swung down from a tree with an apple. It put the apple on a table made of stone. The turtle gave a gentle bump with its nose. The monkey gave it half, and they ate under a big green leaf." },
+    { id: "jump", title: "Park Day", minLevel: 20, text: "Yesterday we played at the park. Jake jumped off the swing and landed in the sand. Kate walked over and helped him up. They kicked a ball and laughed. Now they are running home, and Mom is cooking dinner. They are hoping for pasta." },
+    { id: "quick", title: "The Quick Trip", minLevel: 21, text: "Sam ran quickly down the road. He was faster than his sister and taller than his dad. He spoke kindly to the old man at the shop and asked softly for a loaf of bread. Then he walked home slowly and sat quietly by the fire." },
+    { id: "butterfly", title: "Picnic Surprise", minLevel: 22, text: "A butterfly landed on my hamburger at the picnic. I put up my umbrella, but it was not raining. A kangaroo hopped by with a tomato and a banana. Then we all sat by the waterfall and ate potato chips. What an animal day it was!" }
   ]
 };

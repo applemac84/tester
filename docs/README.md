@@ -15,7 +15,7 @@ Switch between *with a grown-up* and *solo* with the button at the top of the ho
 
 ## Levels
 
-1–3 silent-e (a_e, i_e, o_e/u_e) · 4 ai/ay · 5 ee/ea · 6 oa/ow · 7 igh · 8 kn/wr (silent letters, incl. knight/night) · 9 two-part words (sunset, cupcake, rabbit) · 10 ar/or · 11 er/ir/ur · 12 oo/ew · 13 ou · 14 oi/oy · 15 two-part words with vowel teams and r-controlled vowels (rainbow, garden, popcorn).
+1–3 silent-e (a_e, i_e, o_e/u_e) · 4 ai/ay · 5 ee/ea · 6 oa/ow · 7 igh · 8 kn/wr (silent letters, incl. knight/night) · 9 two-part words (sunset, cupcake, rabbit) · 10 ar/or · 11 er/ir/ur · 12 oo/ew · 13 ou/ow (cloud, cow, howl) · 14 oi/oy · 15 two-part words with vowel teams and r-controlled vowels (rainbow, garden, popcorn) · 16 aw/au (paw, sauce) · 17 air/are/ear (chair, care, bear) · 18 soft c and g (city, gem) · 19 -le (table, candle, jungle) · 20 -ed (jumped, howled, wanted) · 21 -ing (jumping, running) · 22 -ly and -er (quickly, taller) · 23 three-part words (banana, umbrella, butterfly).
 
 Each level mixes in review words from earlier levels. In two-part words the second hint says each part separately ("sun… set").
 
