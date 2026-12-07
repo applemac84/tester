@@ -388,3 +388,20 @@ th { color: var(--muted); font-weight: 600; }
 .big-word .chunk.syl { margin-left: 0.15em; }
 .big-word.split .chunk.syl { margin-left: 0.7em; }
 html, body { height: auto; min-height: 100%; } html { background-color: var(--sky-bottom); }
+
+/* Speed Reads */
+.lead { font-size: 22px; color: var(--muted); margin: 6px 0; text-align: center; }
+.home-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.story-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; width: 100%; max-width: 900px; }
+.story-card { background: var(--panel-strong); color: var(--text); border: 0; border-radius: 18px; padding: 18px; font: inherit; text-align: left; box-shadow: inset 0 -5px 0 rgba(0,0,0,0.25); }
+.story-card.locked { opacity: 0.5; }
+.story-title { font-size: 24px; font-weight: 800; }
+.story-best { font-size: 18px; color: var(--muted); margin-top: 6px; }
+.read-screen { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 18px 30px; max-width: 900px; margin: 0 auto; }
+.read-screen h2 { margin: 4px 0; text-align: center; }
+.passage { font-size: clamp(28px, 4.6vw, 40px); line-height: 1.65; font-weight: 600; text-align: left; }
+.passage .rw.tap { padding: 2px 4px; border-radius: 8px; cursor: pointer; }
+.passage .rw.miss { background: #e8505b; color: #fff; }
+.clock { font-size: 44px; font-weight: 800; color: var(--accent); }
+.big-score { font-size: 120px; font-weight: 900; color: var(--accent); line-height: 1; }
+.read-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }

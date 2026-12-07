@@ -22,6 +22,7 @@
     equipped: {},           // chosen wall / roof / door look
     bossWins: {},           // levelId -> wins
     bossBest: {},           // levelId -> best time in seconds
+    reads: {},              // storyId -> { best, runs: [{t, wpm, sec, miss}] }
     hints: {},              // word -> hint count
     log: [],                // recent read-aloud attempts
     micTest: [],            // parent microphone test results
@@ -387,9 +388,113 @@
       h('div', { class: 'home-top' }, bankPill(), modeBtn, gear),
       botSVG('hero-bot small-bot'),
       h('h1', { class: 'title' }, 'Word Forge'),
-      h('button', { class: 'btn house-btn', onclick: () => { beep('pop'); showHouse(); } }, '🏠 My House'),
+      h('div', { class: 'home-btns' },
+        h('button', { class: 'btn house-btn', onclick: () => { beep('pop'); showHouse(); } }, '🏠 My House'),
+        h('button', { class: 'btn house-btn', onclick: () => { beep('pop'); showReads(); } }, '⏱ Speed Reads')),
       levels
     ));
+  }
+
+  // ------------------------------------------------------------------
+  // Speed Reads: read a short story aloud, time it, try to beat your best.
+  // A grown-up taps any words he missed; score = words correct per minute.
+  // ------------------------------------------------------------------
+  function showReads() {
+    clear();
+    const stories = DATA.stories || [];
+    const cards = stories.map((s) => {
+      const open = levelUnlocked(s.minLevel);
+      const r = state.reads[s.id];
+      return h('button', {
+        class: 'story-card' + (open ? '' : ' locked'),
+        onclick: () => { if (open) { beep('pop'); playRead(s, 1); } else beep('bad'); }
+      },
+        h('div', { class: 'story-title' }, open ? s.title : '🔒 ' + s.title),
+        h('div', { class: 'story-best' }, !open ? 'Finish ' + DATA.levels[s.minLevel].title + ' first' : r ? 'Best: ' + r.best + ' words/min' : 'New!'));
+    });
+    app.appendChild(h('div', { class: 'home' },
+      h('div', { class: 'home-top' }, h('button', { class: 'icon-btn', onclick: showHome }, '⬅️'), bankPill()),
+      h('h1', { class: 'title' }, 'Speed Reads'),
+      h('p', { class: 'lead' }, 'Read the story out loud. Then read it again and beat your time!'),
+      h('div', { class: 'story-list' }, cards)));
+  }
+
+  function playRead(story, round) {
+    clear();
+    const words = story.text.split(/\s+/);
+    const total = 3;
+    const spans = words.map((w) => h('span', { class: 'rw' }, w));
+    const passage = h('div', { class: 'passage' }, spans.flatMap((s) => [s, ' ']));
+    const clock = h('div', { class: 'clock' }, '0:00');
+    const go = h('button', { class: 'btn' }, '▶ Go!');
+    const hear = h('button', { class: 'btn secondary', onclick: () => say(story.text, 0.85) }, '🔊 Hear it first');
+    const back = h('button', { class: 'icon-btn', onclick: showReads }, '⬅️');
+    const bar = h('div', { class: 'read-actions' }, hear, go);
+    app.appendChild(h('div', { class: 'read-screen' },
+      h('div', { class: 'home-top' }, back, bankPill()),
+      h('h2', null, story.title + ' · Read ' + round + ' of ' + total),
+      clock, passage, bar));
+
+    let t0 = 0, timer = null;
+    const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+    go.onclick = () => {
+      if (!t0) {
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+        t0 = Date.now(); beep('pop');
+        hear.remove(); go.textContent = '✅ Done!'; go.classList.add('good-btn');
+        timer = setInterval(() => { clock.textContent = fmt((Date.now() - t0) / 1000); }, 250);
+      } else {
+        clearInterval(timer);
+        markMisses((Date.now() - t0) / 1000);
+      }
+    };
+
+    function markMisses(seconds) {
+      clear();
+      const missed = new Set();
+      const mspans = words.map((w, i) => h('span', {
+        class: 'rw tap', onclick: (e) => {
+          if (missed.has(i)) { missed.delete(i); e.currentTarget.classList.remove('miss'); }
+          else { missed.add(i); e.currentTarget.classList.add('miss'); }
+        }
+      }, w));
+      app.appendChild(h('div', { class: 'read-screen' },
+        h('h2', null, 'Grown-up: tap any words he missed'),
+        h('p', { class: 'lead' }, 'Great reading! Time: ' + fmt(seconds)),
+        h('div', { class: 'passage' }, mspans.flatMap((s) => [s, ' '])),
+        h('button', { class: 'btn', onclick: () => result(seconds, missed) }, 'Show my score')));
+    }
+
+    function result(seconds, missed) {
+      clear();
+      const correct = words.length - missed.size;
+      const wpm = Math.round(correct * 60 / Math.max(seconds, 1));
+      const rec = state.reads[story.id] || { best: 0, runs: [] };
+      const prevBest = rec.best;
+      const isBest = wpm > prevBest;
+      rec.runs.unshift({ t: Date.now(), wpm, sec: Math.round(seconds), miss: missed.size });
+      rec.runs = rec.runs.slice(0, 20);
+      rec.best = Math.max(prevBest, wpm);
+      state.reads[story.id] = rec;
+      missed.forEach((i) => { const k = norm(words[i]); if (k) state.hints[k] = (state.hints[k] || 0) + 1; });
+      const gain = 4 + (isBest && prevBest ? 6 : 0);
+      earn(gain);
+      beep(isBest ? 'win' : 'good');
+      const cmp = !prevBest ? 'That is your first score. Now try to beat it!' : isBest ? '🎉 New best! You beat ' + prevBest + '.' : 'Your best is ' + prevBest + '. Try again!';
+      const bank = bankPill();
+      app.appendChild(h('div', { class: 'read-screen' },
+        h('div', { class: 'home-top' }, bank),
+        h('h2', null, story.title),
+        h('div', { class: 'big-score' }, String(wpm)),
+        h('div', { class: 'lead' }, 'words per minute'),
+        h('p', { class: 'lead' }, fmt(seconds) + ' · ' + missed.size + ' missed'),
+        h('p', { class: 'lead' }, cmp),
+        h('p', { class: 'lead' }, '+' + gain + ' blocks'),
+        h('div', { class: 'read-actions' },
+          round < total ? h('button', { class: 'btn', onclick: () => playRead(story, round + 1) }, '🔁 Read again (' + (round + 1) + ' of ' + total + ')') : '',
+          h('button', { class: 'btn secondary', onclick: showReads }, 'Done'))));
+      popGain(bank, gain);
+    }
   }
 
   function holdToOpen(btn, fn) {
@@ -1052,6 +1157,13 @@
         DATA.levels.map((lv) => h('tr', null, h('td', null, lv.title), h('td', null, patternLabel(lv)), h('td', null, (state.completed[lv.id] || 0) + '×'),
           h('td', null, String(state.bossWins[lv.id] || 0)), h('td', null, state.bossBest[lv.id] ? state.bossBest[lv.id] + 's' : '—')))));
 
+    const readRows = (DATA.stories || []).filter((s) => state.reads[s.id]);
+    const reads = h('div', { class: 'card' }, h('h3', null, 'Speed Reads (words correct per minute)'),
+      readRows.length ? h('table', null,
+        h('tr', null, h('th', null, 'Story'), h('th', null, 'Best'), h('th', null, 'Recent')),
+        readRows.map((s) => h('tr', null, h('td', null, s.title), h('td', null, String(state.reads[s.id].best)),
+          h('td', null, state.reads[s.id].runs.slice(0, 6).map((r) => r.wpm).reverse().join(' → '))))) : h('p', null, 'None yet.'));
+
     const hintRows = Object.entries(state.hints).sort((a, b) => b[1] - a[1]).slice(0, 20);
     const hints = h('div', { class: 'card' }, h('h3', null, 'Words that needed hints'),
       hintRows.length ? h('div', { class: 'test-words' }, hintRows.map(([w, n]) => h('span', { class: 'chip' }, `${w} · ${n}`))) : h('p', null, 'None yet.'));
@@ -1108,7 +1220,7 @@
 
     app.appendChild(h('div', { class: 'parent' },
       h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', null, 'Parent screen'), h('button', { class: 'btn small', onclick: showHome }, 'Back to game')),
-      progress, hints, log, settings, bonus, micTestCard(), data));
+      progress, reads, hints, log, settings, bonus, micTestCard(), data));
   }
 
   function micTestCard() {

@@ -54,9 +54,10 @@ window.GAME_DATA = {
       chain: ["c-a-k-e", "m-a-k-e", "m-a-d-e", "f-a-d-e", "f-a-m-e"],
       creatures: ["z-a-k-e", "pl-a-m-e", "sn-a-b-e"],
       signals: [
-        { text: "The robot ate a big ___.", options: ["cake", "cave", "cak"] },
-        { text: "We will ___ on the lake.", options: ["skate", "skat", "state"] },
-        { text: "The ___ went up in the sky.", options: ["plane", "plan", "plate"] }
+        { text: "On a hot day, we swam in the cool water of the ___.", options: ["lake", "like", "lack"] },
+        { text: "Mom put the candles on top of the big chocolate ___.", options: ["cake", "cane", "cap"] },
+        { text: "The pilot checked the wings and then flew the ___ high above the clouds.", options: ["plane", "plan", "plate"] },
+        { text: "The pond froze, so Grandma said we could ___.", options: ["skate", "state", "skit"] }
       ],
       boss: { name: "Gloop", color: "#5ec8f2" }
     },
@@ -67,9 +68,10 @@ window.GAME_DATA = {
       chain: ["b-i-k-e", "l-i-k-e", "l-i-m-e", "t-i-m-e", "t-i-d-e"],
       creatures: ["v-i-t-e", "dr-i-m-e", "z-i-b-e"],
       signals: [
-        { text: "I ride my ___ to the park.", options: ["bike", "bake", "bik"] },
-        { text: "The ___ is red and long.", options: ["slide", "slid", "side"] },
-        { text: "He got a ___ for the win.", options: ["prize", "prime", "priz"] }
+        { text: "Every morning before school, I ride my ___.", options: ["bike", "bake", "back"] },
+        { text: "At the end of the race, the winner got a gold medal and a ___.", options: ["prize", "pride", "prime"] },
+        { text: "It was windy, so we ran to the field to fly our ___.", options: ["kite", "kit", "kick"] },
+        { text: "My little sister gets a big ___ when she sees her puppy.", options: ["smile", "small", "smell"] }
       ],
       boss: { name: "Spike", color: "#f2b84b" }
     },
@@ -80,9 +82,10 @@ window.GAME_DATA = {
       chain: ["h-o-p-e", "r-o-p-e", "r-o-b-e", "r-o-d-e", "c-o-d-e"],
       creatures: ["gl-o-n-e", "pr-o-k-e"],
       signals: [
-        { text: "Climb the ___ to get out.", options: ["rope", "rob", "ripe"] },
-        { text: "The cave is made of ___.", options: ["stone", "ston", "stove"] },
-        { text: "Go back ___ for dinner.", options: ["home", "hom", "hole"] }
+        { text: "When the rain stopped, we walked back ___.", options: ["home", "hope", "hole"] },
+        { text: "The cave was cold and dark, with walls made of gray ___.", options: ["stone", "store", "stove"] },
+        { text: "The boy held on tight as he climbed up the cliff with a ___.", options: ["rope", "robe", "rob"] },
+        { text: "On the cold night, she wore a warm ___ over her pajamas.", options: ["robe", "rope", "rob"] }
       ],
       boss: { name: "Rumble", color: "#9aa4b5" }
     },
@@ -94,9 +97,10 @@ window.GAME_DATA = {
       chain: ["r-ai-n", "m-ai-n", "m-ai-d", "p-ai-d", "p-ai-l"],
       creatures: ["v-ai-n", "pl-ay-k", "z-a-k-e"],
       signals: [
-        { text: "Take a coat. It will ___.", options: ["rain", "ran", "rang"] },
-        { text: "Can you come out to ___?", options: ["play", "plan", "pal"] },
-        { text: "The dog wags its ___.", options: ["tail", "tall", "tell"] }
+        { text: "The sky turned dark, and soon we could hear the ___ on the roof.", options: ["rain", "rail", "ram"] },
+        { text: "After lunch, my friends and I went outside to ___.", options: ["play", "plan", "pay"] },
+        { text: "The happy dog ran to the door and wagged its ___.", options: ["tail", "tell", "toil"] },
+        { text: "We waited at the station for the ___.", options: ["train", "trail", "tray"] }
       ],
       boss: { name: "Drizzle", color: "#4f8ff7" }
     },
@@ -107,9 +111,10 @@ window.GAME_DATA = {
       chain: ["f-ee-t", "f-ee-d", "s-ee-d", "s-ee-n", "t-ee-n"],
       creatures: ["z-ee-p", "bl-ee-m", "v-ea-k"],
       signals: [
-        { text: "The bird sat in the ___.", options: ["tree", "tray", "try"] },
-        { text: "I kick the ball with my ___.", options: ["feet", "fed", "fat"] },
-        { text: "Our ___ won the game!", options: ["team", "ten", "time"] }
+        { text: "The squirrel climbed up the trunk to a branch of the big ___.", options: ["tree", "three", "tray"] },
+        { text: "I was so tired after the long race that my ___ hurt.", options: ["feet", "fed", "feat"] },
+        { text: "Our whole ___ cheered when we scored the last goal.", options: ["team", "tea", "teem"] },
+        { text: "It was cold, so I sipped a cup of hot ___ with honey.", options: ["tea", "ten", "toe"] }
       ],
       boss: { name: "Thorn", color: "#4cd38a" }
     },
@@ -120,9 +125,10 @@ window.GAME_DATA = {
       chain: ["b-oa-t", "c-oa-t", "g-oa-t", "g-oa-l", "c-oa-l"],
       creatures: ["pl-oa-t", "gr-oa-p", "v-oa-m"],
       signals: [
-        { text: "Put on a warm ___.", options: ["coat", "cot", "cat"] },
-        { text: "We ride in a ___ on the lake.", options: ["boat", "bat", "boot"] },
-        { text: "The ___ is cold and white.", options: ["snow", "snap", "now"] }
+        { text: "It was freezing outside, so I put on my hat, my gloves, and my warm ___.", options: ["coat", "cot", "cost"] },
+        { text: "We rowed the little ___ across the lake until the sun went down.", options: ["boat", "boot", "bat"] },
+        { text: "In the winter, the hills were covered with cold, white ___.", options: ["snow", "slow", "show"] },
+        { text: "The turtle moves very ___ across the road.", options: ["slow", "snow", "show"] }
       ],
       boss: { name: "Frost", color: "#bfe9ff" }
     },
@@ -133,9 +139,10 @@ window.GAME_DATA = {
       chain: ["n-igh-t", "l-igh-t", "f-igh-t", "s-igh-t", "t-igh-t"],
       creatures: ["z-igh-t", "bl-igh-p"],
       signals: [
-        { text: "The tower is very ___.", options: ["high", "hig", "hug"] },
-        { text: "Turn on the ___ at night.", options: ["light", "lit", "life"] },
-        { text: "The jet took ___ at last.", options: ["flight", "fight", "flit"] }
+        { text: "The jet flew up past the clouds and went very ___.", options: ["high", "hide", "hay"] },
+        { text: "When it got dark, I turned on the ___ so I could read my book.", options: ["light", "lit", "lift"] },
+        { text: "The plane had a long ___ from New York to Texas.", options: ["flight", "fight", "flit"] },
+        { text: "The owl sleeps all day and wakes up at ___.", options: ["night", "knight", "nit"] }
       ],
       boss: { name: "Shade", color: "#6b5bd6" }
     },
@@ -147,9 +154,10 @@ window.GAME_DATA = {
       chain: ["kn-o-t", "kn-o-b", "kn-o-ck", "s-o-ck", "r-o-ck"],
       creatures: ["kn-a-b", "wr-i-p", "kn-ee-p"],
       signals: [
-        { text: "The ___ rode a horse into battle.", options: ["knight", "night", "kit"] },
-        { text: "I ___ my name on the page.", options: ["write", "right", "wit"] },
-        { text: "Tie a ___ in the rope.", options: ["knot", "not", "net"] }
+        { text: "In the old story, a brave ___ saved the castle from the dragon.", options: ["knight", "night", "kite"] },
+        { text: "Please ___ your name at the top of the page before you start.", options: ["write", "right", "wit"] },
+        { text: "He tied the rope in a tight ___ so it would not come loose.", options: ["knot", "not", "net"] },
+        { text: "The teacher asked if I ___ the answer, and I said yes.", options: ["knew", "new", "now"] }
       ],
       boss: { name: "Sir Clank", color: "#c0c7d6" }
     },
@@ -159,9 +167,10 @@ window.GAME_DATA = {
       extraTiles: ["a", "e", "i", "o", "u"],
       creatures: ["z-a-n|t-i-p", "bl-e-p|k-i-n", "m-u-f|t-o-b"],
       signals: [
-        { text: "We had a ___ in the park.", options: ["picnic", "panic", "pickle"] },
-        { text: "The ___ hops in the grass.", options: ["rabbit", "robot", "ribbon"] },
-        { text: "Wipe your mouth with a ___.", options: ["napkin", "pumpkin", "nap"] }
+        { text: "On Saturday, we packed some sandwiches and went to the park for a ___.", options: ["picnic", "panic", "pickle"] },
+        { text: "The little ___ hopped across the grass and ate a carrot.", options: ["rabbit", "robot", "ribbon"] },
+        { text: "After dinner, I wiped my hands and mouth with a ___.", options: ["napkin", "pumpkin", "kitten"] },
+        { text: "When we got to the beach, the kids built a big castle out of ___.", options: ["sand", "sound", "send"] }
       ],
       boss: { name: "Twin Fang", color: "#ff8fab" }
     },
@@ -172,9 +181,10 @@ window.GAME_DATA = {
       chain: ["f-ar-m", "h-ar-m", "h-ar-d", "c-ar-d", "c-or-d"],
       creatures: ["z-ar-p", "bl-or-t", "v-ar-k"],
       signals: [
-        { text: "The cow lives on a ___.", options: ["farm", "form", "fan"] },
-        { text: "Eat your peas with a ___.", options: ["fork", "fox", "frog"] },
-        { text: "Look at the ___ in the sky.", options: ["star", "stir", "stop"] }
+        { text: "The farmer gets up early to feed the cows on his ___.", options: ["farm", "firm", "form"] },
+        { text: "I ate my dinner with a knife and a ___.", options: ["fork", "fog", "fox"] },
+        { text: "When the sky got dark, we could see a bright ___.", options: ["star", "stir", "stare"] },
+        { text: "Grandma keeps the cookies in a big glass ___.", options: ["jar", "jam", "jaw"] }
       ],
       boss: { name: "Blaze", color: "#ff7a3d" }
     },
@@ -185,9 +195,10 @@ window.GAME_DATA = {
       chain: ["b-ur-n", "t-ur-n", "t-ur-f", "s-ur-f"],
       creatures: ["bl-ir-t", "z-ur-p", "m-er-v"],
       signals: [
-        { text: "A ___ sang in the tree.", options: ["bird", "bud", "bed"] },
-        { text: "It is my ___ to play.", options: ["turn", "torn", "tan"] },
-        { text: "Put on a clean ___.", options: ["shirt", "shot", "ship"] }
+        { text: "A little ___ built a nest high up in the tall tree.", options: ["bird", "bud", "bed"] },
+        { text: "I waited in line for a long time until it was finally my ___.", options: ["turn", "torn", "tan"] },
+        { text: "It was cold, so he put on a clean ___ and a jacket.", options: ["shirt", "shot", "shut"] },
+        { text: "The baby was hungry, so Mom gave her a bottle of ___.", options: ["milk", "mild", "mile"] }
       ],
       boss: { name: "Squawk", color: "#c9a3ff" }
     },
@@ -198,9 +209,10 @@ window.GAME_DATA = {
       chain: ["r-oo-m", "b-oo-m", "b-oo-t", "r-oo-t", "h-oo-t"],
       creatures: ["gl-oo-p", "z-ew", "fl-oo-b"],
       signals: [
-        { text: "The ___ is up at night.", options: ["moon", "man", "mean"] },
-        { text: "Eat your soup with a ___.", options: ["spoon", "spin", "span"] },
-        { text: "My dog likes to ___ on a bone.", options: ["chew", "chop", "chin"] }
+        { text: "When the night sky is clear, you can see the bright ___.", options: ["moon", "man", "mean"] },
+        { text: "She stirred her soup with a big wooden ___.", options: ["spoon", "spin", "span"] },
+        { text: "My puppy likes to ___ on his bone all afternoon.", options: ["chew", "chop", "chin"] },
+        { text: "The owl sat in the tree and gave a loud ___.", options: ["hoot", "hot", "hit"] }
       ],
       boss: { name: "Orbit", color: "#a0a8ff" }
     },
@@ -211,9 +223,10 @@ window.GAME_DATA = {
       chain: ["f-ou-n-d", "r-ou-n-d", "s-ou-n-d", "p-ou-n-d"],
       creatures: ["z-ou-p", "bl-ou-t", "gr-ou-m"],
       signals: [
-        { text: "A big gray ___ is in the sky.", options: ["cloud", "clod", "clap"] },
-        { text: "Do not ___ in the library.", options: ["shout", "shut", "shot"] },
-        { text: "The ball is ___.", options: ["round", "ran", "rind"] }
+        { text: "The sky was filled with a big, gray ___ that looked like rain.", options: ["cloud", "could", "clown"] },
+        { text: "We must be quiet and not ___ in the library.", options: ["shout", "shut", "short"] },
+        { text: "The ball is ___, so it can roll down the hill.", options: ["round", "rind", "run"] },
+        { text: "A tiny gray mouse ran inside the old ___.", options: ["house", "horse", "hose"] }
       ],
       boss: { name: "Thunder", color: "#7d8aa8" }
     },
@@ -224,9 +237,10 @@ window.GAME_DATA = {
       chain: ["b-oi-l", "s-oi-l", "t-oi-l", "f-oi-l"],
       creatures: ["z-oi-p", "pl-oy-k", "fr-oi-n"],
       signals: [
-        { text: "I found a gold ___.", options: ["coin", "cone", "can"] },
-        { text: "This ___ is fun to play with.", options: ["toy", "tie", "tray"] },
-        { text: "Plant the seed in the ___.", options: ["soil", "sail", "sell"] }
+        { text: "The pirate dug in the sand and found a gold ___.", options: ["coin", "cone", "corn"] },
+        { text: "For my birthday, I got a new ___ that I can play with.", options: ["toy", "tie", "tray"] },
+        { text: "The farmer planted the seeds in rich, dark ___.", options: ["soil", "sell", "sill"] },
+        { text: "The loud ___ from the party made my ears hurt.", options: ["noise", "nose", "nice"] }
       ],
       boss: { name: "Goldtooth", color: "#f2c94c" }
     },
@@ -236,11 +250,24 @@ window.GAME_DATA = {
       extraTiles: ["a", "e", "o", "u", "i"],
       creatures: ["z-ar|b-oo-n", "fl-ee|m-or-t", "v-oi|p-a-n"],
       signals: [
-        { text: "Put on your ___. It will rain.", options: ["raincoat", "rainbow", "carpet"] },
-        { text: "We plant seeds in the ___.", options: ["garden", "market", "carpet"] },
-        { text: "I eat ___ at the movies.", options: ["popcorn", "pop", "cartoon"] }
+        { text: "Bring your ___ to school, because it is going to rain.", options: ["raincoat", "rainbow", "carpet"] },
+        { text: "We planted tomatoes and carrots in the ___ behind the house.", options: ["garden", "market", "carpet"] },
+        { text: "At the movies, I like to eat ___ and drink juice.", options: ["popcorn", "pop", "cartoon"] },
+        { text: "After the storm, a bright ___ stretched across the sky.", options: ["rainbow", "raincoat", "rainy"] }
       ],
       boss: { name: "Storm King", color: "#3d6fd6" }
     }
+  ],
+  // Speed Reads: short stories to read aloud and time. minLevel = index of the level that unlocks it.
+  stories: [
+    { id: "lake", title: "Lake Day", minLevel: 2, text: "Jake woke up late on a hot day. He got his kite and his bike and rode to the lake. Kate came too. They made up a game and ate cake in the shade. At home, Jake gave a big smile. What a fine day it was!" },
+    { id: "rain", title: "Rainy Porch", minLevel: 4, text: "It was a rainy day, so Pete and Dave sat on the porch. They could hear the rain on the roof. Pete read a book about a train. Dave ate a peach and played a game. Soon the sun came out, and they ran to play in the green grass." },
+    { id: "snow", title: "Snow Boat", minLevel: 5, text: "In the winter, the lake was white with snow. Joan put on her coat and a warm hat. Her dad had a little boat, but it was too cold to float. So they made a big snowman. He had a long nose and a red scarf. Joan gave him a coal for his mouth." },
+    { id: "picnic", title: "The Picnic", minLevel: 8, text: "On Sunday, we had a picnic at the lake. Mom packed sandwiches, apples, and a napkin for each of us. A rabbit hopped up and sat by the basket. I gave it a carrot. At sunset we went home, tired and happy." },
+    { id: "knight", title: "The Night Knight", minLevel: 7, text: "Long ago, a brave knight stood on a high tower at night. He saw a bright light in the sky. He knew it was a dragon! He did not fight. He wrote a note and tied it with a knot. The dragon read it and gave a big smile." },
+    { id: "farm", title: "Farm Morning", minLevel: 9, text: "The farmer woke up early on the farm. A bird sang in the barn. The horse ate corn, and the sheep ate grass. Then she took a short walk past the pond. She saw a fox! It ran off to its den." },
+    { id: "moon", title: "Moon Base", minLevel: 11, text: "On the moon, it is dark and cool. The crew ate soup with a spoon in the moon base. Then Sue said, \"Look! A new star!\" They all went out to look. It was big and bright, but soon it was gone. The crew went to bed and had a good snooze." },
+    { id: "coin", title: "The Gold Coin", minLevel: 13, text: "A boy named Roy dug in the soil near his house. He found a shiny gold coin! He wanted to shout, but he made no noise. He put it in his pocket and ran to town. He bought a toy with the coin and a round cake for his mom." },
+    { id: "garden", title: "Rainbow Garden", minLevel: 14, text: "After the storm, we ran into the garden. A rainbow stretched across the sky above the trees. My raincoat was wet, but I did not care. My sister picked some tomatoes and a sunflower. Then we ate popcorn on the porch and watched the sunset." }
   ]
 };

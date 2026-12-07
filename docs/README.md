@@ -54,3 +54,17 @@ The iPad voice says whole words well but single sounds poorly. Record short clip
 ## Privacy
 
 No accounts, no tracking, no server. Speech-to-text uses Apple's speech recognition, which may send audio to Apple and usually needs internet. Record-and-compare audio stays on the iPad and is not saved.
+
+## Speed Reads (timed read-aloud)
+
+Tap **⏱ Speed Reads** on the home screen. Each short story (about 45–55 words, made from words he has practised) unlocks with its level.
+
+1. He reads the story aloud and taps **Done!** (the timer runs while he reads; **Hear it first** plays a model reading).
+2. A grown-up taps any words he missed.
+3. The score is words correct per minute. He reads each story up to 3 times and tries to beat his best. Blocks: 4 per read, +6 for a new personal best.
+
+Scores show in the parent screen. Add or change stories in the `stories` list at the bottom of `words.js`.
+
+## Fill-in-the-blank sentences
+
+Every level now has 4 longer sentences (2 are picked each time) with the blank near the end, so he has to read the whole sentence before choosing. Wrong choices are close in spelling or sound.
