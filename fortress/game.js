@@ -1,7 +1,9 @@
 import * as T from 'three';
 import {sculpt,collectible} from './models.js';
-let gallery='',room='Bedroom';
 import {parts,byId,own,locked,isLook,buy,frame,copyHouse} from './shop.js';
+startHouse()
+function startHouse(){
+let gallery='',room='Bedroom';
 const has=id=>own(state,id), built=id=>!state.building||has(id);
 const colour=(slot,fallback)=>state.building?byId[state.equipped[slot]]?.color??fallback:fallback;
 const rainbow=[0xff384c,0xff8a19,0xffd03e,0x3ad36f,0x1fb6fe,0x6862ef,0xb15ae7];
@@ -10,16 +12,39 @@ const sectionFor=it=>categories[it.cat];
 const rewards={car:'r_racecar',rocket:'s_rocket',dragon:'p_dragon',ride:'f_coaster',gem:'moat'};
 function available(k){return !rewards[k]||built(rewards[k])}
 const $=s=>document.querySelector(s), PI=Math.PI, TAU=PI*2, {sin,cos,abs,floor,min,max}=Math,clamp=(v,a,b)=>min(b,max(a)), V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
-const defaults=()=>({tier:5,building:false,preview:5,equipped:{},featured:{},theme:0,pet:0,balance:840,owned:['theme0','pet0'],wins:[],night:false});
+const defaults=()=>({tier:5,building:false,preview:5,equipped:{},featured:{},theme:0,pet:0,balance:LIVE_HOUSE?0:840,owned:LIVE_HOUSE?[]:['theme0','pet0'],wins:[],night:false});
 let state=defaults(),storeOK=true,inside=false,tab='',timer,hidden=false;
-const key='word-forge.hq-demo.1';
-try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{storeOK=false}
-function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{storeOK=false}}
+const key=LIVE_HOUSE?null:'word-forge.hq-demo.1';
+const host=LIVE_HOUSE?window.frameElement?.wordForgeHouse:null;
+function syncHouse(){
+ Object.assign(state,host.read(),{building:true});
+ state.tier=frame(state)
+}
+if(LIVE_HOUSE){
+ if(!host)return
+ syncHouse()
+}else{
+ try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{storeOK=false}
+}
+function save(action='preferences',id){
+ if(LIVE_HOUSE){
+  const ok=host.change(action,id,{featured:state.featured,night:state.night,pet:state.pet,wins:state.wins});
+  syncHouse();
+  if(!ok){
+   inside=false;gallery='';show();rebuild();home();
+   note('Change not saved. Check your blocks and try again.')
+  }
+  return ok
+ }
+ try{localStorage.setItem(key,JSON.stringify(state))}catch{storeOK=false}
+ return true
+}
 const themes=[['Forge','#fb8025','#41fbff',0],['Pulse','#8151ea','#ff80dc',120],['Ice','#398be2','#80fffb',200],['Lava','#dd3724','#ffcc22',300]];
 const pets=[['Emerald','#24ab69','#fee041',0],['Frost','#3da6ed','#a0fcff',150],['Ember','#e34926','#ffba20',200],['Shadow','#7243cc','#f789ff',260]];
 let renderer;
-try{renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){$('#err').hidden=false;throw e}
+try{renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){$('#err').hidden=false;return}
 $('#world').append(renderer.domElement);
+if(LIVE_HOUSE)renderer.domElement.addEventListener('webglcontextlost',host.fallback,{once:true});
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=false;
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(29,1,.22,190);
@@ -690,8 +715,8 @@ function icon(k){const filled=['block','Build','Inside','Pets','Awards'].include
 for(let k of ['menu','plus','minus','home','snap'])$('#'+k).innerHTML=icon(k);
 $('#closehelp').innerHTML=icon('close');
 function hud(){
- $('h1').textContent=gallery?(gallery==='inside'?room:categories[gallery]):state.building?'My Build':'My HQ';
- $('#mode').textContent=gallery?'Back to HQ':state.building?'Preview':'Build my own';
+ $('h1').textContent=gallery?(gallery==='inside'?room:categories[gallery]):LIVE_HOUSE?'My House':state.building?'My Build':'My HQ';
+ $('#mode').textContent=gallery?'Back to HQ':LIVE_HOUSE?'Help':state.building?'Preview':'Build my own';
  $('#bank').innerHTML=icon('block')+state.balance;
  $('nav').innerHTML=['Build','Inside','Pets','Awards'].map(k=>'<button data-nav="'+k+'" class="'+((tab|| (inside?'Inside':'Build'))===k?'chosen':'')+'">'+icon(k)+(inside&&k==='Inside'?'Outside':k)+'</button>').join('')
 }
@@ -708,7 +733,7 @@ function item(action,i,label,bottom,chosen,top){
  return '<button class="tile '+(chosen?'chosen':'')+'" data-do="'+action+'" data-i="'+i+'">'+top+label+'<b>'+bottom+'</b></button>'
 }
 function shop(type,list){
- return '<div class="options">'+list.map(([label,col,hi,price],i)=>item(type,i,label,state[type]===i?'Equipped':state.owned.includes(type+i)?'Use':price+' blocks',state[type]===i,'<span class="swatch" style="background:linear-gradient(105deg,'+col+' 70%,'+hi+' 70%)"></span>')).join('')+'</div>'
+ return '<div class="options">'+list.map(([label,col,hi,price],i)=>item(type,i,label,state[type]===i?'Equipped':LIVE_HOUSE||state.owned.includes(type+i)?'Use':price+' blocks',state[type]===i,'<span class="swatch" style="background:linear-gradient(105deg,'+col+' 70%,'+hi+' 70%)"></span>')).join('')+'</div>'
 }
 let section="Parts";
 function show(k=''){
@@ -717,14 +742,14 @@ function show(k=''){
  let html='<div class="row"><h2>'+({Build:'Build your HQ',Pets:'Dragon den',Awards:'Trophy hunt'}[k])+'</h2><button data-do="close" class="close" aria-label="Close">'+icon('close')+'</button></div>';
  if(k==='Build'&&state.building){
   html+=builder()
- }else if(k==='Build'){
+ }else if(!LIVE_HOUSE&&k==='Build'){
   html+='<button class="gold" data-do="mode">Build my own</button> <span class="hint">Start with walls · 5 blocks</span>'
   html+='<h3>Try any stage for free</h3><div class="options stages">'+stages.map((s,i)=>item('tier',i+1,s,'Stage '+(i+1),state.tier===i+1,'')).join('')+'</div><h3>Choose your colours · demo blocks</h3>'+shop('theme',themes)
  }else if(k==='Pets'){
   if(!available('dragon'))html+='<p>Build your dragon first.</p><button class="gold" data-do="part" data-i="p_dragon">Dragon · '+byId.p_dragon.cost+' blocks</button>'
   else html+='<p>Choose a dragon. Tap it to fly!</p>'+shop('pet',pets)+'<div class="row" style="margin-top:.85rem"><span>'+pets[state.pet][0]+' is ready</span><button class="gold" data-do="fly">Take flight</button></div>'
  }else{
-  html+='<p>'+state.wins.length+' / 6 found · Tap a card to play. Earn 100 blocks for each first discovery.</p><div class="options stages">'+challenges.map(([id,name,tier],i)=>item('challenge',i,name,state.wins.includes(id)?'✓ Won':state.building?(available(id)?'Play':'Locked'):'Stage '+tier+'+',state.wins.includes(id),icon('Awards'))).join('')+'</div>'
+  html+='<p>'+state.wins.length+' / 6 found · Tap a card to play.'+(LIVE_HOUSE?' Discover them all to fill your trophy room.':' Earn 100 blocks for each first discovery.')+'</p><div class="options stages">'+challenges.map(([id,name,tier],i)=>item('challenge',i,name,state.wins.includes(id)?'✓ Won':state.building?(available(id)?'Play':'Locked'):'Stage '+tier+'+',state.wins.includes(id),icon('Awards'))).join('')+'</div>'
  }
  if(k==='Pets'&&state.building)html+='<p><button class="small chosen" data-do="section" data-i="Pets">See all pets</button></p>';
  panel.innerHTML=html;panel.scrollTop=0
@@ -741,37 +766,42 @@ function chime(pitches){
  }catch{}
 }
 function play(k,focus=false){
- if(k==='bed'){state.night=!state.night;save();rebuild();note(state.night?'Good night, Rivet!':'Rise and shine!');return}
+ if(k==='bed'){state.night=!state.night;if(!save())return;rebuild();note(state.night?'Good night, Rivet!':'Rise and shine!');return}
  if(k==='build'||k==='awards'){show(k==='build'?'Build':'Awards');return}
  show();
  if(!available(k)){section=sectionFor(byId[rewards[k]]);show('Build');note('Build '+byId[rewards[k]].name+' first');return}
  if(k==='inside'){inside=!inside;rebuild();home();hud();if(inside)note(state.building?'Find furniture in Build · Inside':'Tap the bed, trophies or computer');return}
  const challenge=challenges.find(q=>q[0]===k);if(!challenge)return;
  const fresh=!state.wins.includes(k);
- if(fresh){state.wins.push(k);state.balance+=100;save();hud();if(inside&&!focus)rebuild()}
+ if(fresh){state.wins.push(k);if(!LIVE_HOUSE)state.balance+=100;if(!save())return;hud();if(inside&&!focus)rebuild()}
  if(focus){
   if(inside||(!state.building&&state.tier<challenge[2])){inside=false;if(!state.building)state.tier=max(state.tier,challenge[2]);save();rebuild();hud()}
   home()
  }
  times[k]=now;
  chime(fresh?[440,554,659,880,1108]:[523,784]);
- note(({car:'Turbo boost!',rivet:'High five!',ride:'Loop the loop!',rocket:'Blast off!',dragon:pets[state.pet][0]+' takes flight!',gem:'Crystal power!'})[k]+(fresh?'  +100 blocks':''))
+ note(({car:'Turbo boost!',rivet:'High five!',ride:'Loop the loop!',rocket:'Blast off!',dragon:pets[state.pet][0]+' takes flight!',gem:'Crystal power!'})[k]+(fresh?(LIVE_HOUSE?'  ★ Trophy won!':'  +100 blocks'):''))
 }
 panel.onclick=e=>{
  let btn=e.target.closest('button');if(!btn)return;
  const a=btn.dataset.do,id=btn.dataset.i,i=Number(id);
- if(a==='mode'){swapMode();return}
+ if(!LIVE_HOUSE&&a==='mode'){swapMode();return}
  if(a==='section'){section=id;show('Build');return}
  if(a==='room'){room=id;show('Build');return}
  if(a==='gallery'){openGallery(id);return}
  if(a==='part'||a==='confirm'){purchase(id,a==='confirm');return}
  if(a==='cancel'){show('Build');return}
- if(a==='refill'&&state.building){state.balance+=500;save();show('Build');note('+500 demo blocks');return}
+ if(!LIVE_HOUSE&&a==='refill'&&state.building){state.balance+=500;save();show('Build');note('+500 demo blocks');return}
  if(a==='close'){show();return}
  if(a==='challenge'){play(challenges[i][0],true);return}
  if(a==='fly'){play('dragon',true);return}
- if(a==='tier'&&!state.building){
+ if(!LIVE_HOUSE&&a==='tier'&&!state.building){
   inside=false;state.tier=i;times={};save();rebuild();show();home();chime([392,523,659]);note('Stage '+i+' · '+stages[i-1]);return
+ }
+ if(LIVE_HOUSE){
+  if(a!=='pet'||!has('p_dragon')||!pets[i])return
+  state.pet=i;inside=false;if(!save())return
+  rebuild();home();show(tab);chime([523,659]);note(pets[i][0]+' equipped');return
  }
  if(a!=='theme'&&a!=='pet')return;
  let [label,,,price]=(a==='theme'?themes:pets)[i];
@@ -793,13 +823,20 @@ $('nav').onclick=e=>{
  }else if(k)show(k===tab?'':k)
 };
 $('#bank').onclick=()=>{closeGallery();show(state.building?'Build':'Awards')};
-$('#light').onclick=()=>{state.night=!state.night;save();rebuild();$('#help').hidden=true};
-$('#menu').onclick=()=>{
- closeGallery();$('#transfer').hidden=true;$('#copyInfo').textContent='';
+$('#light').onclick=()=>{state.night=!state.night;if(!save())return;rebuild();$('#help').hidden=true};
+function openHelp(){
+ closeGallery();
+ if(LIVE_HOUSE){$('#help').hidden=false;return}
+ $('#transfer').hidden=true;$('#copyInfo').textContent='';
  $('#help').hidden=false;$('#reset').textContent='Reset demo';$('#saveinfo').textContent=storeOK?'Demo progress saves in this browser when storage is available.':'Progress lasts until you close this page.'
 };
+if(LIVE_HOUSE){
+ $('#menu').setAttribute('aria-label','Back to Word Forge')
+ $('#menu').innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 6L5 16l10 10M6 16h21" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+ $('#menu').onclick=host.exit
+}else $('#menu').onclick=openHelp
 $('#closehelp').onclick=$('#return').onclick=()=>$('#help').hidden=true;
-$('#reset').onclick=()=>{
+if(!LIVE_HOUSE)$('#reset').onclick=()=>{
  if($('#reset').textContent!=='Reset now?'){$('#reset').textContent='Reset now?';return}
  gallery='';section='Parts';state=defaults();times={};inside=false;save();show();rebuild();home();$('#help').hidden=true;note('Fresh start!')
 };
@@ -918,24 +955,26 @@ function swapMode(){
  inside=false;times={};section='Parts';save();rebuild();home();show(state.building?'Build':'');
  if(!state.building)note('Preview · Your build is saved')
 }
-$('#mode').onclick=()=>gallery?closeGallery():swapMode();
+$('#mode').onclick=()=>gallery?closeGallery():LIVE_HOUSE?openHelp():swapMode();
 function purchase(id,confirmed){
  const it=byId[id];if(!state.building||!it)return;
+ const action=has(id)?'equip':'buy';
  if(locked(state,it)){note('Build '+byId[it.needs].name+' first');return}
  if(has(id)){
   if(!confirmed&&collectible(it)){setFavourite(it);return}
   if(!isLook(it)||confirmed){note('Already built');return}
-  state.equipped[it.cat]=id
+  if(!LIVE_HOUSE)state.equipped[it.cat]=id
  }else{
   if(state.balance<it.cost){section=sectionFor(it);show('Build');note('You need '+(it.cost-state.balance)+' more blocks');return}
   if(!confirmed){
-   panel.innerHTML='<h2>Buy '+it.name+'?</h2><p>'+it.cost+' demo blocks · '+(state.balance-it.cost)+' left after purchase</p><div class="row"><button class="small" data-do="cancel">Not now</button><button class="gold" data-do="confirm" data-i="'+id+'">Buy!</button></div>';
+   panel.innerHTML='<h2>Buy '+it.name+'?</h2><p>'+it.cost+(LIVE_HOUSE?' blocks · ':' demo blocks · ')+(state.balance-it.cost)+' left after purchase</p><div class="row"><button class="small" data-do="cancel">Not now</button><button class="gold" data-do="confirm" data-i="'+id+'">Buy!</button></div>';
    return
   }
-  if(!buy(state,id))return
+  if(!LIVE_HOUSE&&!buy(state,id))return
  }
  if(collectible(it))state.featured[it.cat]=it.id;
- state.tier=frame(state);inside=it.cat==='inside';save();show();rebuild();home();chime([392,523,659,784]);note(it.name+(isLook(it)?' equipped':' built!'))
+ if(!save(action,id))return
+ state.tier=frame(state);inside=it.cat==='inside';show();rebuild();home();chime([392,523,659,784]);note(it.name+(isLook(it)?' equipped':' built!'))
 }
 
 // Put one favourite per category on the main island. Each collection has
@@ -1005,7 +1044,8 @@ function closeGallery(){
 }
 function setFavourite(it){
  state.featured[it.cat]=it.id;gallery='';inside=it.cat==='inside'
- save();show();rebuild();home();chime([523,784]);note(it.name+' on display')
+ if(!save())return
+ show();rebuild();home();chime([523,784]);note(it.name+' on display')
 }
 function builder(){
  const cat=Object.keys(categories).find(k=>categories[k]===section)||'build'
@@ -1025,9 +1065,10 @@ function builder(){
  return tabs(Object.values(categories),'section',section)+(rooms.length?tabs(rooms,'room',room):'')+
  '<div class="parts">'+buttons+'</div><div class="row summary"><span>'+count+' / '+rows.length+' owned</span>'+
  (rows.some(i=>has(i.id)&&collectible(i))?'<button class="small chosen" data-do="gallery" data-i="'+cat+'">View in 3D</button>':'')+
- '<button class="small" data-do="refill">+500 demo blocks</button></div>'
+ (LIVE_HOUSE?'': '<button class="small" data-do="refill">+500 demo blocks</button>')+'</div>'
 }
 
+if(!LIVE_HOUSE){
 $('#copyHouse').onclick=()=>{$('#transfer').hidden=!$('#transfer').hidden}
 function importHouse(paste){
  const info=$('#copyInfo')
@@ -1048,3 +1089,5 @@ function importHouse(paste){
 }
 $('#localCopy').onclick=()=>importHouse(false)
 $('#pasteCopy').onclick=()=>importHouse(true)
+}else host.ready()
+}

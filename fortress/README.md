@@ -1,12 +1,18 @@
-# Block Fortress preview
+# Block Fortress
 
-[Open the prototype](https://applemac84.github.io/tester/fortress/). The reading game still uses the original house.
+[Word Forge](https://applemac84.github.io/tester/) opens the 3D house from **My House**. The game loads the renderer in a frame and supplies the existing purchases, finishes and block balance. It checks and saves each purchase itself. No import is required. If WebGL 2 fails, the simpler house opens with the same purchases and balance.
+
+Discoveries award trophies. Dragon colours are included with the dragon. Favourites, dragon colour, trophies and lighting are stored under `fortress` in the normal game backup. The house does not change the robot's loot pet.
+
+## Separate demo
+
+[The prototype](https://applemac84.github.io/tester/fortress/) has its own save. Its purchases and blocks stay in the demo.
 
 **Build my own** starts with demo blocks. The shop uses the complete Word Forge house catalogue, including starter finishes, original item IDs, prices and prerequisites. The Moat opens the outer islands. **Preview** restores the free showcase stages. Both modes share a demo balance. Neither spends reading rewards.
 
 **View in 3D** shows owned collectibles for a category or room. Tap a model to put it on display at HQ. One favourite from each category appears at a time. The dragon, coaster, race car, rocket, books, bed and computer have permanent spots once purchased.
 
-## Check a saved house
+## Try a saved house in the demo
 
 Open the menu, tap **Copy my house**, then **From this iPad**. The prototype reads the local Word Forge save only on request. If the game and the browser have separate storage, use **Copy backup** on the game’s parent screen, then **Paste backup** in this menu. The backup stays on the device.
 
@@ -14,4 +20,6 @@ The prototype merges purchases into the demo and adopts the selected finishes. T
 
 ## Rebuild
 
-Run `npm ci`, `node check.cjs` and `node build.cjs` from this folder. The builder takes the catalogue directly from `../docs/house.js`. Commit the regenerated `../docs/fortress/index.html` with source changes. The bundle includes Three.js, the font and licence notices.
+Run `npm ci`, `node check.cjs` and `node build.cjs` from this folder. The builder takes the catalogue directly from `../docs/house.js`. Commit both generated files in `../docs/fortress/` and bump the version in `../docs/sw.js`. The game uses `house.html`, and the demo uses `index.html`. Both include Three.js, the font and licence notices.
+
+With Playwright Core available to Node, run `node integration.cjs` for local tests, `node integration.cjs --upgrade` for the version 20 to 21 transition with Git history available, or `node integration.cjs --published` to check the published game. The default browser is Edge. Set `BROWSER_CHANNEL` to use another installed Chromium channel. The tests use synthetic saves in an isolated browser context.

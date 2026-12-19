@@ -1,1 +1,2 @@
 index.html text eol=lf -diff linguist-generated=true
+house.html text eol=lf -diff linguist-generated=true

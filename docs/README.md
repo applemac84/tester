@@ -29,6 +29,8 @@ Each level mixes in review words from earlier levels. In two-part words the seco
 
 Every task earns 1 block, plus 1 more if no hint was used. Beating a boss earns 15; trying earns 3. Blocks are spent in **My House** on about 150 things (walls, roofs, doors, upstairs, a tower, rooms full of stuff, pets, rides, garden, sky). Everything costs about 14,000 blocks in total, so there is always something to save for. Tuning lives in `words.js` (`boss` and `rewards`) and the catalog is in `house.js`.
 
+**My House** opens Block Fortress with your existing blocks and purchases. Tap Build to shop or display a favourite. Tap View in 3D to explore a collection. If the device cannot display the 3D house, the simpler house uses the same save. The standalone preview uses demo blocks and has separate progress.
+
 The parent screen can also add bonus blocks, e.g. for reading a real book.
 
 Every word has a hint ladder: tap once to split it into chunks with the pattern highlighted, twice to hear the pattern sound, three times to hear the whole word.

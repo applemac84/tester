@@ -40,6 +40,7 @@
     nextLegend: true,       // the next chest opened holds a Legendary (first chest, or set by a parent)
     settings: { mode: 'together', speechCheck: false, unlockAll: false }
   });
+  let lastSaved;
   let state = load();
   function load() {
     let s = null;
@@ -59,7 +60,12 @@
     }
     return s;
   }
-  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+  function persist(next) {
+    const raw = JSON.stringify(next);
+    localStorage.setItem(STORE_KEY, raw);
+    lastSaved = raw;
+  }
+  function save() { try { persist(state); } catch (e) {} }
   function logAttempt(entry) {
     state.log.unshift(Object.assign({ t: Date.now() }, entry));
     state.log = state.log.slice(0, 300);
@@ -2023,18 +2029,83 @@
   // ------------------------------------------------------------------
   let houseTab = 'build';
   function owns(id) { return state.owned.includes(id); }
-  function buy(it) {
-    if (owns(it.id) || state.bank < it.cost) return false;
-    state.bank -= it.cost;
-    state.owned.push(it.id);
-    const starter = HOUSE.starters[it.id];
-    if (starter) { state.owned.push(starter); state.equipped[it.id] = starter; }
-    if (['walls', 'roof', 'door'].includes(it.cat)) state.equipped[it.cat] = it.id;
-    save();
+  // Keep the original save authoritative. The renderer gets a copy of house
+  // fields only and can request a single purchase, never set the balance.
+  function houseSnapshot() {
+    const prefs = state.fortress || {};
+    return {
+      owned: state.owned.slice(), balance: state.bank, equipped: { ...state.equipped },
+      featured: { ...prefs.featured }, night: !!prefs.night,
+      wins: Array.isArray(prefs.wins) ? prefs.wins.slice() : [],
+      pet: [0, 1, 2, 3].includes(prefs.dragon) ? prefs.dragon : 0
+    };
+  }
+
+  function changeHouse(action, id, preferences) {
+    const it = action !== 'preferences' && Object.hasOwn(HOUSE.byId, id) ? HOUSE.byId[id] : null;
+    const next = { ...state, owned: state.owned.slice(), equipped: { ...state.equipped } };
+    if (action === 'buy') {
+      if (!it || it.hidden || owns(id) || (it.needs && !owns(it.needs)) ||
+          !Number.isSafeInteger(state.bank) || state.bank < it.cost) return false;
+      next.bank -= it.cost;
+      next.owned.push(id);
+      const starter = HOUSE.starters[id];
+      if (starter) {
+        if (!owns(starter)) next.owned.push(starter);
+        next.equipped[id] = starter;
+      }
+    } else if (action === 'equip') {
+      if (!it || !owns(id) || !['walls', 'roof', 'door'].includes(it.cat)) return false;
+    } else if (action !== 'preferences') return false;
+    if (it && ['walls', 'roof', 'door'].includes(it.cat)) next.equipped[it.cat] = id;
+    if (preferences) {
+      const featured = {};
+      for (const [cat, item] of Object.entries(preferences.featured)) {
+        if (next.owned.includes(item) && HOUSE.byId[item]?.cat === cat) featured[cat] = item;
+      }
+      next.fortress = { ...state.fortress, featured, night: !!preferences.night,
+        dragon: preferences.pet, wins: preferences.wins.slice() };
+    }
+    try {
+      const current = localStorage.getItem(STORE_KEY);
+      if (current !== lastSaved) {
+        // Another tab may have earned or spent blocks while the house was open.
+        state = load();
+        lastSaved = current;
+        return false;
+      }
+      persist(next);
+    } catch (e) { return false; }
+    state = next;
     return true;
   }
 
   function showHouse() {
+    clear();
+    const view = h('iframe', { title: 'My House', class: 'fortress-view' });
+    const waiting = h('div', { class: 'home', style: 'justify-content:center' },
+      h('h2', null, 'Opening your house…'),
+      h('button', { class: 'btn secondary', onclick: fallback }, 'Open simple house'));
+    let ready = false;
+    function fallback() {
+      if (!view.isConnected) return;
+      showSimpleHouse();
+    }
+    view.wordForgeHouse = {
+      read: houseSnapshot,
+      change: (action, id, prefs) => view.isConnected && changeHouse(action, id, prefs),
+      ready() { ready = true; waiting.remove(); view.style.visibility = 'visible'; },
+      exit() { if (view.isConnected) showHome(); },
+      fallback
+    };
+    view.style.visibility = 'hidden';
+    view.onload = () => { if (!ready) fallback(); };
+    view.onerror = fallback;
+    view.src = 'fortress/house.html';
+    app.append(waiting, view);
+  }
+
+  function showSimpleHouse() {
     clear();
     const scene = h('div', { class: 'house-scene', html: HOUSE.render(state) });
     const bank = bankPill();
@@ -2079,7 +2150,11 @@
         const card = h('button', { class: cls }, pic, h('div', { class: 'item-name' }, it.name), h('div', { class: 'item-cost' }, status));
         card.onclick = () => {
           if (need) { beep('bad'); return; }
-          if (own && isLook) { state.equipped[it.cat] = it.id; save(); beep('pop'); refresh(); return; }
+          if (own && isLook) {
+            if (changeHouse('equip', it.id)) beep('pop');
+            else toast('Could not save. Please try again.');
+            refresh(); return;
+          }
           if (own) return;
           if (state.bank < it.cost) { beep('bad'); toast(`You need ${it.cost - state.bank} more 🧱`); return; }
           confirmBuy(it);
@@ -2100,7 +2175,12 @@
           h('div', { class: 'modal-title' }, `Buy ${it.name}?`),
           h('div', { class: 'prompt big' }, `🧱 ${it.cost}`),
           h('div', { class: 'row' },
-            h('button', { class: 'btn', onclick: () => { overlay.remove(); if (buy(it)) { beep('win'); refresh(); scene.classList.remove('bought'); void scene.offsetWidth; scene.classList.add('bought'); } } }, 'Buy!'),
+            h('button', { class: 'btn', onclick: () => {
+              overlay.remove();
+              if (changeHouse('buy', it.id)) { beep('win'); scene.classList.remove('bought'); void scene.offsetWidth; scene.classList.add('bought'); }
+              else toast('Could not save. Please try again.');
+              refresh();
+            } }, 'Buy!'),
             h('button', { class: 'btn secondary', onclick: () => overlay.remove() }, 'Not now'))));
       app.appendChild(overlay);
     }

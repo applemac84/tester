@@ -60,13 +60,13 @@ h2{font-size:1.4rem;margin:0;letter-spacing:-.035em}h3{font-size:.92rem;color:#b
 @media(max-width:600px){.cats.section .small{font-size:.79rem;padding:.43rem .08rem}.summary{flex-wrap:wrap}}
 </style></head><body>
 <div id="world" aria-label="Rivet’s 3D fortress. Drag to rotate and pinch to zoom."></div>
-<div id="hud"><header><button class="circle dark" id="menu" aria-label="How to play and settings"></button><h1>My HQ</h1><button class="small dark" id="mode"></button><button class="bank dark" id="bank" aria-label="Demo blocks"></button></header>
+<div id="hud"><header><button class="circle dark" id="menu" aria-label="How to play and settings"></button><h1>My HQ</h1><button class="small dark" id="mode"></button><button class="bank dark" id="bank" aria-label="Blocks"></button></header>
 <div class="tools"><button class="circle dark" id="plus" aria-label="Zoom in"></button><button class="circle dark" id="minus" aria-label="Zoom out"></button><button class="circle dark" id="home" aria-label="Reset camera"></button><button class="circle dark" id="snap" aria-label="Hide controls"></button></div>
 <nav></nav><div id="panel" hidden></div><div id="note" role="status"></div></div>
-<div id="help" hidden><section class="dark"><div class="row"><h2>Block Fortress</h2><button id="closehelp" class="close" aria-label="Close"></button></div><p>Drag to turn the island. Pinch or use + and − to zoom. Tap Rivet, the dragon, the race car or the coaster to play.</p><p>Tap Build my own to buy parts with demo blocks. Add more in Build. Preview lets you try all six stages. Your Word Forge rewards stay safe.</p><p id="saveinfo"></p><button id="copyHouse" class="small chosen">Copy my house</button>
+<div id="help" hidden><section class="dark"><div class="row"><h2>Block Fortress</h2><button id="closehelp" class="close" aria-label="Close"></button></div><p>Drag to turn the island. Pinch or use + and − to zoom. Tap Rivet, the dragon, the race car or the coaster to play.</p><!-- live --><p>Earn blocks by reading. Tap Build to buy parts or change a finish. Tap View in 3D to choose a favourite for your house.</p><!-- end --><!-- demo --><p>Tap Build my own to buy parts with demo blocks. Add more in Build. Preview lets you try all six stages. Your Word Forge rewards stay safe.</p><p id="saveinfo"></p><button id="copyHouse" class="small chosen">Copy my house</button>
 <div id="transfer" hidden><p>Bring purchases and selected finishes into this demo. Your original save and blocks stay unchanged.</p>
 <div class="row"><button id="localCopy" class="gold">From this iPad</button><button id="pasteCopy" class="small">Paste backup</button></div></div>
-<p id="copyInfo" role="status"></p><div class="row"><button id="light" class="small">Night</button><button id="reset" class="small">Reset demo</button><button class="gold" id="return">Let’s play</button></div></section></div>
-<div id="err" hidden>This 3D preview needs WebGL 2. Open it in a recent browser with hardware acceleration turned on.</div>
-<script>BUNDLE</script>
+<p id="copyInfo" role="status"></p><!-- end --><div class="row"><button id="light" class="small">Night</button><!-- demo --><button id="reset" class="small">Reset demo</button><!-- end --><button class="gold" id="return">Let’s play</button></div></section></div>
+<div id="err" hidden>This 3D house needs WebGL 2. Open it in a recent browser with hardware acceleration turned on.</div>
+<!-- live --><script>if(!window.frameElement?.wordForgeHouse)location.replace('../');</script><!-- end --><script>BUNDLE</script>
 <!-- CREDITS --></body></html>
