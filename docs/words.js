@@ -36,8 +36,8 @@
 */
 
 window.GAME_DATA = {
-  // Damage lasts until victory. Time and strikes apply to early attempts.
-  boss: { seconds: 60, hp: 100, hpPerLevel: 5, hpMax: 130, damage: 20, strikes: 3 },
+  // Healing applies to the first fight only. Rematches keep saved damage.
+  boss: { seconds: 60, hp: 100, hpPerLevel: 5, hpMax: 130, damage: 20, healPerSecond: 1.2, strikes: 3 },
 
   // Blocks earned: per task, extra for no hints, and for beating a boss.
   rewards: { perTask: 1, noHintBonus: 1, bossWin: 15, bossTry: 3 },
