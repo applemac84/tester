@@ -12,7 +12,9 @@ Anything without a file keeps working: it uses a recording from the parent scree
 
 Licence note: check the tool's terms. ElevenLabs' free plan, for example, is for non-commercial use with attribution; that fits a home game.
 
-## 1. Announcer (most impact)
+## 1. Announcer (installed)
+
+All 33 takes use the Kokoro Michael AI voice with custom sound effects. The game randomly chooses one of three takes per announcement unless a parent recording overrides it.
 
 Voice: a big, excited game-show / arena announcer. Three takes of each, with different delivery, so it does not get repetitive. Add a short pause or sound effect in the tool if it offers one.
 
@@ -21,7 +23,7 @@ Voice: a big, excited game-show / arena announcer. Three takes of each, with dif
 | `announce.common` | common-1.mp3, common-2.mp3, common-3.mp3 | Common! | Nice! Common! | Common drop! |
 | `announce.rare` | rare-1.mp3, rare-2.mp3, rare-3.mp3 | Rare! | Ooh, a rare one! | RARE drop! |
 | `announce.epic` | epic-1.mp3, epic-2.mp3, epic-3.mp3 | EPIC! | Whoa! EPIC! | That is EPIC! |
-| `announce.legendary` | legendary-1.mp3, legendary-2.mp3, legendary-3.mp3 | LEGENNNNDARY! | No way... LEGENDARY! | It's a LEGENDARY!! |
+| `announce.legendary` | legendary-1.mp3, legendary-2.mp3, legendary-3.mp3 | No way... LEGENDARY! | LEGENNNNDARY! | It's a LEGENDARY!! |
 | `announce.boss_incoming` | boss_incoming-1.mp3, boss_incoming-2.mp3, boss_incoming-3.mp3 | BOSS INCOMING! | Warning! Boss incoming! | Get ready... BOSS FIGHT! |
 | `announce.boss_defeated` | boss_defeated-1.mp3, boss_defeated-2.mp3, boss_defeated-3.mp3 | BOSS DEFEATED! | Down it goes! Boss defeated! | Victory! Boss defeated! |
 | `announce.comeback` | comeback-1.mp3, comeback-2.mp3, comeback-3.mp3 | COMEBACK KING! | What a comeback! | Never give up! Comeback King! |
