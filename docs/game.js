@@ -158,9 +158,16 @@
             vs.find((v) => /en-(US|CA)/i.test(v.lang)) || vs[0] || null;
   }
   if ('speechSynthesis' in window) { chooseVoice(); speechSynthesis.onvoiceschanged = chooseVoice; }
+  // Say something. A single word with a studio file or recording plays that;
+  // if the file fails, the iPad voice says it instead.
   function say(text, rate) {
     const wordKey = 'word.' + String(text).trim().toLowerCase();
-    if (typeof hasAudio === 'function' && /^[a-z' ]+$/.test(wordKey.slice(5)) && hasAudio(wordKey)) return playLine(wordKey, null);
+    if (/^[a-z' ]+$/.test(wordKey.slice(5)) && hasAudio(wordKey)) {
+      return playLine(wordKey, null).then((played) => { if (!played) return speakTTS(text, rate); });
+    }
+    return speakTTS(text, rate);
+  }
+  function speakTTS(text, rate) {
     return new Promise((resolve) => {
       if (!('speechSynthesis' in window)) return resolve();
       try {
@@ -291,17 +298,18 @@
   const blobBuffer = (blob) => (blob.arrayBuffer ? blob.arrayBuffer() : new Response(blob).arrayBuffer());
 
   // Play one line. keys: a key or a list to try in order. fallback: text for the iPad voice (or null for silence).
+  // Returns true if a recording or file played, false if it fell back to the iPad voice (or silence).
   async function playLine(keys, fallback, rate) {
     for (const key of [].concat(keys)) {
-      if (clipCache[key] && await playDecoded('clip:' + key, () => blobBuffer(clipCache[key]))) return;
-      const files = studioFiles(key);
-      if (files.length) {
-        const f = files[Math.floor(Math.random() * files.length)];
-        if (await playDecoded(f, () => fetch(f).then((r) => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); }))) return;
+      if (clipCache[key] && await playDecoded('clip:' + key, () => blobBuffer(clipCache[key]))) return true;
+      // try each studio take until one plays; broken files are skipped from then on
+      for (const f of shuffle(studioFiles(key))) {
+        if (await playDecoded(f, () => fetch(f).then((r) => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); }))) return true;
         badFile[f] = true;
       }
     }
-    if (fallback) await say(fallback, rate);
+    if (fallback) await speakTTS(fallback, rate);
+    return false;
   }
   // Announcer lines that only play when a recording or studio file exists (no robot voice mid-game).
   function announce(key) { if (hasAudio(key)) playLine(key, null); }
