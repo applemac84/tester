@@ -26,6 +26,15 @@
     hints: {},              // word -> hint count
     log: [],                // recent read-aloud attempts
     micTest: [],            // parent microphone test results
+    chests: { wood: 0, silver: 0, gold: 0 }, // unopened chests
+    collection: {},         // itemId -> how many found
+    skin: 'classic',        // robot skin in use
+    pet: null,              // pet following the robot
+    daily: null,            // today's quests
+    weekly: null,           // this week's quests
+    streak: { count: 0, best: 0, last: null }, // days in a row
+    opened: 0,              // chests opened
+    lootIntro: false,       // welcome chests given
     settings: { mode: 'together', speechCheck: false, unlockAll: false }
   });
   let state = load();
@@ -261,24 +270,29 @@
   // ------------------------------------------------------------------
   // Pictures (original robot, creatures and bosses, drawn in code)
   // ------------------------------------------------------------------
-  function botSVG(cls) {
+  function botSVG(cls, skinId) {
+    const sk = (typeof SKIN_BY_ID !== 'undefined' && SKIN_BY_ID[skinId || state.skin]) || { id: 'classic', p: ['#ff9b3d', '#c56a18', '#3fb6c4', '#6ff0ff', '#ffd23f'] };
+    const [head, shade, body, eye, ant] = sk.p;
+    const defs = sk.id === 'rainbow' ? '<defs><linearGradient id="rb" x1="0" x2="1"><stop offset="0" stop-color="#ff4d4d"/><stop offset=".25" stop-color="#ffd23f"/><stop offset=".5" stop-color="#4cd38a"/><stop offset=".75" stop-color="#4f8ff7"/><stop offset="1" stop-color="#b46cff"/></linearGradient></defs>' : '';
+    const pet = !skinId && state.pet && typeof PET_BY_ID !== 'undefined' && PET_BY_ID[state.pet] ? `<span class="pet">${PET_BY_ID[state.pet].icon}</span>` : '';
     return h('div', { class: cls, html: `
-      <svg viewBox="0 0 100 110" width="100%" height="100%" aria-label="Rivet the robot">
+      <svg viewBox="0 0 100 110" width="100%" height="100%" aria-label="Rivet the robot">${defs}
         <line x1="50" y1="6" x2="50" y2="20" stroke="#cfd6ea" stroke-width="4"/>
-        <circle cx="50" cy="6" r="6" fill="#ffd23f"/>
-        <rect x="18" y="20" width="64" height="42" rx="8" fill="#ff9b3d"/>
-        <rect x="18" y="54" width="64" height="8" rx="3" fill="#c56a18"/>
+        <circle cx="50" cy="6" r="6" fill="${ant}"/>
+        <rect x="18" y="20" width="64" height="42" rx="8" fill="${head}"/>
+        <rect x="18" y="54" width="64" height="8" rx="3" fill="${shade}"/>
         <rect x="27" y="30" width="46" height="20" rx="5" fill="#1b2440"/>
-        <rect x="34" y="35" width="10" height="10" rx="2" fill="#6ff0ff"/>
-        <rect x="56" y="35" width="10" height="10" rx="2" fill="#6ff0ff"/>
-        <rect x="28" y="66" width="44" height="26" rx="6" fill="#3fb6c4"/>
-        <rect x="42" y="72" width="16" height="8" rx="2" fill="#ffd23f"/>
-        <rect x="10" y="68" width="14" height="8" rx="4" fill="#3fb6c4"/>
-        <rect x="76" y="68" width="14" height="8" rx="4" fill="#3fb6c4"/>
+        <rect x="34" y="35" width="10" height="10" rx="2" fill="${eye}"/>
+        <rect x="56" y="35" width="10" height="10" rx="2" fill="${eye}"/>
+        <rect x="28" y="66" width="44" height="26" rx="6" fill="${body}"/>
+        <rect x="42" y="72" width="16" height="8" rx="2" fill="${ant}"/>
+        <rect x="10" y="68" width="14" height="8" rx="4" fill="${body}"/>
+        <rect x="76" y="68" width="14" height="8" rx="4" fill="${body}"/>
         <rect x="24" y="94" width="52" height="12" rx="6" fill="#2a3352"/>
         <circle cx="34" cy="100" r="4" fill="#8d97b5"/><circle cx="50" cy="100" r="4" fill="#8d97b5"/><circle cx="66" cy="100" r="4" fill="#8d97b5"/>
-      </svg>` });
+      </svg>${pet}` });
   }
+
   function creatureSVG(seed) {
     const hue = [150, 280, 20, 200, 330, 60][seed % 6];
     const eyes = 1 + (seed % 3);
@@ -385,12 +399,14 @@
     }));
 
     app.appendChild(h('div', { class: 'home' },
-      h('div', { class: 'home-top' }, bankPill(), modeBtn, gear),
+      h('div', { class: 'home-top' }, bankPill(), h('div', { class: 'streak-chip' + (state.streak.last === dayKey() ? ' lit' : '') }, `🔥 ${streakNow()}`), modeBtn, gear),
       botSVG('hero-bot small-bot'),
       h('h1', { class: 'title' }, 'Word Forge'),
       h('div', { class: 'home-btns' },
         h('button', { class: 'btn house-btn', onclick: () => { beep('pop'); showHouse(); } }, '🏠 My House'),
-        h('button', { class: 'btn house-btn', onclick: () => { beep('pop'); showReads(); } }, '⏱ Speed Reads')),
+        h('button', { class: 'btn house-btn', onclick: () => { beep('pop'); showReads(); } }, '⏱ Speed Reads'),
+        h('button', { class: 'btn house-btn has-badge', onclick: () => { beep('pop'); showQuests(); } }, '📜 Quests', badge(questBadge())),
+        h('button', { class: 'btn house-btn has-badge', onclick: () => { beep('pop'); showLoot(); } }, '🎁 Loot', badge(chestCount()))),
       levels
     ));
   }
@@ -479,6 +495,8 @@
       missed.forEach((i) => { const k = norm(words[i]); if (k) state.hints[k] = (state.hints[k] || 0) + 1; });
       const gain = 4 + (isBest && prevBest ? 6 : 0);
       earn(gain);
+      if (isBest && prevBest) state.chests.wood++;
+      track(isBest && prevBest ? ['speedRead', 'speedBest'] : 'speedRead');
       beep(isBest ? 'win' : 'good');
       const cmp = !prevBest ? 'That is your first score. Now try to beat it!' : isBest ? '🎉 New best! You beat ' + prevBest + '.' : 'Your best is ' + prevBest + '. Try again!';
       const bank = bankPill();
@@ -489,12 +507,365 @@
         h('div', { class: 'lead' }, 'words per minute'),
         h('p', { class: 'lead' }, fmt(seconds) + ' · ' + missed.size + ' missed'),
         h('p', { class: 'lead' }, cmp),
-        h('p', { class: 'lead' }, '+' + gain + ' blocks'),
+        h('p', { class: 'lead' }, '+' + gain + ' blocks' + (isBest && prevBest ? ' and a 📦 Wood Chest!' : '')),
         h('div', { class: 'read-actions' },
           round < total ? h('button', { class: 'btn', onclick: () => playRead(story, round + 1) }, '🔁 Read again (' + (round + 1) + ' of ' + total + ')') : '',
           h('button', { class: 'btn secondary', onclick: showReads }, 'Done'))));
       popGain(bank, gain);
     }
+  }
+
+  // ------------------------------------------------------------------
+  // Loot: chests with random prizes, a collection, daily and weekly
+  // quests, and a day streak. Prizes are robot skins, pets that follow
+  // Rivet, and shiny boss cards. Beating a boss the first time gives
+  // its normal card.
+  // ------------------------------------------------------------------
+  const RARITY = {
+    common:    { name: 'Common',    color: '#9aa4bf', dupe: 3 },
+    rare:      { name: 'Rare',      color: '#4f8ff7', dupe: 8 },
+    epic:      { name: 'Epic',      color: '#b46cff', dupe: 20 },
+    legendary: { name: 'Legendary', color: '#ffb627', dupe: 50 }
+  };
+  const RARITY_ORDER = ['common', 'rare', 'epic', 'legendary'];
+  const CHESTS = {
+    wood:   { name: 'Wood Chest',   color: '#a0642c', trim: '#ffd23f', odds: { common: 70, rare: 24, epic: 5, legendary: 1 }, blocks: [3, 8], from: 'Beat a boss or a Speed Read best' },
+    silver: { name: 'Silver Chest', color: '#9fb0c8', trim: '#f2f6ff', odds: { common: 45, rare: 38, epic: 14, legendary: 3 }, blocks: [8, 15], from: 'Finish all 3 daily quests' },
+    gold:   { name: 'Gold Chest',   color: '#f2b51d', trim: '#fff3b0', odds: { common: 15, rare: 45, epic: 30, legendary: 10 }, blocks: [20, 40], from: 'Weekly quests and streaks' }
+  };
+  // Skin colours: head, head shadow, body, eyes, antenna
+  const SKINS = [
+    { id: 'classic', name: 'Classic Rivet', rarity: 'common', p: ['#ff9b3d', '#c56a18', '#3fb6c4', '#6ff0ff', '#ffd23f'] },
+    { id: 'mint', name: 'Mint', rarity: 'common', p: ['#5ee0b0', '#2f9e78', '#f4f7ff', '#b0fff0', '#ff7aa8'] },
+    { id: 'berry', name: 'Berry', rarity: 'common', p: ['#ff6fa3', '#c23d70', '#7d5cff', '#ffe3f0', '#ffd23f'] },
+    { id: 'ocean', name: 'Ocean', rarity: 'common', p: ['#3d8bff', '#2257b0', '#58d6ff', '#a8f0ff', '#ffffff'] },
+    { id: 'lime', name: 'Lime', rarity: 'common', p: ['#9be04a', '#5f9a1f', '#ffd23f', '#eaffc0', '#ff9b3d'] },
+    { id: 'slate', name: 'Slate', rarity: 'common', p: ['#8a94ad', '#5b6480', '#c9d1e6', '#6ff0ff', '#ff5d6c'] },
+    { id: 'lava', name: 'Lava', rarity: 'rare', p: ['#ff4d2e', '#a8240e', '#3a3a3a', '#ffd23f', '#ff9b3d'] },
+    { id: 'ice', name: 'Ice', rarity: 'rare', p: ['#bfe9ff', '#7fb6d6', '#ffffff', '#3da8ff', '#bfe9ff'] },
+    { id: 'grape', name: 'Grape', rarity: 'rare', p: ['#8a4fd6', '#5a2a9a', '#d0a6ff', '#ffe36b', '#ff6fa3'] },
+    { id: 'sunset', name: 'Sunset', rarity: 'rare', p: ['#ffb03d', '#e0603a', '#ff6f91', '#fff2a8', '#ff4d6d'] },
+    { id: 'shadow', name: 'Shadow', rarity: 'epic', p: ['#2c2f3f', '#14161f', '#3a3f55', '#ff3b3b', '#ff3b3b'] },
+    { id: 'ghost', name: 'Ghost', rarity: 'epic', p: ['#eef2ff', '#b9c2dd', '#dfe6ff', '#7d5cff', '#b9c2dd'] },
+    { id: 'camo', name: 'Camo', rarity: 'epic', p: ['#6b7d3a', '#3f4a22', '#9a8a4f', '#d7ff6b', '#3f4a22'] },
+    { id: 'gold', name: 'Gold', rarity: 'legendary', p: ['#ffd23f', '#c99a10', '#fff0a0', '#ffffff', '#ffffff'] },
+    { id: 'diamond', name: 'Diamond', rarity: 'legendary', p: ['#9ff3ff', '#3fc4dd', '#e6fdff', '#ffffff', '#ff6fd8'] },
+    { id: 'rainbow', name: 'Rainbow', rarity: 'legendary', p: ['url(#rb)', '#8a4fd6', 'url(#rb)', '#ffffff', '#ffd23f'] }
+  ];
+  const PETS = [
+    ['puppy', 'Puppy', '🐶', 'common'], ['kitten', 'Kitten', '🐱', 'common'], ['frog', 'Frog', '🐸', 'common'], ['turtle', 'Turtle', '🐢', 'common'],
+    ['chick', 'Chick', '🐥', 'common'], ['mouse', 'Mouse', '🐭', 'common'], ['bunny', 'Bunny', '🐰', 'common'], ['bee', 'Bee', '🐝', 'common'],
+    ['fox', 'Fox', '🦊', 'rare'], ['panda', 'Panda', '🐼', 'rare'], ['owl', 'Owl', '🦉', 'rare'], ['penguin', 'Penguin', '🐧', 'rare'],
+    ['octopus', 'Octopus', '🐙', 'rare'], ['parrot', 'Parrot', '🦜', 'rare'],
+    ['unicorn', 'Unicorn', '🦄', 'epic'], ['shark', 'Shark', '🦈', 'epic'], ['wolf', 'Wolf', '🐺', 'epic'], ['trex', 'T-Rex', '🦖', 'epic'],
+    ['dragon', 'Dragon', '🐉', 'legendary'], ['alien', 'Alien', '👽', 'legendary'], ['star', 'Star Buddy', '🌟', 'legendary']
+  ].map(([id, name, icon, rarity]) => ({ id, name, icon, rarity }));
+  const SKIN_BY_ID = Object.fromEntries(SKINS.map((s) => [s.id, s]));
+  const PET_BY_ID = Object.fromEntries(PETS.map((p) => [p.id, p]));
+  const cardRarity = (i) => (i < 8 ? 'common' : i < 15 ? 'rare' : i < 22 ? 'epic' : 'legendary');
+  const ALL_ITEMS = [].concat(
+    SKINS.map((s) => ({ id: 'skin:' + s.id, kind: 'skin', ref: s.id, name: s.name + ' skin', rarity: s.rarity })),
+    PETS.map((p) => ({ id: 'pet:' + p.id, kind: 'pet', ref: p.id, name: p.name, icon: p.icon, rarity: p.rarity })),
+    DATA.levels.filter((l) => l.boss).flatMap((l, i) => [
+      { id: 'card:' + l.id, kind: 'card', ref: l.id, name: l.boss.name, color: l.boss.color, rarity: cardRarity(i) },
+      { id: 'shiny:' + l.id, kind: 'shiny', ref: l.id, name: 'Shiny ' + l.boss.name, color: l.boss.color, rarity: 'epic' }
+    ])
+  );
+  const ITEM_BY_ID = Object.fromEntries(ALL_ITEMS.map((i) => [i.id, i]));
+  // Chests drop skins, pets and shiny cards. Normal boss cards come from beating bosses.
+  const CHEST_ITEMS = ALL_ITEMS.filter((i) => i.kind !== 'card' && i.id !== 'skin:classic');
+  const has = (id) => !!state.collection[id];
+  const ownedCount = () => ALL_ITEMS.filter((i) => has(i.id)).length;
+
+  const STREAK_MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100];
+  const DAILY_POOL = [
+    { ev: 'build', text: (n) => `Build ${n} words`, n: [6, 10] },
+    { ev: 'read', text: (n) => `Read ${n} words out loud`, n: [3, 6] },
+    { ev: 'clean', text: (n) => `Get ${n} right with no hints`, n: [6, 10] },
+    { ev: 'signal', text: (n) => `Fix ${n} broken signals`, n: [2, 4] },
+    { ev: 'creature', text: (n) => `Read ${n} creature words`, n: [2, 4] },
+    { ev: 'level', text: () => 'Finish a level', n: [1, 1] },
+    { ev: 'bossFight', text: (n) => n === 1 ? 'Fight a boss (win or lose!)' : `Fight ${n} bosses (win or lose!)`, n: [1, 2] },
+    { ev: 'bossWin', text: () => 'Beat a boss', n: [1, 1] },
+    { ev: 'speedRead', text: (n) => n === 1 ? 'Do a Speed Read' : `Do ${n} Speed Reads`, n: [1, 2] }
+  ];
+  const WEEKLY_POOL = [
+    { ev: 'day', text: (n) => `Play on ${n} different days`, n: [4, 4] },
+    { ev: 'bossWin', text: (n) => `Beat ${n} bosses`, n: [5, 7] },
+    { ev: 'speedRead', text: (n) => `Do ${n} Speed Reads`, n: [5, 6] },
+    { ev: 'speedBest', text: (n) => `Beat your Speed Read best ${n} times`, n: [2, 3] },
+    { ev: 'build', text: (n) => `Build ${n} words`, n: [50, 70] },
+    { ev: 'clean', text: (n) => `Get ${n} right with no hints`, n: [50, 70] },
+    { ev: 'level', text: (n) => `Finish ${n} levels`, n: [4, 6] }
+  ];
+
+  const pad2 = (n) => String(n).padStart(2, '0');
+  function dayKey(d) { d = d || new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+  function yesterdayKey() { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); }
+  function weekKey() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d); }
+  function seeded(str) {
+    let x = 2166136261;
+    for (const c of str) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); }
+    return () => { x = Math.imul(x ^ (x >>> 15), 2246822507); x = Math.imul(x ^ (x >>> 13), 3266489909); x ^= x >>> 16; return (x >>> 0) / 4294967296; };
+  }
+  function makeQuests(pool, key, count) {
+    const rnd = seeded(key), list = pool.slice(), out = [];
+    while (out.length < count && list.length) {
+      const q = list.splice(Math.floor(rnd() * list.length), 1)[0];
+      if (q.ev === 'bossWin' && out.some((o) => o.ev === 'bossFight')) continue;
+      if (q.ev === 'bossFight' && out.some((o) => o.ev === 'bossWin')) continue;
+      const n = q.n[0] + Math.floor(rnd() * (q.n[1] - q.n[0] + 1));
+      const goal = n >= 20 ? Math.round(n / 5) * 5 : n;
+      out.push({ ev: q.ev, goal, prog: 0, claimed: false, text: q.text(goal) });
+    }
+    return out;
+  }
+  function ensureQuests() {
+    const d = dayKey(), w = weekKey();
+    if (!state.daily || state.daily.day !== d) state.daily = { day: d, quests: makeQuests(DAILY_POOL, 'd' + d, 3), bonus: false, gift: false };
+    if (!state.weekly || state.weekly.week !== w) state.weekly = { week: w, quests: makeQuests(WEEKLY_POOL, 'w' + w, 3) };
+  }
+  function streakNow() {
+    const s = state.streak;
+    return s.last === dayKey() || s.last === yesterdayKey() ? s.count : 0;
+  }
+  function notify(msg) {
+    const t = h('div', { class: 'toast' }, msg);
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2400);
+  }
+  function touchDay() {
+    const s = state.streak, today = dayKey();
+    if (s.last === today) return;
+    s.count = s.last === yesterdayKey() ? s.count + 1 : 1;
+    s.last = today;
+    s.best = Math.max(s.best || 0, s.count);
+    state.weekly.quests.forEach((q) => { if (q.ev === 'day' && q.prog < q.goal) q.prog++; });
+    if (STREAK_MILESTONES.includes(s.count)) {
+      state.chests.gold++;
+      setTimeout(() => notify(`🔥 ${s.count}-day streak! You got a Gold Chest!`), 300);
+    } else if (s.count > 1) setTimeout(() => notify(`🔥 ${s.count} days in a row!`), 300);
+  }
+  // Record something he did (one event name or a list) for quests and the streak.
+  function track(evs) {
+    ensureQuests();
+    touchDay();
+    const done = [];
+    [].concat(evs).forEach((ev) => {
+      state.daily.quests.concat(state.weekly.quests).forEach((q) => {
+        if (q.ev !== ev || q.prog >= q.goal) return;
+        q.prog++;
+        if (q.prog >= q.goal) done.push(q.text);
+      });
+    });
+    save();
+    done.forEach((t, i) => setTimeout(() => { beep('coin'); notify('📜 Quest done: ' + t); }, 700 + i * 2500));
+  }
+  function questBadge() {
+    ensureQuests();
+    const d = state.daily;
+    let n = d.gift ? 0 : 1;
+    n += d.quests.filter((q) => q.prog >= q.goal && !q.claimed).length;
+    n += state.weekly.quests.filter((q) => q.prog >= q.goal && !q.claimed).length;
+    if (!d.bonus && d.quests.every((q) => q.prog >= q.goal)) n++;
+    return n;
+  }
+  const chestCount = () => Object.keys(CHESTS).reduce((a, k) => a + (state.chests[k] || 0), 0);
+  const badge = (n) => (n ? h('span', { class: 'badge' }, String(n)) : '');
+
+  function initLoot() {
+    state.chests = Object.assign({ wood: 0, silver: 0, gold: 0 }, state.chests);
+    state.collection = state.collection || {};
+    state.streak = Object.assign({ count: 0, best: 0, last: null }, state.streak);
+    state.collection['skin:classic'] = 1;
+    DATA.levels.forEach((l) => { if (state.bossWins[l.id] && !has('card:' + l.id)) state.collection['card:' + l.id] = 1; });
+    if (!SKIN_BY_ID[state.skin]) state.skin = 'classic';
+    if (state.pet && !PET_BY_ID[state.pet]) state.pet = null;
+    if (!state.lootIntro) { state.lootIntro = true; state.chests.silver += 1; state.chests.wood += 2; }
+    ensureQuests();
+    save();
+  }
+
+  // ---------- pictures ----------
+  function chestSVG(type) {
+    const c = CHESTS[type];
+    return `<svg viewBox="0 0 120 100" width="100%" height="100%" aria-label="${c.name}">
+      <rect x="10" y="42" width="100" height="52" rx="6" fill="${c.color}" stroke="rgba(0,0,0,.3)" stroke-width="3"/>
+      <path d="M10 46 Q10 8 60 8 Q110 8 110 46 Z" fill="${c.color}" stroke="rgba(0,0,0,.3)" stroke-width="3"/>
+      <rect x="10" y="40" width="100" height="8" fill="${c.trim}"/>
+      <rect x="30" y="10" width="7" height="84" fill="${c.trim}" opacity=".85"/><rect x="83" y="10" width="7" height="84" fill="${c.trim}" opacity=".85"/>
+      <rect x="51" y="34" width="18" height="24" rx="3" fill="${c.trim}" stroke="rgba(0,0,0,.3)" stroke-width="2"/>
+      <rect x="57" y="42" width="6" height="9" rx="2" fill="#3a2a10"/>
+    </svg>`;
+  }
+  function itemView(item, size) {
+    const cls = 'item-view ' + (size || '');
+    if (item.kind === 'skin') return h('div', { class: cls }, botSVG('skin-pic', item.ref));
+    if (item.kind === 'pet') return h('div', { class: cls + ' pet-pic' }, item.icon);
+    return h('div', { class: cls + ' boss-card' + (item.kind === 'shiny' ? ' shiny' : ''), style: `--boss:${item.color}` },
+      h('div', { class: 'boss-card-pic', html: bossSVG(item.color) }));
+  }
+
+  // ---------- opening a chest ----------
+  function rollChest(type) {
+    const c = CHESTS[type];
+    state.chests[type] = Math.max(0, (state.chests[type] || 0) - 1);
+    let roll = Math.random() * 100, rarity = 'common';
+    for (const k of RARITY_ORDER) { if (roll < c.odds[k]) { rarity = k; break; } roll -= c.odds[k]; }
+    const pool = CHEST_ITEMS.filter((i) => i.rarity === rarity);
+    const fresh = pool.filter((i) => !has(i.id));
+    const from = fresh.length && Math.random() < 0.7 ? fresh : pool;
+    const item = from[Math.floor(Math.random() * from.length)];
+    const isNew = !has(item.id);
+    state.collection[item.id] = (state.collection[item.id] || 0) + 1;
+    const blocks = c.blocks[0] + Math.floor(Math.random() * (c.blocks[1] - c.blocks[0] + 1));
+    const dupe = isNew ? 0 : RARITY[rarity].dupe;
+    earn(blocks + dupe);
+    state.opened = (state.opened || 0) + 1;
+    save();
+    return { item, isNew, blocks, dupe };
+  }
+  function equip(item) {
+    if (item.kind === 'skin') state.skin = item.ref;
+    if (item.kind === 'pet') state.pet = state.pet === item.ref ? null : item.ref;
+    save();
+  }
+  function openChest(type, after) {
+    if (!state.chests[type]) return;
+    let taps = 0;
+    const chest = h('div', { class: 'chest-big', html: chestSVG(type) });
+    const msg = h('div', { class: 'prompt big' }, 'Tap the chest!');
+    const box = h('div', { class: 'modal loot-modal' }, h('div', { class: 'modal-title' }, CHESTS[type].name), chest, msg);
+    const overlay = h('div', { class: 'overlay' }, box);
+    app.appendChild(overlay);
+    const close = () => { overlay.remove(); if (after) after(); };
+    chest.onclick = () => {
+      taps++;
+      beep('pop');
+      chest.classList.remove('wiggle'); void chest.offsetWidth; chest.classList.add('wiggle');
+      if (taps < 3) { msg.textContent = taps === 1 ? 'Again!' : 'One more!'; return; }
+      chest.onclick = null;
+      chest.classList.add('burst');
+      setTimeout(() => reveal(rollChest(type)), 450);
+    };
+    function reveal(r) {
+      const rar = RARITY[r.item.rarity];
+      box.innerHTML = '';
+      box.className = 'modal loot-modal revealed rar-' + r.item.rarity;
+      box.style.setProperty('--rar', rar.color);
+      beep(r.item.rarity === 'common' ? 'good' : 'win');
+      say(`${rar.name}! ${r.item.name}!`);
+      const usable = r.item.kind === 'skin' || r.item.kind === 'pet';
+      const next = Object.keys(CHESTS).find((k) => state.chests[k] > 0);
+      box.append(
+        h('div', { class: 'rarity-tag' }, rar.name),
+        itemView(r.item, 'big'),
+        h('div', { class: 'modal-title' }, r.item.name),
+        h('div', { class: 'prompt' }, r.isNew ? '✨ NEW for your collection!' : `You already had this one: +${r.dupe} 🧱 instead`),
+        h('div', { class: 'prompt big' }, h('b', null, `+${r.blocks + r.dupe} 🧱`)),
+        h('div', { class: 'row' },
+          usable ? h('button', { class: 'btn', onclick: () => { equip(r.item); beep('pop'); close(); } }, r.item.kind === 'pet' && state.pet === r.item.ref ? 'Put away' : 'Use it!') : '',
+          next ? h('button', { class: 'btn' + (usable ? ' secondary' : ''), onclick: () => { overlay.remove(); openChest(next, after); } }, `Open next (${chestCount()})`) : '',
+          h('button', { class: 'btn secondary', onclick: close }, 'OK')));
+    }
+  }
+
+  // ---------- loot screen: chests + collection ----------
+  let lootTab = 'skin';
+  function showLoot() {
+    clear();
+    const chestRow = h('div', { class: 'chest-row' }, Object.keys(CHESTS).map((type) => {
+      const n = state.chests[type] || 0;
+      return h('button', {
+        class: 'chest-btn' + (n ? ' ready' : ' empty'),
+        onclick: () => { if (n) { beep('pop'); openChest(type, showLoot); } else { beep('bad'); notify(`${CHESTS[type].from} to get one!`); } }
+      },
+        h('div', { class: 'chest-pic', html: chestSVG(type) }),
+        h('div', { class: 'chest-name' }, CHESTS[type].name),
+        h('div', { class: 'chest-count' }, n ? `× ${n}` : CHESTS[type].from));
+    }));
+
+    const tabs = [['skin', 'Robot skins'], ['pet', 'Pets'], ['card', 'Boss cards']];
+    const tabsEl = h('div', { class: 'tabs' }, tabs.map(([k, label]) => {
+      const items = ALL_ITEMS.filter((i) => (k === 'card' ? i.kind === 'card' || i.kind === 'shiny' : i.kind === k));
+      return h('button', { class: 'tab' + (lootTab === k ? ' on' : ''), onclick: () => { lootTab = k; beep('pop'); showLoot(); } },
+        `${label} ${items.filter((i) => has(i.id)).length}/${items.length}`);
+    }));
+    const items = ALL_ITEMS.filter((i) => (lootTab === 'card' ? i.kind === 'card' || i.kind === 'shiny' : i.kind === lootTab));
+    const grid = h('div', { class: 'collect-grid' }, items.map((it) => {
+      const got = has(it.id);
+      const using = (it.kind === 'skin' && state.skin === it.ref) || (it.kind === 'pet' && state.pet === it.ref);
+      const how = it.kind === 'card' ? `Beat ${it.name}` : 'Find in chests';
+      return h('button', {
+        class: `collect rar-${it.rarity}` + (got ? '' : ' missing') + (using ? ' using' : ''),
+        style: `--rar:${RARITY[it.rarity].color}`,
+        onclick: () => {
+          if (!got) { beep('bad'); notify(`${RARITY[it.rarity].name}. ${how}!`); return; }
+          if (it.kind === 'skin' || it.kind === 'pet') { equip(it); beep('pop'); showLoot(); }
+          else say(it.name);
+        }
+      },
+        got ? itemView(it) : h('div', { class: 'item-view mystery' }, '?'),
+        h('div', { class: 'collect-name' }, got ? it.name : '???'),
+        h('div', { class: 'collect-sub' }, using ? '✓ Using' : got ? RARITY[it.rarity].name : how));
+    }));
+
+    app.appendChild(h('div', { class: 'home loot-screen' },
+      h('div', { class: 'home-top' }, h('button', { class: 'icon-btn', onclick: showHome }, '⬅️'), bankPill()),
+      h('h1', { class: 'title' }, 'Loot'),
+      botSVG('hero-bot'),
+      chestRow,
+      h('h2', { class: 'section-title' }, `Collection ${ownedCount()} / ${ALL_ITEMS.length}`),
+      tabsEl, grid));
+  }
+
+  // ---------- quests screen ----------
+  function showQuests() {
+    ensureQuests();
+    clear();
+    const d = state.daily, s = state.streak, streak = streakNow();
+    const playedToday = s.last === dayKey();
+    const next = STREAK_MILESTONES.find((m) => m > streak);
+    const now = new Date();
+    const hoursLeft = 24 - now.getHours();
+    const daysLeft = 7 - ((now.getDay() + 6) % 7);
+
+    const row = (q, reward, claim) => h('div', { class: 'quest-card' + (q.claimed ? ' claimed' : q.prog >= q.goal ? ' ready' : '') },
+      h('div', { class: 'q-main' },
+        h('div', { class: 'q-text' }, q.text),
+        h('div', { class: 'q-bar' }, h('div', { class: 'q-fill', style: `width:${Math.round((100 * q.prog) / q.goal)}%` })),
+        h('div', { class: 'q-sub' }, `${q.prog} / ${q.goal}`)),
+      q.claimed ? h('div', { class: 'q-done' }, '✓')
+        : q.prog >= q.goal ? h('button', { class: 'btn claim-btn', onclick: claim }, 'Claim ' + reward)
+        : h('div', { class: 'q-reward' }, reward));
+
+    const giftCard = d.gift
+      ? h('div', { class: 'quest-card claimed' }, h('div', { class: 'q-main' }, h('div', { class: 'q-text' }, '🎁 Daily gift'), h('div', { class: 'q-sub' }, 'Come back tomorrow for another one!')), h('div', { class: 'q-done' }, '✓'))
+      : h('div', { class: 'quest-card ready gift' },
+        h('div', { class: 'q-main' }, h('div', { class: 'q-text' }, '🎁 Daily gift'), h('div', { class: 'q-sub' }, 'A free chest every day!')),
+        h('button', { class: 'btn claim-btn', onclick: () => { d.gift = true; state.chests.wood++; save(); openChest('wood', showQuests); } }, 'Open!'));
+
+    const allDone = d.quests.every((q) => q.prog >= q.goal);
+    const bonus = row({ text: 'Finish all 3 daily quests', prog: d.quests.filter((q) => q.prog >= q.goal).length, goal: 3, claimed: d.bonus },
+      '🥈 chest', () => { d.bonus = true; state.chests.silver++; save(); openChest('silver', showQuests); });
+    if (!allDone && !d.bonus) bonus.classList.remove('ready');
+
+    app.appendChild(h('div', { class: 'home quest-screen' },
+      h('div', { class: 'home-top' }, h('button', { class: 'icon-btn', onclick: showHome }, '⬅️'), bankPill()),
+      h('h1', { class: 'title' }, 'Quests'),
+      h('div', { class: 'streak-card' + (playedToday ? ' lit' : '') },
+        h('div', { class: 'streak-fire' }, '🔥'),
+        h('div', null,
+          h('div', { class: 'streak-num' }, `${streak} day${streak === 1 ? '' : 's'} in a row`),
+          h('div', { class: 'q-sub' }, (playedToday ? 'You played today! ' : 'Play today to keep your streak! ') +
+            (next ? `${next} days = 🥇 Gold Chest` : '') + (s.best > 1 ? ` · Best: ${s.best}` : '')))),
+      h('div', { class: 'quest-list' },
+        giftCard,
+        h('h2', { class: 'section-title' }, 'Daily quests ', h('span', { class: 'q-sub' }, `new in ${hoursLeft}h`)),
+        d.quests.map((q) => row(q, '+5 🧱', () => { q.claimed = true; earn(5); beep('coin'); save(); showQuests(); })),
+        bonus,
+        h('h2', { class: 'section-title' }, 'Weekly quests ', h('span', { class: 'q-sub' }, `new in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`)),
+        state.weekly.quests.map((q) => row(q, '🥇 chest', () => { q.claimed = true; state.chests.gold++; save(); openChest('gold', showQuests); })))));
   }
 
   function holdToOpen(btn, fn) {
@@ -563,7 +934,12 @@
       taskHinted = false;
       stage.innerHTML = '';
       let used = false; // a task can only count once, even if a button is tapped twice
-      const once = () => { if (used) return; used = true; advance(); };
+      const once = () => {
+        if (used) return;
+        used = true;
+        track([{ forge: 'build', chain: 'build', read: 'read', creature: 'creature', signal: 'signal' }[t.type]].concat(taskHinted ? [] : ['clean']));
+        advance();
+      };
       ({ forge: taskForge, chain: taskChain, read: taskRead, creature: taskCreature, signal: taskSignal })[t.type](stage, t, once);
     };
     runTask(tasks[0]);
@@ -582,6 +958,7 @@
     const level = DATA.levels[index];
     state.completed[level.id] = (state.completed[level.id] || 0) + 1;
     save();
+    track('level');
     clear();
     beep('win');
     const boss = level.boss || { name: 'Boss', color: '#ff5d6c' };
@@ -752,7 +1129,14 @@
         if (!state.bossBest[level.id] || secs < state.bossBest[level.id]) { state.bossBest[level.id] = secs; best = true; }
       } else gain = REWARD.bossTry;
       earn(gain);
+      const loot = [];
+      if (won) {
+        state.chests.wood++;
+        loot.push('📦 +1 Wood Chest');
+        if (!state.collection['card:' + level.id]) { state.collection['card:' + level.id] = 1; loot.push(`🃏 New card: ${boss.name}!`); }
+      }
       save();
+      track(won ? ['bossFight', 'bossWin'] : 'bossFight');
       if (won) { pic.classList.add('defeated'); beep('win'); say(`You beat ${boss.name}!`); }
       else if (why === 'strikes') { pic.classList.add('runaway'); beep('bad'); say(`Three strikes! ${boss.name} got away!`); }
       else { pic.classList.add('runaway'); beep('bad'); say(`${boss.name} ran away!`); }
@@ -763,8 +1147,10 @@
           h('h1', { class: 'title' }, won ? `You beat ${boss.name}!` : why === 'strikes' ? `3 strikes! ${boss.name} got away!` : `${boss.name} ran away!`),
           h('div', { class: 'prompt big' }, won ? `Time: ${secs} seconds` + (best ? ' — new best! 🏁' : ` (best: ${state.bossBest[level.id]}s)`) : (why === 'strikes' ? 'Listen to the word, then pick each block with care.' : hits ? `You hit it ${hits} time${hits === 1 ? '' : 's'}. So close!` : 'Build words fast to hit it!')),
           h('div', { class: 'prompt big' }, h('b', null, `+${gain} 🧱`)),
+          loot.length ? h('div', { class: 'prompt big loot-line' }, loot.join('  ·  ')) : '',
           h('div', { class: 'row' },
-            h('button', { class: 'btn', onclick: () => bossFight(index) }, won ? '⚔️ Fight again' : '⚔️ Try again'),
+            won ? h('button', { class: 'btn', onclick: showLoot }, '🎁 Open chest') : '',
+            h('button', { class: won ? 'btn secondary' : 'btn', onclick: () => bossFight(index) }, won ? '⚔️ Fight again' : '⚔️ Try again'),
             h('button', { class: 'btn secondary', onclick: showHouse }, '🏠 My House'),
             h('button', { class: 'btn secondary', onclick: showHome }, 'Done'))
         ));
@@ -1154,6 +1540,7 @@
 
     const progress = h('div', { class: 'card' }, h('h3', null, 'Progress'),
       h('p', null, `Blocks: ${state.bank} to spend · ${state.earned} earned in total · ${state.owned.length} house items`),
+      h('p', null, `Streak: ${streakNow()} days (best ${state.streak.best || 0}) · Chests opened: ${state.opened || 0} · Collection: ${ownedCount()} / ${ALL_ITEMS.length}`),
       h('table', null,
         h('tr', null, h('th', null, 'Level'), h('th', null, 'Pattern'), h('th', null, 'Finished'), h('th', null, 'Boss wins'), h('th', null, 'Best time')),
         DATA.levels.map((lv) => h('tr', null, h('td', null, lv.title), h('td', null, patternLabel(lv)), h('td', null, (state.completed[lv.id] || 0) + '×'),
@@ -1201,7 +1588,10 @@
     const bonus = h('div', { class: 'card' }, h('h3', null, 'Bonus blocks'),
       h('p', null, 'Reward real-world reading (a book, a sign, a recipe).'),
       h('div', { class: 'row', style: 'justify-content:flex-start' },
-        [5, 10, 25].map((n) => h('button', { class: 'btn secondary small', onclick: () => { earn(n); beep('coin'); showParent(); } }, `+${n} 🧱`))));
+        [5, 10, 25].map((n) => h('button', { class: 'btn secondary small', onclick: () => { earn(n); beep('coin'); showParent(); } }, `+${n} 🧱`))),
+      h('p', null, 'Or give a chest (for real-world reading, chores, a good effort):'),
+      h('div', { class: 'row', style: 'justify-content:flex-start' },
+        Object.keys(CHESTS).map((k) => h('button', { class: 'btn secondary small', onclick: () => { state.chests[k]++; save(); beep('coin'); showParent(); } }, `+1 ${CHESTS[k].name}`))));
 
     const data = h('div', { class: 'card' }, h('h3', null, 'Data'),
       h('p', null, 'Progress is saved only on this iPad. Clearing Safari website data erases it.'),
@@ -1269,5 +1659,6 @@
     return card;
   }
 
+  initLoot();
   showStart();
 })();

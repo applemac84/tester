@@ -68,3 +68,11 @@ Scores show in the parent screen. Add or change stories in the `stories` list at
 ## Fill-in-the-blank sentences
 
 Every level now has 4 longer sentences (2 are picked each time) with the blank near the end, so he has to read the whole sentence before choosing. Wrong choices are close in spelling or sound.
+
+## Loot, quests and streaks
+
+- **Chests:** Wood (beat a boss, or beat a Speed Read best), Silver (finish all 3 daily quests), Gold (weekly quests and streak milestones at 3, 7, 14, 21, 30… days). Tap the chest 3 times to open it. Each holds a random robot skin, pet or shiny boss card (Common, Rare, Epic or Legendary) plus some blocks. Repeats turn into extra blocks.
+- **Collection:** 🎁 Loot on the home screen. Tap a skin or pet to use it; the pet follows Rivet around. Beating a boss for the first time adds its card.
+- **Quests:** 📜 Quests has a free daily gift chest, 3 daily quests (+5 blocks each) and 3 weekly quests (a Gold Chest each). They change every day / every Monday.
+- **Streak:** 🔥 counts days in a row he does at least one task.
+- **Parent screen:** you can give a chest as a reward for reading away from the iPad.

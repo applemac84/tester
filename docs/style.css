@@ -405,3 +405,78 @@ html, body { height: auto; min-height: 100%; } html { background-color: var(--sk
 .clock { font-size: 44px; font-weight: 800; color: var(--accent); }
 .big-score { font-size: 120px; font-weight: 900; color: var(--accent); line-height: 1; }
 .read-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+
+/* Loot, quests, streaks */
+.hero-bot { position: relative; }
+.pet { position: absolute; right: -46px; bottom: -4px; font-size: 44px; line-height: 1; animation: bob 1.8s ease-in-out infinite reverse; }
+.bridge .pet, .bot .pet { right: -22px; bottom: -2px; font-size: 22px; }
+.has-badge { position: relative; }
+.badge { position: absolute; top: -10px; right: -10px; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; background: #ff4d5e; color: #fff; font-size: 18px; font-weight: 900; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 0 rgba(0,0,0,0.3); animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.15); } }
+.streak-chip { background: var(--panel-strong); border-radius: 999px; padding: 8px 14px; font-size: 22px; font-weight: 900; filter: grayscale(1); opacity: 0.75; }
+.streak-chip.lit { filter: none; opacity: 1; }
+.section-title { width: 100%; max-width: 820px; margin: 14px 0 4px; font-size: 26px; }
+.section-title .q-sub { font-size: 16px; font-weight: 600; }
+
+.chest-row { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+.chest-btn { width: 200px; background: var(--panel); border: 3px solid transparent; border-radius: 18px; padding: 12px; color: var(--text); font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.chest-btn.ready { border-color: var(--warn); background: var(--panel-strong); }
+.chest-btn.ready .chest-pic { animation: wiggle-idle 2.2s ease-in-out infinite; }
+.chest-btn.empty { opacity: 0.55; }
+.chest-pic { width: 120px; height: 100px; }
+.chest-name { font-size: 20px; font-weight: 800; }
+.chest-count { font-size: 16px; color: var(--muted); text-align: center; }
+.chest-btn.ready .chest-count { font-size: 24px; font-weight: 900; color: var(--warn); }
+@keyframes wiggle-idle { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-6deg); } 90% { transform: rotate(6deg); } 95% { transform: rotate(-3deg); } }
+
+.loot-modal { max-width: 460px; }
+.chest-big { width: 220px; height: 180px; cursor: pointer; }
+.chest-big.wiggle { animation: wiggle 0.35s ease-in-out; }
+.chest-big.burst { animation: burst 0.45s ease-in forwards; }
+@keyframes wiggle { 25% { transform: rotate(-10deg) scale(1.05); } 75% { transform: rotate(10deg) scale(1.08); } }
+@keyframes burst { to { transform: scale(1.6); opacity: 0; filter: brightness(2.5); } }
+.loot-modal.revealed { border: 4px solid var(--rar); box-shadow: 0 0 40px var(--rar); animation: pop-in 0.4s ease-out; }
+.loot-modal.rar-legendary { box-shadow: 0 0 60px var(--rar), 0 0 120px var(--rar); background: radial-gradient(circle at 50% 30%, rgba(255,182,39,0.35), var(--sky-bottom) 70%); }
+.loot-modal.rar-epic { background: radial-gradient(circle at 50% 30%, rgba(180,108,255,0.3), var(--sky-bottom) 70%); }
+@keyframes pop-in { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.rarity-tag { background: var(--rar); color: #10162b; font-weight: 900; font-size: 20px; padding: 4px 16px; border-radius: 999px; text-transform: uppercase; letter-spacing: 1px; }
+
+.item-view { width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; }
+.item-view.big { width: 170px; height: 170px; }
+.item-view.pet-pic { font-size: 62px; }
+.item-view.big.pet-pic { font-size: 130px; }
+.item-view .skin-pic { width: 100%; height: 100%; }
+.item-view.mystery { font-size: 48px; font-weight: 900; color: var(--muted); background: rgba(0,0,0,0.25); border-radius: 14px; }
+.boss-card { background: linear-gradient(160deg, var(--boss), #1b2440); border-radius: 12px; border: 3px solid rgba(255,255,255,0.5); padding: 6px; overflow: hidden; }
+.boss-card .boss-card-pic { width: 100%; height: 100%; }
+.boss-card .boss-card-pic svg { width: 100%; height: 100%; }
+.boss-card.shiny { border-color: #ffe27a; position: relative; }
+.boss-card.shiny::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.65) 45%, transparent 60%); background-size: 250% 100%; animation: shine 2.2s linear infinite; }
+@keyframes shine { from { background-position: 150% 0; } to { background-position: -100% 0; } }
+
+.collect-grid { width: 100%; max-width: 820px; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; padding-bottom: 30px; }
+.collect { background: var(--panel); border: 3px solid var(--rar); border-radius: 16px; padding: 10px 6px; color: var(--text); font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.collect.missing { border-style: dashed; opacity: 0.6; }
+.collect.using { background: var(--panel-strong); box-shadow: 0 0 14px var(--rar); }
+.collect.rar-legendary:not(.missing) { box-shadow: 0 0 16px var(--rar); }
+.collect-name { font-size: 16px; font-weight: 800; text-align: center; }
+.collect-sub { font-size: 14px; color: var(--muted); text-align: center; }
+
+.quest-list { width: 100%; max-width: 820px; display: flex; flex-direction: column; gap: 12px; padding-bottom: 30px; }
+.quest-card { background: var(--panel); border-radius: 16px; padding: 14px 18px; display: flex; align-items: center; gap: 16px; border: 3px solid transparent; }
+.quest-card.ready { border-color: var(--warn); background: var(--panel-strong); }
+.quest-card.claimed { opacity: 0.55; }
+.q-main { flex: 1; min-width: 0; }
+.q-text { font-size: 22px; font-weight: 800; }
+.q-sub { font-size: 16px; color: var(--muted); }
+.q-bar { height: 14px; background: rgba(0,0,0,0.3); border-radius: 7px; margin: 8px 0 4px; overflow: hidden; }
+.q-fill { height: 100%; background: linear-gradient(90deg, #4cd38a, #9be04a); border-radius: 7px; }
+.q-reward { font-size: 18px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+.q-done { font-size: 34px; color: #4cd38a; font-weight: 900; }
+.claim-btn { font-size: 20px; padding: 10px 18px; white-space: nowrap; animation: pulse 1.4s ease-in-out infinite; }
+.streak-card { display: flex; align-items: center; gap: 16px; background: var(--panel); border-radius: 18px; padding: 14px 22px; width: 100%; max-width: 820px; }
+.streak-fire { font-size: 56px; filter: grayscale(1); opacity: 0.6; }
+.streak-card.lit .streak-fire { filter: none; opacity: 1; animation: pulse 1.6s ease-in-out infinite; }
+.streak-num { font-size: 28px; font-weight: 900; }
+.loot-line { color: var(--warn); }
+.toast { z-index: 30; max-width: 90vw; text-align: center; }
