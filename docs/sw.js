@@ -1,6 +1,6 @@
 // Offline support. Bump VERSION whenever you edit any file (e.g. words.js)
 // so the iPad downloads the new copy next time it is online.
-const VERSION = 'word-forge-v18';
+const VERSION = 'word-forge-v19';
 const FILES = [
   './',
   'index.html',
@@ -9,6 +9,8 @@ const FILES = [
   'words.js',
   'audio/manifest.js',
   'audio/story-timings.js',
+  'audio/word-index.js',
+  'word-audio.js',
   'house.js',
   'manifest.webmanifest',
   'icon-180.png',
@@ -30,15 +32,29 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => /^word-forge-v\d+$/.test(k) && k !== VERSION).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
 });
 
-// Network first (so edits show up when online), cache as fallback (offline).
+// Word packs have their own resumable cache. Prefer installed audio for
+// immediate playback. Keep checking online for changes to the app itself.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin || url.pathname.endsWith('.bin')) return;
+  if (/\.(mp3|m4a)$/.test(url.pathname) && !event.request.headers.has('range')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(VERSION);
+      const cached = await cache.match(event.request);
+      if (cached) return cached;
+      const response = await fetch(event.request);
+      if (response.ok) await cache.put(event.request, response.clone()).catch(() => {});
+      return response;
+    })());
+    return;
+  }
   event.respondWith(
     fetch(event.request)
       .then((res) => {

@@ -1,5 +1,11 @@
 # Word Forge voice pack
 
+## Vocabulary
+
+The 791 Kokoro Michael word recordings use 24 kHz mono MP3 at 64 kbps. Each file in `audio/word/` holds up to 32 independent MP3s concatenated in the order listed in `audio/word-index.js`. Each pair lists a word and its byte length. The player slices one MP3 at a time. The parent screen counts words saved in the separate vocabulary cache.
+
+For a pronunciation correction, add a single replacement MP3 in `audio/word/` and register it as `word.example` in `audio/manifest.js`. It takes priority over the bundled clip. If rebuilding a bundle, give changed files new versioned filenames, update the index and bump the service worker version. Run `node check-word-audio.cjs` from the repository root to check coverage and file boundaries.
+
 Studio-quality lines for the game. Make them on the ElevenLabs website (Text to Speech, no API key needed) or any similar tool, download each as MP3, and add them to the game.
 
 ## How to add a file

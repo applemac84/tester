@@ -1,0 +1,38 @@
+// Run with Node. No dependencies or network access required.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+global.window = {};
+require('./docs/words.js');
+require('./docs/audio/word-index.js');
+
+const expected = new Set();
+for (const level of window.GAME_DATA.levels) {
+  for (const word of [...level.forge, ...(level.chain || []), ...level.creatures]) {
+    expected.add(word.replace(/[-|]/g, '').toLowerCase());
+  }
+  for (const signal of level.signals) {
+    for (const word of signal.options) expected.add(word.toLowerCase());
+    for (const word of signal.text.toLowerCase().match(/[a-z']+/g)) expected.add(word);
+  }
+}
+
+const found = new Set();
+for (const pack of window.WORD_PACKS) {
+  const bytes = fs.readFileSync(path.join(__dirname, 'docs', pack.file));
+  assert.equal(bytes.length, pack.bytes, pack.file);
+  let offset = 0;
+  for (const [word, size] of pack.words) {
+    assert(!found.has(word), 'Duplicate word: ' + word);
+    found.add(word);
+    // MPEG-2 Layer III at 24 kHz and 64 kbps uses 192-byte frames.
+    assert(size > 0 && size % 192 === 0, word);
+    for (let i = offset; i < offset + size; i += 192) {
+      assert.equal(bytes.readUIntBE(i, 3), 0xfff384, word + ' at ' + i);
+    }
+    offset += size;
+  }
+  assert.equal(offset, pack.bytes, pack.file);
+}
+assert.deepEqual(found, expected);
+console.log(found.size, 'words verified in', window.WORD_PACKS.length, 'packs');

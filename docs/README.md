@@ -85,6 +85,8 @@ Every level now has 4 longer sentences (2 are picked each time) with the blank n
 
 ## Voices and sounds
 
+Michael reads 791 vocabulary words, including creature names and words tapped in sentences. Open the game online and leave it open until **Parent screen → Michael’s word recordings** says **Ready offline**. You can play during the download. The iPad reads missing words and full exercise sentences. If the download stalls, reconnect and tap **Retry download**. Saved groups are reused.
+
 Parent screen → **🎙 Voices & sounds**:
 - **Reading voice:** pick any English voice on the iPad and tap ▶ Test. Download a better one first in Settings → Accessibility → Read & Speak (Spoken Content) → Voices → English (choose one marked Premium or Enhanced). "Automatic" prefers Premium/Enhanced voices when the iPad lists them.
 - **Record your own:** phonics sounds (played on the 2nd hint), announcer lines, boss intros and Speed Read stories. Recordings stay on the iPad (not in backups).

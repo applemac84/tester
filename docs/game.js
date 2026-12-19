@@ -177,10 +177,28 @@
   if ('speechSynthesis' in window) { chooseVoice(); speechSynthesis.onvoiceschanged = chooseVoice; }
   // Say something. A single word with a studio file or recording plays that;
   // if the file fails, the iPad voice says it instead.
-  function say(text, rate) {
-    const wordKey = 'word.' + String(text).trim().toLowerCase();
-    if (/^[a-z' ]+$/.test(wordKey.slice(5)) && hasAudio(wordKey)) {
-      return playLine(wordKey, null).then((played) => { if (!played) return speakTTS(text, rate); });
+  let activeWord = null;
+  function stopWord() {
+    if (!activeWord) return;
+    activeWord.cancelled = true;
+    activeWord.source?.stop();
+    activeWord = null;
+  }
+  async function say(text, rate) {
+    stopWord();
+    const word = String(text).trim().toLowerCase();
+    const wordKey = 'word.' + word;
+    const clip = window.wordAudio?.get(word);
+    if (clip || hasAudio(wordKey)) {
+      const session = {
+        started(id, source) { this.source = source; },
+        speed: rate === 0.5 ? 0.78 : 1
+      };
+      activeWord = session;
+      if (hasAudio(wordKey) && await playLine(wordKey, null, rate, session)) return;
+      if (session.cancelled) return;
+      if (clip && await playDecoded(wordKey, clip, session)) return;
+      if (session.cancelled) return;
     }
     return speakTTS(text, rate);
   }
@@ -205,7 +223,7 @@
   function playPatternSound(level, pattern) {
     if (pattern && hasAudio('sound.' + pattern)) return playLine('sound.' + pattern, level.sound);
     if (level.sounds && pattern && level.sounds[pattern]) return say(level.sounds[pattern], 0.75);
-    const fallback = () => say(level.sound || '', 0.7);
+    const fallback = () => speakTTS(level.sound || '', 0.7);
     if (!level.soundClip || clipBad[level.soundClip]) return fallback();
     return new Promise((resolve) => {
       const a = new Audio(level.soundClip);
@@ -298,13 +316,14 @@
       if (!buf) {
         const ab = await getArrayBuffer();
         buf = await new Promise((res, rej) => actx.decodeAudioData(ab, res, rej));
-        decoded[id] = buf;
+        if (!id.startsWith('word.')) decoded[id] = buf;
       }
       if (preview?.cancelled) return false;
       if ('speechSynthesis' in window) speechSynthesis.cancel();
       await new Promise((resolve) => {
         const s = actx.createBufferSource();
         s.buffer = buf;
+        if (preview?.speed) s.playbackRate.value = preview.speed;
         s.connect(actx.destination);
         const timeout = preview ? null : setTimeout(resolve, buf.duration * 1000 + 300);
         s.onended = () => { clearTimeout(timeout); resolve(); };
@@ -374,7 +393,7 @@
       }, `${v.name} · ${voiceQualityLabel(voiceQuality(v))} (${v.lang})`)));
     const voiceCard = h('div', { class: 'card' },
       h('h3', null, 'Reading voice'),
-      h('p', null, 'Used for words and anything without a recording. For a much better voice, download one on the iPad first: Settings → Accessibility → Read & Speak (or Spoken Content) → Voices → English, and pick one marked Premium or Enhanced. Then come back and choose it here.'),
+      h('p', null, 'Michael reads downloaded words. This iPad voice reads sentences and words without a recording.'),
       h('div', { class: 'row', style: 'justify-content:flex-start' },
         pickEl,
         h('button', { class: 'btn secondary small', onclick: () => say('Hi! Let\'s build the word night. N, igh, t. Night!') }, '▶ Test'),
@@ -600,7 +619,7 @@
   // ------------------------------------------------------------------
   // Screens
   // ------------------------------------------------------------------
-  function clear() { if ('speechSynthesis' in window) speechSynthesis.cancel(); stopBossTimer(); app.innerHTML = ''; }
+  function clear() { stopWord(); if ('speechSynthesis' in window) speechSynthesis.cancel(); stopBossTimer(); app.innerHTML = ''; }
   const bankPill = () => h('div', { class: 'bank' }, '🧱 ', h('span', { class: 'bank-n' }, String(state.bank)));
 
   function levelUnlocked(i) {
@@ -1785,7 +1804,7 @@
 
     render();
     stage.append(prompt, fromNote || '', slotRow, poolRow, h('div', { class: 'row' }, hintBtn), fb);
-    setTimeout(() => say(o.word), 300);
+    setTimeout(() => { if (speakBtn.isConnected && !locked) say(o.word); }, 300);
   }
 
   // ---------- Task: read a real word aloud ----------
@@ -2141,10 +2160,16 @@
 
     app.appendChild(h('div', { class: 'parent' },
       h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', null, 'Parent screen'), h('button', { class: 'btn small', onclick: showHome }, 'Back to game')),
+      window.wordAudio ? h('div', { class: 'card', id: 'word-download' },
+        h('h3', null, 'Michael’s word recordings'),
+        h('span', null, ''),
+        h('progress', { max: wordAudio.total, value: 0, 'aria-label': 'Words saved offline', style: 'display:block;width:100%;margin:12px 0;accent-color:var(--good)' }),
+        h('button', { class: 'btn secondary small', onclick: wordAudio.download }, 'Retry download')) : null,
       h('div', { class: 'card' }, h('h3', null, 'Voices & sounds'),
         h('p', null, 'Pick the reading voice, and record your own phonics sounds, announcer lines, boss intros and stories.'),
         h('button', { class: 'btn secondary small', onclick: showVoiceStudio }, '🎙 Voices & sounds')),
       progress, reads, hints, log, settings, bonus, micTestCard(), data));
+    window.wordAudio?.update();
   }
 
   function micTestCard() {
