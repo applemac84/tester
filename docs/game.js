@@ -151,11 +151,16 @@
   function chooseVoice() {
     if (!('speechSynthesis' in window)) return;
     const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
-    voice = vs.find((v) => /samantha|ava|allison|karen|daniel/i.test(v.name)) ||
+    const chosen = state.settings.voiceName && vs.find((v) => v.name === state.settings.voiceName);
+    voice = chosen ||
+            vs.find((v) => /premium|enhanced|neural/i.test(v.name) && /en-(US|CA|GB|AU)/i.test(v.lang)) ||
+            vs.find((v) => /samantha|ava|allison|karen|daniel/i.test(v.name)) ||
             vs.find((v) => /en-(US|CA)/i.test(v.lang)) || vs[0] || null;
   }
   if ('speechSynthesis' in window) { chooseVoice(); speechSynthesis.onvoiceschanged = chooseVoice; }
   function say(text, rate) {
+    const wordKey = 'word.' + String(text).trim().toLowerCase();
+    if (typeof hasAudio === 'function' && /^[a-z' ]+$/.test(wordKey.slice(5)) && hasAudio(wordKey)) return playLine(wordKey, null);
     return new Promise((resolve) => {
       if (!('speechSynthesis' in window)) return resolve();
       try {
@@ -174,6 +179,7 @@
   }
   const clipBad = {};
   function playPatternSound(level, pattern) {
+    if (pattern && hasAudio('sound.' + pattern)) return playLine('sound.' + pattern, level.sound);
     if (level.sounds && pattern && level.sounds[pattern]) return say(level.sounds[pattern], 0.75);
     const fallback = () => say(level.sound || '', 0.7);
     if (!level.soundClip || clipBad[level.soundClip]) return fallback();
@@ -183,6 +189,205 @@
       a.onerror = () => { clipBad[level.soundClip] = true; fallback().then(resolve); };
       a.play().catch(() => { clipBad[level.soundClip] = true; fallback().then(resolve); });
     });
+  }
+
+  // ------------------------------------------------------------------
+  // Audio lines. For each line the game plays, in order:
+  //   1. a recording made on the parent screen (kept on this iPad)
+  //   2. a studio file listed in audio/manifest.js (random pick if several)
+  //   3. the iPad voice reading the fallback text
+  // Files and recordings play through Web Audio so they still work
+  // after animations and timers (iPad blocks plain <audio> there).
+  // ------------------------------------------------------------------
+  const AUDIO_FILES = window.AUDIO_FILES || {};
+  const ANNOUNCER = [
+    ['announce.common', 'Common!'],
+    ['announce.rare', 'Rare!'],
+    ['announce.epic', 'Epic!'],
+    ['announce.legendary', 'Legendary!'],
+    ['announce.boss_incoming', 'Boss incoming!'],
+    ['announce.boss_defeated', 'Boss defeated!'],
+    ['announce.comeback', 'Comeback King!'],
+    ['announce.quest_complete', 'Quest complete!'],
+    ['announce.level_complete', 'Level complete!'],
+    ['announce.unstoppable', 'Unstoppable!'],
+    ['announce.new_best', 'New best!']
+  ];
+  const clipCache = {};   // key -> Blob recorded on the parent screen
+  const decoded = {};     // key or file -> decoded AudioBuffer
+  const badFile = {};
+  let clipDB = null;
+
+  function openClipDB() {
+    if (clipDB) return Promise.resolve(clipDB);
+    return new Promise((resolve) => {
+      try {
+        const req = indexedDB.open('wordforge-audio', 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('clips');
+        req.onsuccess = () => { clipDB = req.result; resolve(clipDB); };
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  }
+  async function loadClips() {
+    const db = await openClipDB();
+    if (!db) return;
+    await new Promise((resolve) => {
+      try {
+        const store = db.transaction('clips').objectStore('clips');
+        const req = store.openCursor();
+        req.onsuccess = () => {
+          const c = req.result;
+          if (!c) return resolve();
+          clipCache[c.key] = c.value;
+          c.continue();
+        };
+        req.onerror = () => resolve();
+      } catch (e) { resolve(); }
+    });
+  }
+  async function saveClip(key, blob) {
+    clipCache[key] = blob;
+    delete decoded['clip:' + key];
+    const db = await openClipDB();
+    if (!db) return;
+    try { db.transaction('clips', 'readwrite').objectStore('clips').put(blob, key); } catch (e) {}
+  }
+  async function deleteClip(key) {
+    delete clipCache[key];
+    delete decoded['clip:' + key];
+    const db = await openClipDB();
+    if (!db) return;
+    try { db.transaction('clips', 'readwrite').objectStore('clips').delete(key); } catch (e) {}
+  }
+
+  const hasRecording = (key) => !!clipCache[key];
+  const studioFiles = (key) => (AUDIO_FILES[key] || []).filter((f) => !badFile[f]);
+  const hasAudio = (key) => hasRecording(key) || studioFiles(key).length > 0;
+  function audioSource(key) { return hasRecording(key) ? 'mine' : studioFiles(key).length ? 'studio' : 'voice'; }
+
+  async function playDecoded(id, getArrayBuffer) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'suspended') await actx.resume();
+      let buf = decoded[id];
+      if (!buf) {
+        const ab = await getArrayBuffer();
+        buf = await new Promise((res, rej) => actx.decodeAudioData(ab, res, rej));
+        decoded[id] = buf;
+      }
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      await new Promise((resolve) => {
+        const s = actx.createBufferSource();
+        s.buffer = buf;
+        s.connect(actx.destination);
+        s.onended = resolve;
+        s.start();
+        setTimeout(resolve, buf.duration * 1000 + 300);
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+  const blobBuffer = (blob) => (blob.arrayBuffer ? blob.arrayBuffer() : new Response(blob).arrayBuffer());
+
+  // Play one line. keys: a key or a list to try in order. fallback: text for the iPad voice (or null for silence).
+  async function playLine(keys, fallback, rate) {
+    for (const key of [].concat(keys)) {
+      if (clipCache[key] && await playDecoded('clip:' + key, () => blobBuffer(clipCache[key]))) return;
+      const files = studioFiles(key);
+      if (files.length) {
+        const f = files[Math.floor(Math.random() * files.length)];
+        if (await playDecoded(f, () => fetch(f).then((r) => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); }))) return;
+        badFile[f] = true;
+      }
+    }
+    if (fallback) await say(fallback, rate);
+  }
+  // Announcer lines that only play when a recording or studio file exists (no robot voice mid-game).
+  function announce(key) { if (hasAudio(key)) playLine(key, null); }
+
+  // Every sound a parent can record, grouped for the recording screen.
+  function recordableLines() {
+    const sounds = [], seen = new Set();
+    DATA.levels.forEach((lv) => patterns(lv).forEach((p) => {
+      if (seen.has(p)) return;
+      seen.add(p);
+      const text = (lv.sounds && lv.sounds[p]) || lv.sound || p;
+      sounds.push({ key: 'sound.' + p, label: p.replace('_', '-'), text, max: 6000 });
+    }));
+    return [
+      { title: 'Phonics sounds', note: 'Say the sound the way his teacher does. These play on the 2nd hint.', lines: sounds },
+      { title: 'Announcer', note: 'Go big! These play when chests open, bosses fall and quests finish.', lines: ANNOUNCER.map(([key, text]) => ({ key, label: text, text, max: 5000 })) },
+      { title: 'Boss intros', note: 'Plays when a boss shows up.', lines: DATA.levels.filter((l) => l.boss).map((l) => ({ key: 'boss.' + l.id, label: l.boss.name, text: `${l.boss.name} is here!`, max: 6000 })) },
+      { title: 'Speed Read stories', note: 'Read the story at a steady pace. Plays on "Hear it first".', lines: (DATA.stories || []).map((s) => ({ key: 'story.' + s.id, label: s.title, text: s.text, max: 60000 })) }
+    ];
+  }
+
+  // ---------- Parent: voice and recordings screen ----------
+  function showVoiceStudio() {
+    clear();
+    const voices = ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter((v) => /^en/i.test(v.lang));
+    const pickEl = h('select', {
+      class: 'voice-select',
+      onchange: (e) => { state.settings.voiceName = e.target.value; save(); chooseVoice(); say('Hi! Let\'s build the word night.'); }
+    },
+      h('option', { value: '' }, 'Automatic'),
+      voices.map((v) => h('option', { value: v.name, selected: state.settings.voiceName === v.name ? 'selected' : false }, `${v.name} (${v.lang})`)));
+    const voiceCard = h('div', { class: 'card' },
+      h('h3', null, 'Reading voice'),
+      h('p', null, 'Used for words and anything without a recording. For a much better voice, download one on the iPad first: Settings → Accessibility → Read & Speak (or Spoken Content) → Voices → English, and pick one marked Premium or Enhanced. Then come back and choose it here.'),
+      h('div', { class: 'row', style: 'justify-content:flex-start' },
+        pickEl,
+        h('button', { class: 'btn secondary small', onclick: () => say('Hi! Let\'s build the word night. N, igh, t. Night!') }, '▶ Test'),
+        h('button', { class: 'btn secondary small', onclick: () => showVoiceStudio() }, '↻ Refresh list')),
+      voices.length ? '' : h('p', { class: 'meh' }, 'No English voices found yet. Tap Refresh in a moment.'));
+
+    const srcLabel = { mine: '🎙 Your recording', studio: '🎧 Studio file', voice: '🗣 iPad voice' };
+    let recording = null;
+    const groups = recordableLines().map((g) => h('div', { class: 'card' },
+      h('h3', null, g.title),
+      h('p', null, g.note),
+      h('div', { class: 'rec-list' }, g.lines.map((ln) => {
+        const src = h('span', { class: 'rec-src' });
+        const del = h('button', { class: 'btn ghost small' }, '🗑');
+        const rec = h('button', { class: 'btn secondary small' }, '● Record');
+        const refresh = () => {
+          const s = audioSource(ln.key);
+          src.textContent = srcLabel[s];
+          src.className = 'rec-src ' + s;
+          del.style.display = s === 'mine' ? '' : 'none';
+        };
+        del.onclick = async () => { await deleteClip(ln.key); beep('pop'); refresh(); };
+        rec.onclick = async () => {
+          if (recording) { recording(); return; }
+          rec.textContent = '■ Stop'; rec.classList.add('recording');
+          let stopper = null;
+          recording = () => stopper && stopper();
+          try {
+            const blob = await recordClip(ln.max, (s) => { stopper = s; });
+            if (blob) { await saveClip(ln.key, blob); beep('good'); }
+          } catch (e) { alert('The microphone is not available. Allow it in Settings → Safari → Microphone.'); }
+          recording = null;
+          rec.textContent = '● Record'; rec.classList.remove('recording');
+          refresh();
+        };
+        refresh();
+        return h('div', { class: 'rec-row' },
+          h('div', { class: 'rec-main' },
+            h('div', { class: 'rec-label' }, ln.label),
+            h('div', { class: 'rec-text' }, ln.text.length > 90 ? ln.text.slice(0, 90) + '…' : ln.text),
+            src),
+          h('div', { class: 'rec-btns' },
+            h('button', { class: 'btn secondary small', onclick: () => playLine(ln.key, ln.text) }, '▶'),
+            rec, del));
+      }))));
+
+    app.appendChild(h('div', { class: 'parent' },
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', null, 'Voices & sounds'), h('button', { class: 'btn small', onclick: showParent }, 'Back')),
+      voiceCard,
+      h('div', { class: 'card' }, h('h3', null, 'How sounds are chosen'),
+        h('p', null, 'Each sound plays your recording if there is one, then a studio file (see docs/audio/VOICE-PACK.md), then the iPad voice. Recordings stay on this iPad and are not in backups.')),
+      groups));
   }
 
   let actx = null;
@@ -449,7 +654,7 @@
     const passage = h('div', { class: 'passage' }, spans.flatMap((s) => [s, ' ']));
     const clock = h('div', { class: 'clock' }, '0:00');
     const go = h('button', { class: 'btn' }, '▶ Go!');
-    const hear = h('button', { class: 'btn secondary', onclick: () => say(story.text, 0.85) }, '🔊 Hear it first');
+    const hear = h('button', { class: 'btn secondary', onclick: () => playLine('story.' + story.id, story.text, 0.85) }, '🔊 Hear it first');
     const back = h('button', { class: 'icon-btn', onclick: showReads }, '⬅️');
     const bar = h('div', { class: 'read-actions' }, hear, go);
     app.appendChild(h('div', { class: 'read-screen' },
@@ -504,6 +709,7 @@
       if (isBest && prevBest) state.chests.wood++;
       track(isBest && prevBest ? ['speedRead', 'speedBest'] : 'speedRead');
       beep(isBest ? 'win' : 'good');
+      if (isBest && prevBest) setTimeout(() => announce('announce.new_best'), 400);
       const cmp = !prevBest ? 'That is your first score. Now try to beat it!' : isBest ? '🎉 New best! You beat ' + prevBest + '.' : 'Your best is ' + prevBest + '. Try again!';
       const bank = bankPill();
       app.appendChild(h('div', { class: 'read-screen' },
@@ -651,6 +857,7 @@
       state.chests.gold++;
       setTimeout(() => notify(`🔥 ${s.count}-day streak! You got a Gold Chest!`), 300);
     } else if (s.count > 1) setTimeout(() => notify(`🔥 ${s.count} days in a row!`), 300);
+    if (s.count >= 3) setTimeout(() => announce('announce.unstoppable'), 500);
   }
   // Record something he did (one event name or a list) for quests and the streak.
   function track(evs) {
@@ -665,7 +872,7 @@
       });
     });
     save();
-    done.forEach((t, i) => setTimeout(() => { beep('coin'); notify('📜 Quest done: ' + t); }, 700 + i * 2500));
+    done.forEach((t, i) => setTimeout(() => { beep('coin'); notify('📜 Quest done: ' + t); if (i === 0) announce('announce.quest_complete'); }, 700 + i * 2500));
   }
   function questBadge() {
     ensureQuests();
@@ -875,7 +1082,7 @@
       const [notes, step] = FANFARE[r.item.rarity];
       sfx(notes, step, 'square', 0.07, 0.22);
       if (rank >= 2) setTimeout(() => sfx(notes.map((n) => n / 2), step, 'triangle', 0.06, 0.25), 40);
-      say(rank === 3 ? `LEGENDARY! ${r.item.name}!` : `${rar.name}! ${r.item.name}!`);
+      playLine('announce.' + r.item.rarity, rank === 3 ? 'LEGENDARY!' : rar.name + '!').then(() => say(r.item.name + '!'));
       burstParticles(fx, rar.color, 30 + rank * 20, rank === 3);
       flash(rar.color);
       if (rank === 3) {
@@ -1091,7 +1298,9 @@
     beep('win');
     if (state.battles[level.id]) return showCamp(index, earnedRun);
     const boss = level.boss || { name: 'Boss', color: '#ff5d6c' };
-    say(`Level done! But wait... ${boss.name} is here!`);
+    if (hasAudio('announce.level_complete') || hasAudio('boss.' + level.id) || hasAudio('announce.boss_incoming')) {
+      playLine('announce.level_complete', null).then(() => playLine(['boss.' + level.id, 'announce.boss_incoming'], `${boss.name} is here!`));
+    } else say(`Level done! But wait... ${boss.name} is here!`);
     app.appendChild(h('div', { class: 'stage' },
       h('div', { class: 'prompt big' }, 'Level done! ', h('b', null, `+${earnedRun} 🧱`)),
       h('div', { class: 'boss-pic warn-in', html: bossSVG(boss.color) }),
@@ -1358,7 +1567,7 @@
       track(['bossFight', 'bossWin']);
       pic.classList.add('defeated');
       beep('win');
-      say('You beat ' + boss.name + '!');
+      playLine('announce.boss_defeated', 'You beat ' + boss.name + '!').then(() => { if (loot.some((l) => l.includes('Comeback'))) announce('announce.comeback'); });
       setTimeout(() => {
         clear();
         app.appendChild(h('div', { class: 'stage' },
@@ -1835,6 +2044,9 @@
 
     app.appendChild(h('div', { class: 'parent' },
       h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', null, 'Parent screen'), h('button', { class: 'btn small', onclick: showHome }, 'Back to game')),
+      h('div', { class: 'card' }, h('h3', null, 'Voices & sounds'),
+        h('p', null, 'Pick the reading voice, and record your own phonics sounds, announcer lines, boss intros and stories.'),
+        h('button', { class: 'btn secondary small', onclick: showVoiceStudio }, '🎙 Voices & sounds')),
       progress, reads, hints, log, settings, bonus, micTestCard(), data));
   }
 
@@ -1883,5 +2095,6 @@
   }
 
   initLoot();
+  loadClips();
   showStart();
 })();

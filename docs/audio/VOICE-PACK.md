@@ -1,0 +1,178 @@
+# Word Forge voice pack
+
+Studio-quality lines for the game. Make them on the ElevenLabs website (Text to Speech, no API key needed) or any similar tool, download each as MP3, and add them to the game.
+
+## How to add a file
+
+1. Name the file exactly as shown below and put it in the folder shown (for example `docs/audio/announce/legendary-1.mp3`). On GitHub: open the folder, **Add file → Upload files**. Or send the files to Claude and ask for them to be added.
+2. List it in `docs/audio/manifest.js` under its key, e.g. `'announce.legendary': ['audio/announce/legendary-1.mp3', 'audio/announce/legendary-2.mp3']`. Several files for one key: the game picks one at random each time.
+3. Bump `VERSION` in `docs/sw.js`. The files are then saved on the iPad for offline play.
+
+Anything without a file keeps working: it uses a recording from the parent screen (**Voices & sounds**), or the iPad voice. A parent recording always wins over a studio file.
+
+Licence note: check the tool's terms. ElevenLabs' free plan, for example, is for non-commercial use with attribution; that fits a home game.
+
+## 1. Announcer (most impact)
+
+Voice: a big, excited game-show / arena announcer. Three takes of each, with different delivery, so it does not get repetitive. Add a short pause or sound effect in the tool if it offers one.
+
+| Key | Files (in `audio/announce/`) | Take 1 | Take 2 | Take 3 |
+|---|---|---|---|---|
+| `announce.common` | common-1.mp3, common-2.mp3, common-3.mp3 | Common! | Nice! Common! | Common drop! |
+| `announce.rare` | rare-1.mp3, rare-2.mp3, rare-3.mp3 | Rare! | Ooh, a rare one! | RARE drop! |
+| `announce.epic` | epic-1.mp3, epic-2.mp3, epic-3.mp3 | EPIC! | Whoa! EPIC! | That is EPIC! |
+| `announce.legendary` | legendary-1.mp3, legendary-2.mp3, legendary-3.mp3 | LEGENNNNDARY! | No way... LEGENDARY! | It's a LEGENDARY!! |
+| `announce.boss_incoming` | boss_incoming-1.mp3, boss_incoming-2.mp3, boss_incoming-3.mp3 | BOSS INCOMING! | Warning! Boss incoming! | Get ready... BOSS FIGHT! |
+| `announce.boss_defeated` | boss_defeated-1.mp3, boss_defeated-2.mp3, boss_defeated-3.mp3 | BOSS DEFEATED! | Down it goes! Boss defeated! | Victory! Boss defeated! |
+| `announce.comeback` | comeback-1.mp3, comeback-2.mp3, comeback-3.mp3 | COMEBACK KING! | What a comeback! | Never give up! Comeback King! |
+| `announce.quest_complete` | quest_complete-1.mp3, quest_complete-2.mp3, quest_complete-3.mp3 | Quest complete! | Quest done! | Another quest complete! |
+| `announce.level_complete` | level_complete-1.mp3, level_complete-2.mp3, level_complete-3.mp3 | Level complete! | Level cleared! | You crushed that level! |
+| `announce.unstoppable` | unstoppable-1.mp3, unstoppable-2.mp3, unstoppable-3.mp3 | UNSTOPPABLE! | You're on fire! | Streak! Unstoppable! |
+| `announce.new_best` | new_best-1.mp3, new_best-2.mp3, new_best-3.mp3 | NEW BEST! | New record! | Faster than ever! New best! |
+
+## 2. Boss intros
+
+Voice: a different character voice per boss if you like (deep, sneaky, robotic...). Plays when the boss appears. One file each in `audio/boss/`.
+
+| Key | File | Line |
+|---|---|---|
+| `boss.a_e` | a_e.mp3 | Gloop is here! Ready to fight? |
+| `boss.i_e` | i_e.mp3 | Spike is here! Ready to fight? |
+| `boss.o_e` | o_e.mp3 | Rumble is here! Ready to fight? |
+| `boss.ai` | ai.mp3 | Drizzle is here! Ready to fight? |
+| `boss.ee` | ee.mp3 | Thorn is here! Ready to fight? |
+| `boss.oa` | oa.mp3 | Frost is here! Ready to fight? |
+| `boss.igh` | igh.mp3 | Shade is here! Ready to fight? |
+| `boss.kn` | kn.mp3 | Sir Clank is here! Ready to fight? |
+| `boss.two1` | two1.mp3 | Twin Fang is here! Ready to fight? |
+| `boss.ar` | ar.mp3 | Blaze is here! Ready to fight? |
+| `boss.er` | er.mp3 | Squawk is here! Ready to fight? |
+| `boss.oo` | oo.mp3 | Orbit is here! Ready to fight? |
+| `boss.ou` | ou.mp3 | Thunder is here! Ready to fight? |
+| `boss.oi` | oi.mp3 | Goldtooth is here! Ready to fight? |
+| `boss.two2` | two2.mp3 | Storm King is here! Ready to fight? |
+| `boss.aw` | aw.mp3 | Hawkeye is here! Ready to fight? |
+| `boss.air` | air.mp3 | Grizzle is here! Ready to fight? |
+| `boss.soft` | soft.mp3 | Jewel is here! Ready to fight? |
+| `boss.le` | le.mp3 | Puddle is here! Ready to fight? |
+| `boss.ed` | ed.mp3 | Echo is here! Ready to fight? |
+| `boss.ing` | ing.mp3 | Springer is here! Ready to fight? |
+| `boss.ly` | ly.mp3 | Quickfoot is here! Ready to fight? |
+| `boss.three` | three.mp3 | Tripod is here! Ready to fight? |
+
+## 3. Phonics sounds (best recorded by a person)
+
+AI and iPad voices say isolated sounds badly ("igh", "-le"). Use the parent screen's **Voices & sounds → Record**, and say each sound the way his teacher does. If you do use files: `audio/sound/<key-without-sound.>.mp3`.
+
+| Key | Pattern | Hint text now |
+|---|---|---|
+| `sound.a_e` | a-e | A |
+| `sound.i_e` | i-e | I |
+| `sound.o_e` | o-e | O |
+| `sound.u_e` | u-e | O |
+| `sound.ai` | ai | A |
+| `sound.ay` | ay | A |
+| `sound.ee` | ee | E |
+| `sound.ea` | ea | E |
+| `sound.oa` | oa | O |
+| `sound.ow` | ow | O |
+| `sound.igh` | igh | I |
+| `sound.kn` | kn | The k is quiet. k n says n. |
+| `sound.wr` | wr | The w is quiet. w r says r. |
+| `sound.ar` | ar | ar |
+| `sound.or` | or | or |
+| `sound.er` | er | er |
+| `sound.ir` | ir | er |
+| `sound.ur` | ur | er |
+| `sound.oo` | oo | oo |
+| `sound.ew` | ew | oo |
+| `sound.ou` | ou | ou says ow, like in cloud. |
+| `sound.oi` | oi | oy |
+| `sound.oy` | oy | oy |
+| `sound.aw` | aw | aw, like in saw. |
+| `sound.au` | au | au says aw too, like in sauce. |
+| `sound.air` | air | air, like in chair. |
+| `sound.are` | are | are says air, like in care. |
+| `sound.ear` | ear | This ear says air, like in bear. |
+| `sound.ce` | ce | c says s before e. |
+| `sound.ci` | ci | c says s before i. |
+| `sound.cy` | cy | c says s before y. |
+| `sound.ge` | ge | g says j before e. |
+| `sound.gi` | gi | g says j before i. |
+| `sound.gy` | gy | g says j before y. |
+| `sound.le` | le | le says ul at the end of a word. |
+| `sound.ed` | ed | ed can say t, d, or id. |
+| `sound.ing` | ing | ing, like in king. |
+| `sound.ly` | ly | ly says lee at the end of a word. |
+
+## 4. Speed Read stories (narrator)
+
+Voice: a warm, clear storyteller at a steady pace (not too fast; he follows along). One file each in `audio/story/`.
+
+**`story.lake`** → `lake.mp3` (Lake Day)
+
+> Jake woke up late on a hot day. He got his kite and his bike and rode to the lake. Kate came too. They made up a game and ate cake in the shade. At home, Jake gave a big smile. What a fine day it was!
+
+**`story.rain`** → `rain.mp3` (Rainy Porch)
+
+> It was a rainy day, so Pete and Dave sat on the porch. They could hear the rain on the roof. Pete read a book about a train. Dave ate a peach and played a game. Soon the sun came out, and they ran to play in the green grass.
+
+**`story.snow`** → `snow.mp3` (Snow Boat)
+
+> In the winter, the lake was white with snow. Joan put on her coat and a warm hat. Her dad had a little boat, but it was too cold to float. So they made a big snowman. He had a long nose and a red scarf. Joan gave him a coal for his mouth.
+
+**`story.picnic`** → `picnic.mp3` (The Picnic)
+
+> On Sunday, we had a picnic at the lake. Mom packed sandwiches, apples, and a napkin for each of us. A rabbit hopped up and sat by the basket. I gave it a carrot. At sunset we went home, tired and happy.
+
+**`story.knight`** → `knight.mp3` (The Night Knight)
+
+> Long ago, a brave knight stood on a high tower at night. He saw a bright light in the sky. He knew it was a dragon! He did not fight. He wrote a note and tied it with a knot. The dragon read it and gave a big smile.
+
+**`story.farm`** → `farm.mp3` (Farm Morning)
+
+> The farmer woke up early on the farm. A bird sang in the barn. The horse ate corn, and the sheep ate grass. Then she took a short walk past the pond. She saw a fox! It ran off to its den.
+
+**`story.moon`** → `moon.mp3` (Moon Base)
+
+> On the moon, it is dark and cool. The crew ate soup with a spoon in the moon base. Then Sue said, "Look! A new star!" They all went out to look. It was big and bright, but soon it was gone. The crew went to bed and had a good snooze.
+
+**`story.coin`** → `coin.mp3` (The Gold Coin)
+
+> A boy named Roy dug in the soil near his house. He found a shiny gold coin! He wanted to shout, but he made no noise. He put it in his pocket and ran to town. He bought a toy with the coin and a round cake for his mom.
+
+**`story.garden`** → `garden.mp3` (Rainbow Garden)
+
+> After the storm, we ran into the garden. A rainbow stretched across the sky above the trees. My raincoat was wet, but I did not care. My sister picked some tomatoes and a sunflower. Then we ate popcorn on the porch and watched the sunset.
+
+**`story.hawk`** → `hawk.mp3` (Hawk on the Lawn)
+
+> A hawk sat on the old fence by the lawn. It saw a mouse in the straw. The cat yawned and put out its paw, but the hawk was faster. It flew up with a loud cry. The cat sat down in the sun and licked its claws. Then Dad called us in to eat pasta with sauce.
+
+**`story.bear`** → `bear.mp3` (Bear Den)
+
+> A bear came out of its den to find food. It had thick brown hair and big paws. Near the lake, it found a pear tree. The bear ate a pear, then sat on a chair that a hiker had left. It stared at the lake and did not care that the day was ending.
+
+**`story.city`** → `city.mp3` (The Big City)
+
+> We rode the bus into the big city. Mom found a nice place to stay. In a shop, we saw mice run past a cage. A giant gem sat on a stage in a glass case. Dad said it was worth a huge pile of money. Then we ate rice and went to bed.
+
+**`story.jungle`** → `jungle.mp3` (Jungle Table)
+
+> In the hot jungle, a little turtle sat by a puddle. A monkey swung down from a tree with an apple. It put the apple on a table made of stone. The turtle gave a gentle bump with its nose. The monkey gave it half, and they ate under a big green leaf.
+
+**`story.jump`** → `jump.mp3` (Park Day)
+
+> Yesterday we played at the park. Jake jumped off the swing and landed in the sand. Kate walked over and helped him up. They kicked a ball and laughed. Now they are running home, and Mom is cooking dinner. They are hoping for pasta.
+
+**`story.quick`** → `quick.mp3` (The Quick Trip)
+
+> Sam ran quickly down the road. He was faster than his sister and taller than his dad. He spoke kindly to the old man at the shop and asked softly for a loaf of bread. Then he walked home slowly and sat quietly by the fire.
+
+**`story.butterfly`** → `butterfly.mp3` (Picnic Surprise)
+
+> A butterfly landed on my hamburger at the picnic. I put up my umbrella, but it was not raining. A kangaroo hopped by with a tomato and a banana. Then we all sat by the waterfall and ate potato chips. What an animal day it was!
+
+## 5. Single words (optional)
+
+Any word the game says can have a file: key `word.<word>` (lower case), e.g. `word.night` → `audio/word/night.mp3`. Usually not needed if the iPad has a Premium voice.

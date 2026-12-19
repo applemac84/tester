@@ -1,20 +1,26 @@
 // Offline support. Bump VERSION whenever you edit any file (e.g. words.js)
 // so the iPad downloads the new copy next time it is online.
-const VERSION = 'word-forge-v11';
+const VERSION = 'word-forge-v12';
 const FILES = [
   './',
   'index.html',
   'style.css',
   'game.js',
   'words.js',
+  'audio/manifest.js',
   'house.js',
   'manifest.webmanifest',
   'icon-180.png',
   'icon-512.png'
 ];
 
+// Studio audio files listed in audio/manifest.js are saved for offline use too.
+let AUDIO = [];
+try { importScripts('audio/manifest.js'); AUDIO = [].concat(...Object.values(self.AUDIO_FILES || {})); } catch (e) {}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)));
+  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES).then(() =>
+    Promise.all(AUDIO.map((f) => c.add(f).catch(() => {})))))));
   self.skipWaiting();
 });
 

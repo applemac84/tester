@@ -518,3 +518,15 @@ html, body { height: auto; min-height: 100%; } html { background-color: var(--sk
 .spin-in { position: relative; z-index: 2; animation: spin-in 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 @keyframes spin-in { 0% { transform: scale(0) rotateY(0deg) rotate(-30deg); } 70% { transform: scale(1.15) rotateY(720deg) rotate(0); } 100% { transform: scale(1) rotateY(720deg); } }
 .loot-modal.rar-legendary .rarity-tag { animation: pulse 0.8s ease-in-out infinite; font-size: 26px; }
+
+/* Voices & sounds (parent) */
+.voice-select { font: inherit; font-size: 18px; padding: 10px 12px; border-radius: 10px; background: var(--panel-strong); color: var(--text); border: 1px solid rgba(255,255,255,0.2); max-width: 100%; }
+.rec-list { display: flex; flex-direction: column; gap: 8px; }
+.rec-row { display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,0.18); border-radius: 12px; padding: 10px 12px; flex-wrap: wrap; }
+.rec-main { flex: 1; min-width: 200px; }
+.rec-label { font-weight: 800; font-size: 18px; }
+.rec-text { color: var(--muted); font-size: 15px; }
+.rec-src { font-size: 14px; font-weight: 700; }
+.rec-src.mine { color: #4cd38a; } .rec-src.studio { color: #6fb6ff; } .rec-src.voice { color: var(--muted); }
+.rec-btns { display: flex; gap: 8px; }
+.btn.recording { background: #ff4d5e; color: #fff; animation: pulse 1s ease-in-out infinite; }

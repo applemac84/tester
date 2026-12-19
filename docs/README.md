@@ -82,3 +82,11 @@ Every level now has 4 longer sentences (2 are picked each time) with the blank n
 - **Quests:** 📜 Quests has a free daily gift chest, 3 daily quests (+5 blocks each) and 3 weekly quests (a Gold Chest each). They change every day / every Monday.
 - **Streak:** 🔥 counts days in a row he does at least one task.
 - **Parent screen:** you can give a chest as a reward for reading away from the iPad.
+
+## Voices and sounds
+
+Parent screen → **🎙 Voices & sounds**:
+- **Reading voice:** pick any English voice on the iPad and tap ▶ Test. Download a better one first in Settings → Accessibility → Read & Speak (Spoken Content) → Voices → English (choose one marked Premium or Enhanced). "Automatic" prefers Premium/Enhanced voices when the iPad lists them.
+- **Record your own:** phonics sounds (played on the 2nd hint), announcer lines, boss intros and Speed Read stories. Recordings stay on the iPad (not in backups).
+
+Every sound plays, in order: your recording → a studio file → the iPad voice. To add studio files (for example made on the ElevenLabs website), see `docs/audio/VOICE-PACK.md` for the exact lines and file names, put the files under `docs/audio/`, list them in `docs/audio/manifest.js`, and bump `VERSION` in `sw.js`. Studio files are saved on the iPad for offline play.
