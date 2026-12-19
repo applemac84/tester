@@ -36,12 +36,8 @@
 */
 
 window.GAME_DATA = {
-  // Boss fight tuning. Each word built does `damage`; the boss heals
-  // `healPerSecond` the whole time; it runs away after `seconds`.
-  // Each later level's boss has `hpPerLevel` more health.
-  // `strikes` wrong blocks and the fight is lost.
-  // Rough guide: at 6 seconds a word, level 1 takes about 47 seconds.
-  boss: { seconds: 60, hp: 100, hpPerLevel: 5, hpMax: 130, damage: 20, healPerSecond: 1.2, strikes: 3 },
+  // Damage lasts until victory. Time and strikes apply to early attempts.
+  boss: { seconds: 60, hp: 100, hpPerLevel: 5, hpMax: 130, damage: 20, strikes: 3 },
 
   // Blocks earned: per task, extra for no hints, and for beating a boss.
   rewards: { perTask: 1, noHintBonus: 1, bossWin: 15, bossTry: 3 },
