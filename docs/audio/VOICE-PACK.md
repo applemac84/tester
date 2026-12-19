@@ -32,35 +32,35 @@ Voice: a big, excited game-show / arena announcer. Three takes of each, with dif
 | `announce.unstoppable` | unstoppable-1.mp3, unstoppable-2.mp3, unstoppable-3.mp3 | UNSTOPPABLE! | You're on fire! | Streak! Unstoppable! |
 | `announce.new_best` | new_best-1.mp3, new_best-2.mp3, new_best-3.mp3 | NEW BEST! | New record! | Faster than ever! New best! |
 
-## 2. Boss intros
+## 2. Boss intros (installed)
 
-Voice: a different character voice per boss if you like (deep, sneaky, robotic...). Plays when the boss appears. One file each in `audio/boss/`.
+Each level has its own Kokoro character voice and sound effects. Parent recordings take priority. The Boss Incoming announcement serves as a fallback.
 
-| Key | File | Line |
-|---|---|---|
-| `boss.a_e` | a_e.mp3 | Gloop is here! Ready to fight? |
-| `boss.i_e` | i_e.mp3 | Spike is here! Ready to fight? |
-| `boss.o_e` | o_e.mp3 | Rumble is here! Ready to fight? |
-| `boss.ai` | ai.mp3 | Drizzle is here! Ready to fight? |
-| `boss.ee` | ee.mp3 | Thorn is here! Ready to fight? |
-| `boss.oa` | oa.mp3 | Frost is here! Ready to fight? |
-| `boss.igh` | igh.mp3 | Shade is here! Ready to fight? |
-| `boss.kn` | kn.mp3 | Sir Clank is here! Ready to fight? |
-| `boss.two1` | two1.mp3 | Twin Fang is here! Ready to fight? |
-| `boss.ar` | ar.mp3 | Blaze is here! Ready to fight? |
-| `boss.er` | er.mp3 | Squawk is here! Ready to fight? |
-| `boss.oo` | oo.mp3 | Orbit is here! Ready to fight? |
-| `boss.ou` | ou.mp3 | Thunder is here! Ready to fight? |
-| `boss.oi` | oi.mp3 | Goldtooth is here! Ready to fight? |
-| `boss.two2` | two2.mp3 | Storm King is here! Ready to fight? |
-| `boss.aw` | aw.mp3 | Hawkeye is here! Ready to fight? |
-| `boss.air` | air.mp3 | Grizzle is here! Ready to fight? |
-| `boss.soft` | soft.mp3 | Jewel is here! Ready to fight? |
-| `boss.le` | le.mp3 | Puddle is here! Ready to fight? |
-| `boss.ed` | ed.mp3 | Echo is here! Ready to fight? |
-| `boss.ing` | ing.mp3 | Springer is here! Ready to fight? |
-| `boss.ly` | ly.mp3 | Quickfoot is here! Ready to fight? |
-| `boss.three` | three.mp3 | Tripod is here! Ready to fight? |
+| Key | File in `audio/boss/` | Boss | Line |
+|---|---|---|---|
+| `boss.a_e` | a_e.mp3 | Gloop | Gloop here! Who wants a slime hug? |
+| `boss.i_e` | i_e.mp3 | Spike | Spike here! Let's rock this place! |
+| `boss.o_e` | o_e.mp3 | Rumble | I'm Rumble. Who woke me up? |
+| `boss.ai` | ai.mp3 | Drizzle | Drizzle here! Fancy a splash? |
+| `boss.ee` | ee.mp3 | Thorn | I'm Thorn. Mind the roses! |
+| `boss.oa` | oa.mp3 | Frost | Call me Frost. Feeling chilly? |
+| `boss.igh` | igh.mp3 | Shade | Psst. I'm Shade. Can you see me? |
+| `boss.kn` | kn.mp3 | Sir Clank | Sir Clank, at your service! |
+| `boss.two1` | two1.mp3 | Twin Fang | We're Twin Fang. We take turns! |
+| `boss.ar` | ar.mp3 | Blaze | Blaze is back! Let's light it up! |
+| `boss.er` | er.mp3 | Squawk | Squawk! I'm Squawk! Your turn! |
+| `boss.oo` | oo.mp3 | Orbit | Orbit here. Prepare for liftoff! |
+| `boss.ou` | ou.mp3 | Thunder | Here comes Thunder! Can you beat my drum? |
+| `boss.oi` | oi.mp3 | Goldtooth | Goldtooth here! Where's me treasure? |
+| `boss.two2` | two2.mp3 | Storm King | I am the Storm King! Bring the rain! |
+| `boss.aw` | aw.mp3 | Hawkeye | Hawkeye here. I spy a challenger! |
+| `boss.air` | air.mp3 | Grizzle | I'm Grizzle. Did you bring snacks? |
+| `boss.soft` | soft.mp3 | Jewel | I'm Jewel! Show me some sparkle! |
+| `boss.le` | le.mp3 | Puddle | Oops! I'm Puddle. Wet socks again! |
+| `boss.ed` | ed.mp3 | Echo | I'm Echo! Anybody there? |
+| `boss.ing` | ing.mp3 | Springer | Springer's the name! How high can you bounce? |
+| `boss.ly` | ly.mp3 | Quickfoot | Quickfoot here! Ready, set, go! |
+| `boss.three` | three.mp3 | Tripod | Tripod online. Three legs. One mission! |
 
 ## 3. Phonics sounds (best recorded by a person)
 
