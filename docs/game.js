@@ -1154,6 +1154,7 @@
     const rewards = availablePowers(battle.rounds);
     const earned = rewards.slice(0, battle.trained);
     const duration = BOSS.seconds + (earned.includes(CRYSTAL) ? 20 : 0);
+    const healRate = assisted ? 0 : BOSS.healPerSecond;
     let hp = battle.hp;
     let timeLeft = duration;
     let shield = earned.includes(SHIELD);
@@ -1193,7 +1194,7 @@
       strikeEl.innerHTML = '';
       strikeEl.textContent = training ? rewards[battle.trained] || 'Ready!' :
         (shield && !unlimited ? '🛡️ ' : '') + (lightning ? '⚡ ' : '') + (unlimited ? '∞ tries' : '⭐'.repeat(BOSS.strikes - strikes));
-      hpText.textContent = training ? battle.trained + ' / 3' : '❤️ ' + hp;
+      hpText.textContent = training ? battle.trained + ' / 3' : '❤️ ' + Math.ceil(hp);
       timeFill.style.width = Math.max(0, timeLeft / duration * 100) + '%';
       timeText.textContent = `⏱️ ${Math.ceil(timeLeft)}`;
       timeFill.classList.toggle('low', timeLeft <= 10);
@@ -1217,6 +1218,11 @@
         const now = performance.now();
         const dt = (now - last) / 1000; last = now;
         timeLeft -= dt;
+        if (healRate && hp < maxHp) {
+          const before = Math.ceil(hp);
+          hp = Math.min(maxHp, hp + healRate * dt);
+          if (Math.ceil(hp) > before) floatText('+1', 'heal');
+        }
         draw();
         if (timeLeft <= 0 && !over) end(false);
       }, 100);
@@ -1300,12 +1306,13 @@
       }
       hp -= damage;
       if (hp > 0) {
-        battle.hp = hp;
+        // Save the lowest health reached so a break never costs progress.
+        battle.hp = Math.min(battle.hp, Math.ceil(hp));
         state.battles[level.id] = battle;
         save();
       }
       pic.classList.remove('ouch'); void pic.offsetWidth; pic.classList.add('ouch');
-      floatText('-' + damage, 'dmg');
+      floatText('-' + Math.ceil(damage), 'dmg');
       beep('hit');
       draw();
       if (hp <= 0) return end(true);

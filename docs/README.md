@@ -9,7 +9,7 @@ A small phonics game for iPad. A robot builds a bridge one block at a time; each
 3. **Word chain** (4): change one block to turn one word into the next (cake → make → made → fade).
 4. **Creature names** (2): made-up words, checked the same way as reading out loud.
 5. **Fix the signal** (2): choose the word that makes a sentence make sense.
-6. **Boss fight** starts with 60 seconds and 3 tries. Each completed word deals lasting damage. Tap Home to pause and use Resume on the home screen to return with a fresh clock.
+6. **Boss fight** starts with 60 seconds and 3 tries. The boss heals 1.2 HP per second during the first fight. Rematches and resumed fights start at the lowest health reached and have no healing. Tap Home to pause and use Resume on the home screen to return with a fresh clock.
 
 ## Boss comebacks
 
