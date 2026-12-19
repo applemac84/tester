@@ -730,36 +730,156 @@
     if (item.kind === 'pet') state.pet = state.pet === item.ref ? null : item.ref;
     save();
   }
+  // Little synth for chest sounds: notes = [frequency, ...]
+  function sfx(notes, step, type, vol, len) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      notes.forEach((f, i) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || 'square';
+        o.frequency.value = f;
+        const t = actx.currentTime + i * (step || 0.08);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + (len || 0.18));
+        o.connect(g); g.connect(actx.destination);
+        o.start(t); o.stop(t + (len || 0.18) + 0.02);
+      });
+    } catch (e) {}
+  }
+  const FANFARE = {
+    common: [[523, 659, 784], 0.09],
+    rare: [[523, 659, 784, 1047], 0.09],
+    epic: [[523, 659, 784, 1047, 1319, 1047, 1319], 0.1],
+    legendary: [[392, 523, 659, 784, 1047, 784, 1047, 1319, 1568, 1319, 1568, 2093], 0.11]
+  };
+
+  function burstParticles(host, color, count, gold) {
+    const colors = gold ? ['#ffd23f', '#ffb627', '#fff3b0', '#ffffff'] : [color, '#ffffff', color, '#ffd23f'];
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, d = 140 + Math.random() * 260;
+      const p = h('div', {
+        class: 'spark' + (i % 3 === 0 ? ' square' : ''),
+        style: `--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--rot:${Math.round(Math.random() * 720)}deg;background:${colors[i % colors.length]};animation-delay:${Math.random() * 0.15}s`
+      });
+      host.appendChild(p);
+      setTimeout(() => p.remove(), 1600);
+    }
+  }
+  function goldShower(host) {
+    for (let i = 0; i < 60; i++) {
+      const p = h('div', { class: 'coin-drop', style: `left:${Math.random() * 100}%;animation-delay:${Math.random() * 1.2}s;animation-duration:${1.4 + Math.random()}s` }, Math.random() < 0.5 ? '⭐' : '🪙');
+      host.appendChild(p);
+      setTimeout(() => p.remove(), 3800);
+    }
+  }
+
   function openChest(type, after) {
     if (!state.chests[type]) return;
-    let taps = 0;
+    const result = rollChest(type);          // decided now, so the glow can hint at it
+    const rank = RARITY_ORDER.indexOf(result.item.rarity);
+    let taps = 0, shown = -1;
+    const fx = h('div', { class: 'loot-fx' });
+    const rays = h('div', { class: 'rays' });
     const chest = h('div', { class: 'chest-big', html: chestSVG(type) });
+    const stagebox = h('div', { class: 'chest-stage' }, rays, chest);
     const msg = h('div', { class: 'prompt big' }, 'Tap the chest!');
-    const box = h('div', { class: 'modal loot-modal' }, h('div', { class: 'modal-title' }, CHESTS[type].name), chest, msg);
-    const overlay = h('div', { class: 'overlay' }, box);
+    const box = h('div', { class: 'modal loot-modal' }, h('div', { class: 'modal-title' }, CHESTS[type].name), stagebox, msg);
+    const overlay = h('div', { class: 'overlay loot-overlay' }, fx, box);
     app.appendChild(overlay);
     const close = () => { overlay.remove(); if (after) after(); };
+
+    const glow = (r) => {
+      const c = RARITY[RARITY_ORDER[r]].color;
+      stagebox.style.setProperty('--glow', c);
+      stagebox.classList.add('glowing');
+      if (r > shown && shown >= 0) {
+        stagebox.classList.remove('upgrade'); void stagebox.offsetWidth; stagebox.classList.add('upgrade');
+        sfx([660, 880, 1175], 0.06, 'triangle', 0.09);
+        flash(c);
+        msg.textContent = r === 3 ? '!!!' : r === 2 ? 'Ooh, purple!' : 'It changed colour!';
+      }
+      shown = r;
+    };
+    const flash = (c) => {
+      const f = h('div', { class: 'flash', style: `background:${c}` });
+      overlay.appendChild(f);
+      setTimeout(() => f.remove(), 500);
+    };
+
     chest.onclick = () => {
       taps++;
-      beep('pop');
+      sfx([330 + taps * 110, 440 + taps * 140], 0.05, 'square', 0.07);
       chest.classList.remove('wiggle'); void chest.offsetWidth; chest.classList.add('wiggle');
-      if (taps < 3) { msg.textContent = taps === 1 ? 'Again!' : 'One more!'; return; }
+      // tap 1 shows white/grey, tap 2 can go blue, tap 3 shows the real colour
+      const before = msg.textContent;
+      glow(taps === 1 ? 0 : taps === 2 ? Math.min(rank, 1) : rank);
+      if (msg.textContent === before) msg.textContent = taps === 1 ? 'Again!' : taps === 2 ? 'One more!' : 'Here it comes!';
+      if (taps < 3) return;
       chest.onclick = null;
-      chest.classList.add('burst');
-      setTimeout(() => reveal(rollChest(type)), 450);
+      setTimeout(openUp, 500);
     };
-    function reveal(r) {
-      const rar = RARITY[r.item.rarity];
+
+    function openUp() {
+      const c = RARITY[result.item.rarity].color;
+      chest.classList.add('burst');
+      rays.classList.add('on');
+      flash('#ffffff');
+      burstParticles(fx, c, 26 + rank * 14, rank === 3);
+      sfx([196, 147, 98], 0.05, 'sawtooth', 0.08, 0.25);
+      setTimeout(spin, 550);
+    }
+
+    // Slot-machine strip that slows down and lands on the prize. Tap it to skip.
+    function spin() {
+      box.innerHTML = '';
+      box.classList.add('spinning');
+      const N = 26, landAt = 22;
+      const strip = [];
+      for (let i = 0; i < N; i++) {
+        const it = i === landAt ? result.item : CHEST_ITEMS[Math.floor(Math.random() * CHEST_ITEMS.length)];
+        strip.push(h('div', { class: 'reel-cell', style: `--rar:${RARITY[it.rarity].color}` }, itemView(it)));
+      }
+      const track = h('div', { class: 'reel-track' }, strip);
+      const reel = h('div', { class: 'reel' }, track, h('div', { class: 'reel-marker' }));
+      box.append(h('div', { class: 'modal-title' }, 'Spinning...'), reel, h('div', { class: 'q-sub' }, 'Tap to skip'));
+      let finished = false;
+      const cellW = 118; // width + gap, matches CSS
+      requestAnimationFrame(() => {
+        const target = landAt * cellW - (reel.clientWidth / 2 - cellW / 2) + 4;
+        track.style.transition = 'transform 2.4s cubic-bezier(0.12, 0.72, 0.18, 1)';
+        track.style.transform = `translateX(${-target}px)`;
+      });
+      // ticking that slows down with the reel
+      let tick = 0;
+      const ticks = [0, 60, 130, 200, 280, 360, 450, 550, 660, 780, 910, 1060, 1230, 1420, 1640, 1900, 2200];
+      ticks.forEach((t) => setTimeout(() => { if (!finished) sfx([1200 + (tick++ % 2) * 200], 0.01, 'square', 0.03, 0.04); }, t));
+      const done = () => { if (finished) return; finished = true; reveal(); };
+      reel.onclick = done;
+      setTimeout(done, 2650);
+    }
+
+    function reveal() {
+      const r = result, rar = RARITY[r.item.rarity];
       box.innerHTML = '';
       box.className = 'modal loot-modal revealed rar-' + r.item.rarity;
       box.style.setProperty('--rar', rar.color);
-      beep(r.item.rarity === 'common' ? 'good' : 'win');
-      say(`${rar.name}! ${r.item.name}!`);
+      const [notes, step] = FANFARE[r.item.rarity];
+      sfx(notes, step, 'square', 0.07, 0.22);
+      if (rank >= 2) setTimeout(() => sfx(notes.map((n) => n / 2), step, 'triangle', 0.06, 0.25), 40);
+      say(rank === 3 ? `LEGENDARY! ${r.item.name}!` : `${rar.name}! ${r.item.name}!`);
+      burstParticles(fx, rar.color, 30 + rank * 20, rank === 3);
+      flash(rar.color);
+      if (rank === 3) {
+        overlay.classList.add('quake');
+        goldShower(fx);
+        setTimeout(() => burstParticles(fx, rar.color, 50, true), 700);
+      }
       const usable = r.item.kind === 'skin' || r.item.kind === 'pet';
       const next = Object.keys(CHESTS).find((k) => state.chests[k] > 0);
       box.append(
         h('div', { class: 'rarity-tag' }, rar.name),
-        itemView(r.item, 'big'),
+        h('div', { class: 'reveal-stage' }, h('div', { class: 'rays on' }), h('div', { class: 'spin-in' }, itemView(r.item, 'big'))),
         h('div', { class: 'modal-title' }, r.item.name),
         h('div', { class: 'prompt' }, r.isNew ? '✨ NEW for your collection!' : `You already had this one: +${r.dupe} 🧱 instead`),
         h('div', { class: 'prompt big' }, h('b', null, `+${r.blocks + r.dupe} 🧱`)),

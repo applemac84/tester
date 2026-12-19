@@ -480,3 +480,41 @@ html, body { height: auto; min-height: 100%; } html { background-color: var(--sk
 .streak-num { font-size: 28px; font-weight: 900; }
 .loot-line { color: var(--warn); }
 .toast { z-index: 30; max-width: 90vw; text-align: center; }
+
+/* Flashy chest opening */
+.loot-overlay { overflow: hidden; }
+.loot-fx { position: fixed; left: 50%; top: 45%; width: 0; height: 0; z-index: 12; pointer-events: none; }
+.loot-overlay .modal { position: relative; z-index: 11; }
+.chest-stage { position: relative; width: 240px; height: 200px; display: flex; align-items: center; justify-content: center; }
+.chest-stage .chest-big { position: relative; z-index: 2; }
+.chest-stage.glowing .chest-big { filter: drop-shadow(0 0 18px var(--glow)) drop-shadow(0 0 40px var(--glow)); transition: filter 0.3s; }
+.chest-stage.upgrade { animation: upgrade 0.5s ease-out; }
+@keyframes upgrade { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.rays { position: absolute; left: 50%; top: 50%; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; opacity: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, var(--rar, var(--glow, #fff)) 0deg 10deg, transparent 10deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 15%, transparent 68%); mask: radial-gradient(circle, #000 15%, transparent 68%); z-index: 0; }
+.chest-stage .rays { background: repeating-conic-gradient(from 0deg, var(--glow, #fff) 0deg 10deg, transparent 10deg 30deg); }
+.rays.on { opacity: 0.75; animation: spin-rays 6s linear infinite, rays-in 0.5s ease-out; }
+@keyframes spin-rays { to { transform: rotate(360deg); } }
+@keyframes rays-in { from { opacity: 0; transform: scale(0.2); } }
+.flash { position: fixed; inset: 0; z-index: 20; pointer-events: none; opacity: 0.85; animation: flash 0.5s ease-out forwards; }
+@keyframes flash { to { opacity: 0; } }
+.spark { position: absolute; width: 12px; height: 12px; border-radius: 50%; left: -6px; top: -6px; animation: spark 1.3s cubic-bezier(0.1, 0.8, 0.3, 1) forwards; }
+.spark.square { border-radius: 2px; width: 10px; height: 16px; }
+@keyframes spark { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 120px)) rotate(var(--rot)); opacity: 0; } }
+.coin-drop { position: fixed; top: -50px; font-size: 34px; z-index: 13; pointer-events: none; animation: fall linear forwards; }
+@keyframes fall { to { transform: translateY(115vh) rotate(540deg); } }
+.quake { animation: quake 0.6s ease-in-out 2; }
+@keyframes quake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-10px, 6px); } 40% { transform: translate(9px, -7px); } 60% { transform: translate(-7px, -4px); } 80% { transform: translate(6px, 8px); } }
+
+.loot-modal.spinning { max-width: 560px; }
+.reel { position: relative; width: 100%; overflow: hidden; border-radius: 14px; background: rgba(0,0,0,0.35); padding: 12px 0; cursor: pointer;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+.reel-track { display: flex; gap: 12px; padding-left: 4px; will-change: transform; }
+.reel-cell { flex: none; width: 106px; height: 106px; border-radius: 14px; border: 3px solid var(--rar); background: var(--panel-strong); display: flex; align-items: center; justify-content: center; }
+.reel-marker { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 12px #fff; }
+.reveal-stage { position: relative; width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; }
+.reveal-stage .rays { width: 420px; height: 420px; margin: -210px 0 0 -210px; }
+.spin-in { position: relative; z-index: 2; animation: spin-in 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes spin-in { 0% { transform: scale(0) rotateY(0deg) rotate(-30deg); } 70% { transform: scale(1.15) rotateY(720deg) rotate(0); } 100% { transform: scale(1) rotateY(720deg); } }
+.loot-modal.rar-legendary .rarity-tag { animation: pulse 0.8s ease-in-out infinite; font-size: 26px; }
