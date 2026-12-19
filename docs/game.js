@@ -148,12 +148,29 @@
   // Sound: iPad voice, optional recorded clips, little effect beeps
   // ------------------------------------------------------------------
   let voice = null;
+  // The iPad lists a downloaded Enhanced voice under the same name as the basic one
+  // ("Nathan"); only its voiceURI (…enhanced… / …premium… / …compact…) tells them apart.
+  const NOVELTY_VOICES = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|pipe organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|princess|junior|ralph|fred|kathy|agnes|bruce|vicki|victoria|grandma|grandpa|eddy|flo|reed|rocko|sandy|shelley)\b/i;
+  function voiceQuality(v) {
+    const id = (v.voiceURI || '') + ' ' + v.name;
+    if (/premium/i.test(id)) return 3;
+    if (/enhanced|neural/i.test(id)) return 2;
+    return 1;
+  }
+  const voiceQualityLabel = (q) => (q === 3 ? 'Premium' : q === 2 ? 'Enhanced' : 'basic');
+  function readingVoices() {
+    if (!('speechSynthesis' in window)) return [];
+    return speechSynthesis.getVoices()
+      .filter((v) => /^en/i.test(v.lang) && !NOVELTY_VOICES.test(v.name))
+      .sort((a, b) => voiceQuality(b) - voiceQuality(a) || /en-US/i.test(b.lang) - /en-US/i.test(a.lang) || a.name.localeCompare(b.name));
+  }
   function chooseVoice() {
     if (!('speechSynthesis' in window)) return;
-    const vs = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
-    const chosen = state.settings.voiceName && vs.find((v) => v.name === state.settings.voiceName);
+    const vs = readingVoices();
+    const chosen = (state.settings.voiceURI && vs.find((v) => v.voiceURI === state.settings.voiceURI)) ||
+                   (state.settings.voiceName && vs.find((v) => v.name === state.settings.voiceName));
     voice = chosen ||
-            vs.find((v) => /premium|enhanced|neural/i.test(v.name) && /en-(US|CA|GB|AU)/i.test(v.lang)) ||
+            vs.find((v) => voiceQuality(v) > 1 && /en-(US|CA|GB|AU)/i.test(v.lang)) ||
             vs.find((v) => /samantha|ava|allison|karen|daniel/i.test(v.name)) ||
             vs.find((v) => /en-(US|CA)/i.test(v.lang)) || vs[0] || null;
   }
@@ -339,13 +356,22 @@
   // ---------- Parent: voice and recordings screen ----------
   function showVoiceStudio() {
     clear();
-    const voices = ('speechSynthesis' in window ? speechSynthesis.getVoices() : []).filter((v) => /^en/i.test(v.lang));
+    const voices = readingVoices();
+    const goodVoices = voices.filter((v) => voiceQuality(v) > 1);
     const pickEl = h('select', {
       class: 'voice-select',
-      onchange: (e) => { state.settings.voiceName = e.target.value; save(); chooseVoice(); say('Hi! Let\'s build the word night.'); }
+      onchange: (e) => {
+        const v = voices.find((x) => x.voiceURI === e.target.value);
+        state.settings.voiceURI = v ? v.voiceURI : '';
+        state.settings.voiceName = v ? v.name : '';
+        save(); chooseVoice(); say('Hi! Let\'s build the word night.');
+      }
     },
       h('option', { value: '' }, 'Automatic'),
-      voices.map((v) => h('option', { value: v.name, selected: state.settings.voiceName === v.name ? 'selected' : false }, `${v.name} (${v.lang})`)));
+      voices.map((v) => h('option', {
+        value: v.voiceURI,
+        selected: (state.settings.voiceURI ? state.settings.voiceURI === v.voiceURI : state.settings.voiceName === v.name) ? 'selected' : false
+      }, `${v.name} · ${voiceQualityLabel(voiceQuality(v))} (${v.lang})`)));
     const voiceCard = h('div', { class: 'card' },
       h('h3', null, 'Reading voice'),
       h('p', null, 'Used for words and anything without a recording. For a much better voice, download one on the iPad first: Settings → Accessibility → Read & Speak (or Spoken Content) → Voices → English, and pick one marked Premium or Enhanced. Then come back and choose it here.'),
@@ -353,7 +379,9 @@
         pickEl,
         h('button', { class: 'btn secondary small', onclick: () => say('Hi! Let\'s build the word night. N, igh, t. Night!') }, '▶ Test'),
         h('button', { class: 'btn secondary small', onclick: () => showVoiceStudio() }, '↻ Refresh list')),
-      voices.length ? '' : h('p', { class: 'meh' }, 'No English voices found yet. Tap Refresh in a moment.'));
+      !voices.length ? h('p', { class: 'meh' }, 'No English voices found yet. Tap Refresh in a moment.')
+        : goodVoices.length ? h('p', { class: 'ok' }, `Found ${goodVoices.length} Enhanced/Premium voice${goodVoices.length === 1 ? '' : 's'}: they are at the top of the list.`)
+        : h('p', { class: 'meh' }, 'No Enhanced or Premium voice is visible to the game yet. After downloading one, restart the iPad, then fully close and reopen the game. (Novelty voices like Bubbles are hidden.)'));
 
     const srcLabel = { mine: '🎙 Your recording', studio: '🎧 Studio file', voice: '🗣 iPad voice' };
     let recording = null;
