@@ -9,7 +9,13 @@ A small phonics game for iPad. A robot builds a bridge one block at a time; each
 3. **Word chain** (4): change one block to turn one word into the next (cake → make → made → fade).
 4. **Creature names** (2): made-up words, checked the same way as reading out loud.
 5. **Fix the signal** (2): choose the word that makes a sentence make sense.
-6. **Boss fight**: a 60-second speed run. Each word built hits the boss; the boss slowly heals; it runs away if time runs out or after 3 wrong blocks (strikes). Later bosses have more health. Words come from this level and all earlier ones.
+6. **Boss fight** starts with 60 seconds and 3 tries. Each completed word deals lasting damage. Tap Home to pause and use Resume on the home screen to return with a fresh clock.
+
+## Boss comebacks
+
+After a retreat, choose Fight Again, Power Up or Take a Break. Power Up uses three untimed words, starting with tricky ones. Earn a shield (one free mistake), lightning (double damage on the first hit) and a time crystal (+20 seconds). After another retreat you can train again. Attempt three has unlimited tries. From attempt four there is no clock and Hint lights the next tile. Extra lightning replaces the shield and time crystal when those limits disappear.
+
+The first comeback win against each boss earns a 🏆 and a Silver Chest alongside the usual rewards. Only uninterrupted first-attempt wins count toward best times.
 
 Switch between *with a grown-up* and *solo* with the button at the top of the home screen.
 

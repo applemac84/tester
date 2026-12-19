@@ -5,7 +5,7 @@
 
   const DATA = window.GAME_DATA;
   const HOUSE = window.HOUSE;
-  const BOSS = Object.assign({ seconds: 60, hp: 100, hpPerLevel: 0, damage: 20, healPerSecond: 1.2, strikes: 3 }, DATA.boss || {});
+  const BOSS = Object.assign({ seconds: 60, hp: 100, hpPerLevel: 0, damage: 20, strikes: 3 }, DATA.boss || {});
   const REWARD = Object.assign({ perTask: 1, noHintBonus: 1, bossWin: 15, bossTry: 3 }, DATA.rewards || {});
   const app = document.getElementById('app');
   const STORE_KEY = 'wordforge.v1';
@@ -21,6 +21,8 @@
     owned: [],              // house items bought
     equipped: {},           // chosen wall / roof / door look
     bossWins: {},           // levelId -> wins
+    battles: {},            // unfinished fights, keyed by level
+    comebacks: {},          // first comeback chest per boss
     bossBest: {},           // levelId -> best time in seconds
     reads: {},              // storyId -> { best, runs: [{t, wpm, sec, miss}] }
     hints: {},              // word -> hint count
@@ -394,7 +396,7 @@
       },
         h('div', { class: 'pat' }, open ? patternLabel(lv) : '🔒'),
         h('div', null, lv.title),
-        h('div', { class: 'stars' }, done ? (wins ? '👑 ' : '') + '★'.repeat(Math.min(done, 5)) : open ? 'New!' : '')
+        h('div', { class: 'stars' }, done ? (state.comebacks[lv.id] ? '🏆 ' : '') + (wins ? '👑 ' : '') + '★'.repeat(Math.min(done, 5)) : open ? 'New!' : '')
       );
     }));
 
@@ -407,6 +409,9 @@
         h('button', { class: 'btn house-btn', onclick: () => { beep('pop'); showReads(); } }, '⏱ Speed Reads'),
         h('button', { class: 'btn house-btn has-badge', onclick: () => { beep('pop'); showQuests(); } }, '📜 Quests', badge(questBadge())),
         h('button', { class: 'btn house-btn has-badge', onclick: () => { beep('pop'); showLoot(); } }, '🎁 Loot', badge(chestCount()))),
+      DATA.levels.map((lv, i) => state.battles[lv.id] && levelUnlocked(i)
+        ? h('button', { class: 'btn secondary small', onclick: () => showCamp(i) }, '⚔️ Resume ' + lv.boss.name)
+        : null),
       levels
     ));
   }
@@ -1081,6 +1086,7 @@
     track('level');
     clear();
     beep('win');
+    if (state.battles[level.id]) return showCamp(index, earnedRun);
     const boss = level.boss || { name: 'Boss', color: '#ff5d6c' };
     say(`Level done! But wait... ${boss.name} is here!`);
     app.appendChild(h('div', { class: 'stage' },
@@ -1095,13 +1101,39 @@
   }
 
   // ------------------------------------------------------------------
-  // Boss fight: a one-minute speed run. Every word built does damage;
-  // the boss slowly heals; if time runs out, it runs away.
+  // A break keeps the current attempt. Only a retreat advances assistance.
   // ------------------------------------------------------------------
   let bossTimer = null;
   function stopBossTimer() { if (bossTimer) { clearInterval(bossTimer); bossTimer = null; } }
 
-  function bossFight(index) {
+  const SHIELD = '🛡️ Shield', LIGHTNING = '⚡ Lightning', CRYSTAL = '⏳ Time Crystal';
+  // Keep every practice reward useful once mistakes and time are unlimited.
+  function availablePowers(rounds) {
+    return [rounds >= 2 ? LIGHTNING : SHIELD, LIGHTNING, rounds >= 3 ? LIGHTNING : CRYSTAL];
+  }
+  function showCamp(index, gain = 0, retreat = false) {
+    clear();
+    const level = DATA.levels[index];
+    const battle = state.battles[level.id];
+    const { rounds, hp, trained } = battle;
+    const headline = retreat ? level.boss.name + ' took a break!' : 'Ready when you are!';
+    const help = rounds >= 3 ? 'Take your time. Tap Hint for help.'
+      : rounds >= 2 ? 'Try as many letters as you like!'
+      : 'Every word you build counts.';
+    say(headline + ' ' + help);
+    app.appendChild(h('div', { class: 'stage' },
+      botSVG('hero-bot small-bot'),
+      h('h1', { class: 'title' }, headline),
+      h('div', { class: 'prompt big' }, level.boss.name + ' ❤️ ' + hp + (gain ? '   +' + gain + ' 🧱' : '')),
+      h('div', { class: 'prompt' }, help),
+      trained ? h('div', { class: 'prompt' }, availablePowers(rounds).slice(0, trained).join('  ·  ')) : '',
+      rounds && trained < availablePowers(rounds).length ? h('button', { class: 'btn', onclick: () => bossFight(index, true) }, '⚡ Power Up') : '',
+      h('div', { class: 'row' },
+        h('button', { class: 'btn secondary', onclick: () => bossFight(index) }, rounds ? '⚔️ Fight Again' : '⚔️ Continue'),
+        h('button', { class: 'btn secondary', onclick: showHome }, '🏠 Take a Break'))));
+  }
+
+  function bossFight(index, training = false) {
     const level = DATA.levels[index];
     const boss = level.boss || { name: 'Boss', color: '#ff5d6c' };
     // Words: this level plus every level before it.
@@ -1112,15 +1144,31 @@
 
     clear();
     const maxHp = Math.min(BOSS.hpMax || 999, BOSS.hp + index * (BOSS.hpPerLevel || 0));
-    let hp = maxHp;
-    let timeLeft = BOSS.seconds;
-    let hits = 0;
+    const battle = state.battles[level.id] || { hp: maxHp, rounds: 0, trained: 0, tricky: [] };
+    const assisted = battle.rounds > 0 || battle.hp < maxHp;
+    const untimed = training || battle.rounds >= 3;
+    const unlimited = training || battle.rounds >= 2;
+    const rewards = availablePowers(battle.rounds);
+    const earned = rewards.slice(0, battle.trained);
+    const duration = BOSS.seconds + (earned.includes(CRYSTAL) ? 20 : 0);
+    let hp = battle.hp;
+    let timeLeft = duration;
+    let shield = earned.includes(SHIELD);
+    let lightning = earned.filter(p => p === LIGHTNING).length - (battle.spent || 0);
+    let current = null;
+    function remember(raw) {
+      battle.tricky = [raw, ...battle.tricky.filter(w => w !== raw)].slice(0, 3);
+    }
+    if (training) {
+      words = [...new Set([...battle.tricky, ...shuffle(level.forge), ...words])];
+      wi = battle.trained;
+    }
     let strikes = 0;
     const strikeEl = h('div', { class: 'strikes' });
     let over = false;
 
     const hpFill = h('div', { class: 'hp-fill' });
-    const hpText = h('div', { class: 'hp-text' });
+    const hpText = h('div', { class: training ? 'prompt' : 'hp-text' });
     const timeFill = h('div', { class: 'time-fill' });
     const timeText = h('div', { class: 'time-text' });
     const pic = h('div', { class: 'boss-pic', html: bossSVG(boss.color) });
@@ -1129,20 +1177,21 @@
 
     app.appendChild(h('div', { class: 'boss-screen' },
       h('div', { class: 'boss-head' },
-        h('button', { class: 'icon-btn', onclick: () => { over = true; showHome(); } }, '🏠'),
-        h('div', { class: 'boss-name' }, boss.name),
-        h('div', { class: 'hp-bar' }, hpFill, hpText)),
-      h('div', { class: 'boss-stage' }, h('div', { class: 'boss-wrap' }, pic, fx)),
-      h('div', { class: 'boss-mid' }, h('div', { class: 'time-bar' }, timeFill, timeText), strikeEl),
+        h('button', { class: 'icon-btn', onclick: () => { if (!over) { over = true; showHome(); } } }, '🏠'),
+        h('div', { class: 'boss-name' }, training ? 'Power Up' : boss.name),
+        training ? hpText : h('div', { class: 'hp-bar' }, hpFill, hpText)),
+      training ? botSVG('hero-bot small-bot') : h('div', { class: 'boss-stage' }, h('div', { class: 'boss-wrap' }, pic, fx)),
+      h('div', { class: 'boss-mid' }, untimed ? h('div', { class: 'prompt' }, 'Take your time') : h('div', { class: 'time-bar' }, timeFill, timeText), strikeEl),
       area
     ));
 
     const draw = () => {
       hpFill.style.width = Math.max(0, hp / maxHp * 100) + '%';
       strikeEl.innerHTML = '';
-      for (let i = 0; i < BOSS.strikes; i++) strikeEl.appendChild(h('span', { class: i < strikes ? 'strike on' : 'strike' }, i < strikes ? '❌' : '⬜'));
-      hpText.textContent = `❤️ ${Math.max(0, Math.ceil(hp))}`;
-      timeFill.style.width = Math.max(0, timeLeft / BOSS.seconds * 100) + '%';
+      strikeEl.textContent = training ? rewards[battle.trained] || 'Ready!' :
+        (shield && !unlimited ? '🛡️ ' : '') + (lightning ? '⚡ ' : '') + (unlimited ? '∞ tries' : '⭐'.repeat(BOSS.strikes - strikes));
+      hpText.textContent = training ? battle.trained + ' / 3' : '❤️ ' + hp;
+      timeFill.style.width = Math.max(0, timeLeft / duration * 100) + '%';
       timeText.textContent = `⏱️ ${Math.ceil(timeLeft)}`;
       timeFill.classList.toggle('low', timeLeft <= 10);
     };
@@ -1150,7 +1199,9 @@
     // countdown 3-2-1
     (async () => {
       draw();
+      if (untimed) return nextWord();
       for (const n of ['3', '2', '1', 'GO!']) {
+        if (over) return;
         area.innerHTML = '';
         area.appendChild(h('div', { class: 'countdown' }, n));
         beep(n === 'GO!' ? 'good' : 'pop');
@@ -1163,13 +1214,8 @@
         const now = performance.now();
         const dt = (now - last) / 1000; last = now;
         timeLeft -= dt;
-        if (hp < maxHp) {
-          const before = Math.ceil(hp);
-          hp = Math.min(maxHp, hp + BOSS.healPerSecond * dt);
-          if (Math.ceil(hp) > before && Math.random() < 0.35) floatText('+1', 'heal');
-        }
         draw();
-        if (timeLeft <= 0 && !over) end(false, 'time');
+        if (timeLeft <= 0 && !over) end(false);
       }, 100);
     })();
 
@@ -1182,6 +1228,7 @@
     function nextWord() {
       if (over) return;
       const raw = words[wi++ % words.length];
+      current = raw;
       const target = chunksOf(raw);
       const word = wordOf(raw);
       const lv = levelForWord(target, level).level;
@@ -1197,39 +1244,65 @@
       tiles.forEach((c, i) => {
         const b = h('button', { class: 'tile' }, c);
         b.onclick = () => {
-          if (over || used[i]) return;
+          if (over || used[i] || filled === target.length) return;
           if (c === target[filled]) {
             used[i] = true; b.classList.add('used');
             const s = slots.children[filled];
             s.textContent = c; s.classList.add('full');
             filled++;
             beep('pop');
-            if (filled === target.length) hit(word);
+            if (filled === target.length) hit();
           } else {
-            b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake', 'nope');
-            setTimeout(() => b.classList.remove('nope'), 400);
-            beep('bad');
-            strikes++;
+            if (!training) remember(raw);
+            if (unlimited) return hint();
+            if (shield) { shield = false; floatText('🛡️', 'heal'); }
+            else strikes++;
             draw();
-            strikeEl.classList.remove('shake'); void strikeEl.offsetWidth; strikeEl.classList.add('shake');
-            if (strikes >= BOSS.strikes) end(false, 'strikes');
+            if (strikes >= BOSS.strikes) end(false);
+            else say(word);
           }
         };
         pool.appendChild(b);
       });
+      function hint() {
+        const i = tiles.findIndex((c, j) => !used[j] && c === target[filled]);
+        if (i >= 0) pool.children[i].classList.add('glow');
+        say(word);
+      }
       area.append(
-        h('div', { class: 'row' }, h('button', { class: 'speak-btn', onclick: () => say(word) }, '🔊'), h('div', { class: 'prompt' }, 'Build it!')),
+        h('div', { class: 'row' }, h('button', { class: 'speak-btn', onclick: () => say(word) }, '🔊'), h('div', { class: 'prompt' }, 'Build it!'),
+          untimed ? h('button', { class: 'btn secondary small', onclick: hint }, '💡 Hint') : ''),
         slots, pool
       );
       say(word);
     }
 
-    async function hit(word) {
-      hits++;
-      hp -= BOSS.damage;
+    async function hit() {
+      current = null;
       [...area.querySelectorAll('.slot-box')].forEach((s) => s.classList.add('right'));
+      if (training) {
+        const power = rewards[battle.trained++];
+        save();
+        draw();
+        beep('coin');
+        area.replaceChildren(h('div', { class: 'prompt big' }, power + ' earned!'));
+        await wait(1100);
+        if (over) return;
+        return battle.trained === rewards.length ? showCamp(index) : nextWord();
+      }
+      const damage = Math.min(hp, BOSS.damage * (lightning ? 2 : 1));
+      if (lightning) {
+        battle.spent = (battle.spent || 0) + 1;
+        lightning--;
+      }
+      hp -= damage;
+      if (hp > 0) {
+        battle.hp = hp;
+        state.battles[level.id] = battle;
+        save();
+      }
       pic.classList.remove('ouch'); void pic.offsetWidth; pic.classList.add('ouch');
-      floatText('-' + BOSS.damage, 'dmg');
+      floatText('-' + damage, 'dmg');
       beep('hit');
       draw();
       if (hp <= 0) return end(true);
@@ -1237,40 +1310,57 @@
       nextWord();
     }
 
-    function end(won, why) {
+    function end(won) {
       if (over) return;
       over = true;
       stopBossTimer();
-      const secs = Math.round(BOSS.seconds - Math.max(0, timeLeft));
-      let gain, best = false;
-      if (won) {
-        gain = REWARD.bossWin;
-        state.bossWins[level.id] = (state.bossWins[level.id] || 0) + 1;
-        if (!state.bossBest[level.id] || secs < state.bossBest[level.id]) { state.bossBest[level.id] = secs; best = true; }
-      } else gain = REWARD.bossTry;
-      earn(gain);
-      const loot = [];
-      if (won) {
-        state.chests.wood++;
-        loot.push('📦 +1 Wood Chest');
-        if (!state.collection['card:' + level.id]) { state.collection['card:' + level.id] = 1; loot.push(`🃏 New card: ${boss.name}!`); }
+
+      if (!won) {
+        if (current) remember(current);
+        battle.rounds++;
+        battle.spent = 0;
+        battle.trained = 0;
+        state.battles[level.id] = battle;
+        earn(REWARD.bossTry);
+        track('bossFight');
+        showCamp(index, REWARD.bossTry, true);
+        return;
       }
-      save();
-      track(won ? ['bossFight', 'bossWin'] : 'bossFight');
-      if (won) { pic.classList.add('defeated'); beep('win'); say(`You beat ${boss.name}!`); }
-      else if (why === 'strikes') { pic.classList.add('runaway'); beep('bad'); say(`Three strikes! ${boss.name} got away!`); }
-      else { pic.classList.add('runaway'); beep('bad'); say(`${boss.name} ran away!`); }
+
+      delete state.battles[level.id];
+      const secs = Math.round(duration - Math.max(0, timeLeft));
+      const best = !assisted && (!state.bossBest[level.id] || secs < state.bossBest[level.id]);
+      if (best) state.bossBest[level.id] = secs;
+      state.bossWins[level.id] = (state.bossWins[level.id] || 0) + 1;
+      state.chests.wood++;
+      const loot = ['📦 +1 Wood Chest'];
+      if (battle.rounds && !state.comebacks[level.id]) {
+        state.comebacks[level.id] = true;
+        state.chests.silver++;
+        loot.push('🏆 Comeback King! +1 Silver Chest');
+      }
+      const card = 'card:' + level.id;
+      if (!state.collection[card]) {
+        state.collection[card] = 1;
+        loot.push('🃏 New card: ' + boss.name + '!');
+      }
+      earn(REWARD.bossWin);
+      track(['bossFight', 'bossWin']);
+      pic.classList.add('defeated');
+      beep('win');
+      say('You beat ' + boss.name + '!');
       setTimeout(() => {
         clear();
         app.appendChild(h('div', { class: 'stage' },
-          won ? h('div', { class: 'reward-icon' }, '👑') : h('div', { class: 'boss-pic small', html: bossSVG(boss.color) }),
-          h('h1', { class: 'title' }, won ? `You beat ${boss.name}!` : why === 'strikes' ? `3 strikes! ${boss.name} got away!` : `${boss.name} ran away!`),
-          h('div', { class: 'prompt big' }, won ? `Time: ${secs} seconds` + (best ? ' — new best! 🏁' : ` (best: ${state.bossBest[level.id]}s)`) : (why === 'strikes' ? 'Listen to the word, then pick each block with care.' : hits ? `You hit it ${hits} time${hits === 1 ? '' : 's'}. So close!` : 'Build words fast to hit it!')),
-          h('div', { class: 'prompt big' }, h('b', null, `+${gain} 🧱`)),
-          loot.length ? h('div', { class: 'prompt big loot-line' }, loot.join('  ·  ')) : '',
+          h('div', { class: 'reward-icon' }, '👑'),
+          h('h1', { class: 'title' }, 'You beat ' + boss.name + '!'),
+          h('div', { class: 'prompt big' }, assisted ? 'You kept going!' :
+            'Time: ' + secs + ' seconds' + (best ? ' — new best! 🏁' : ' (best: ' + state.bossBest[level.id] + 's)')),
+          h('div', { class: 'prompt big' }, h('b', null, '+' + REWARD.bossWin + ' 🧱')),
+          h('div', { class: 'prompt big loot-line' }, loot.join('  ·  ')),
           h('div', { class: 'row' },
-            won ? h('button', { class: 'btn', onclick: showLoot }, '🎁 Open chest') : '',
-            h('button', { class: won ? 'btn secondary' : 'btn', onclick: () => bossFight(index) }, won ? '⚔️ Fight again' : '⚔️ Try again'),
+            h('button', { class: 'btn', onclick: showLoot }, '🎁 Open chest'),
+            h('button', { class: 'btn secondary', onclick: () => bossFight(index) }, '⚔️ Fight again'),
             h('button', { class: 'btn secondary', onclick: showHouse }, '🏠 My House'),
             h('button', { class: 'btn secondary', onclick: showHome }, 'Done'))
         ));
