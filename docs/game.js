@@ -35,6 +35,7 @@
     streak: { count: 0, best: 0, last: null }, // days in a row
     opened: 0,              // chests opened
     lootIntro: false,       // welcome chests given
+    nextLegend: true,       // the next chest opened holds a Legendary (first chest, or set by a parent)
     settings: { mode: 'together', speechCheck: false, unlockAll: false }
   });
   let state = load();
@@ -712,10 +713,12 @@
     state.chests[type] = Math.max(0, (state.chests[type] || 0) - 1);
     let roll = Math.random() * 100, rarity = 'common';
     for (const k of RARITY_ORDER) { if (roll < c.odds[k]) { rarity = k; break; } roll -= c.odds[k]; }
+    const rigged = !!state.nextLegend;
+    if (rigged) { rarity = 'legendary'; state.nextLegend = false; }
     const pool = CHEST_ITEMS.filter((i) => i.rarity === rarity);
     const fresh = pool.filter((i) => !has(i.id));
-    const from = fresh.length && Math.random() < 0.7 ? fresh : pool;
-    const item = from[Math.floor(Math.random() * from.length)];
+    const from = fresh.length && (rigged || Math.random() < 0.7) ? fresh : pool;
+    const item = rigged && !has('pet:dragon') ? ITEM_BY_ID['pet:dragon'] : from[Math.floor(Math.random() * from.length)];
     const isNew = !has(item.id);
     state.collection[item.id] = (state.collection[item.id] || 0) + 1;
     const blocks = c.blocks[0] + Math.floor(Math.random() * (c.blocks[1] - c.blocks[0] + 1));
@@ -1711,7 +1714,10 @@
         [5, 10, 25].map((n) => h('button', { class: 'btn secondary small', onclick: () => { earn(n); beep('coin'); showParent(); } }, `+${n} 🧱`))),
       h('p', null, 'Or give a chest (for real-world reading, chores, a good effort):'),
       h('div', { class: 'row', style: 'justify-content:flex-start' },
-        Object.keys(CHESTS).map((k) => h('button', { class: 'btn secondary small', onclick: () => { state.chests[k]++; save(); beep('coin'); showParent(); } }, `+1 ${CHESTS[k].name}`))));
+        Object.keys(CHESTS).map((k) => h('button', { class: 'btn secondary small', onclick: () => { state.chests[k]++; save(); beep('coin'); showParent(); } }, `+1 ${CHESTS[k].name}`))),
+      h('div', { class: 'row', style: 'justify-content:flex-start' },
+        h('button', { class: 'btn secondary small', onclick: () => { state.nextLegend = !state.nextLegend; save(); beep('coin'); showParent(); } },
+          state.nextLegend ? '✓ Next chest will be Legendary (tap to cancel)' : 'Make the next chest Legendary')));
 
     const data = h('div', { class: 'card' }, h('h3', null, 'Data'),
       h('p', null, 'Progress is saved only on this iPad. Clearing Safari website data erases it.'),
