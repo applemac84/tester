@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"><title>Word Forge • Block Fortress</title>
+<style>
+@font-face{font-family:N;src:url(data:font/woff2;base64,FONTDATA) format('woff2');font-weight:900}
+*{box-sizing:border-box;font-family:N,system-ui,sans-serif;font-weight:900;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+:root{--ink:#0e1b38;--sky:#91e7ff;--sun:#ffcd38;--f:clamp(14px,2.15vmin,23px);--edge:max(14px,2vmin,env(safe-area-inset-left));--bottom:max(12px,1.8vmin,env(safe-area-inset-bottom));font-size:var(--f)}
+body{margin:0;color:white;overflow:hidden;background:#80bcff;overscroll-behavior:none}
+#world{background:linear-gradient(#2062be 0,#68b7f9 20%,#ffd7b1 47%,#ffc198 69%,#ffdacc 82%,#b5cbff 100%);position:fixed;inset:0;touch-action:none;cursor:grab}
+#world:active{cursor:grabbing}canvas{display:block;width:100%;height:100%}
+button{font-size:inherit;cursor:pointer;color:inherit;border:0;background:none;touch-action:manipulation;padding:0;transition:transform .12s,filter .15s}
+button:active{transform:scale(.93)}button:focus-visible{outline:3px solid white;outline-offset:3px}
+@media(hover:hover){button:hover{filter:brightness(1.18)}}
+button svg{display:block;height:1.5em;width:1.5em;margin:auto;pointer-events:none}
+#hud{position:fixed;inset:0;pointer-events:none}#hud button,#panel,nav{pointer-events:auto}
+header,.bank,.group,nav,.row{display:flex;align-items:center}
+header{position:absolute;top:max(var(--edge),env(safe-area-inset-top));left:var(--edge);right:var(--edge);gap:.65rem}
+.dark,nav,#panel{background:linear-gradient(#223961,#102345 70%,#0d1936);border:2px solid #688bbb;box-shadow:inset 0 2px 2px #ffffff24,0 .22rem 0 #0d1936,0 .4rem .75rem #09153748}
+.circle{border-radius:50%;width:3.25rem;height:3.25rem;display:grid;place-items:center}
+h1{font-size:clamp(1.55rem,5.35vw,3rem);line-height:1.1;margin:0 auto 0 0;letter-spacing:-.05em;color:#fffcf1;paint-order:stroke fill;-webkit-text-stroke:.26em #10203f;text-shadow:0 .115em 0 #10203f,0 .2em .22em #1a314978}
+.bank{font-size:1.75rem;letter-spacing:-.03em;border-radius:2em;padding:.04em .58em .04em .27em;gap:.18em}.bank svg{width:1.55em;height:1.6em}
+nav{border-radius:1.65rem;position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);padding:.27rem;gap:.2rem;width:min(96vw,37rem);justify-content:center;border:2px solid #b4cceb}
+nav button{flex:1;min-width:0;display:grid;place-items:center;gap:.06rem;font-size:1.38rem;letter-spacing:-.025em;text-shadow:0 .1em .06em #020d29;padding:.13rem .1rem .25rem;line-height:1.08;position:relative;border:2px solid transparent;border-radius:1.32rem}
+nav button svg{width:2.35em;height:2.35em;filter:drop-shadow(0 .1em .06em #030c27a8)}
+nav button.chosen{background:linear-gradient(#945016,#653112);border-color:#fff0a0;box-shadow:0 0 .42em #ffbd00,inset 0 0 .4em #ffe033}
+nav button+button:not(.chosen)::before{content:"";position:absolute;left:-.15rem;height:66%;width:1px;background:#435579}
+.tools{position:absolute;right:var(--edge);top:47%;transform:translateY(-50%);display:grid;gap:.56rem}.tools button{width:2.7rem;height:2.7rem}
+#panel{position:absolute;bottom:calc(var(--bottom) + 6.65rem);left:50%;width:min(95vw,44rem);transform:translateX(-50%);padding:.85rem 1rem 1rem;border-radius:1.4rem;max-height:60vh;overflow:auto}
+[hidden]{display:none!important}
+.row{justify-content:space-between;gap:.6rem}
+h2{font-size:1.4rem;margin:0;letter-spacing:-.035em}h3{font-size:.92rem;color:#b8d8f7;margin:.68rem 0 .36rem}
+.small{background:#365582;border-radius:1rem;padding:.43rem .8rem;font-size:.91rem;box-shadow:inset 0 -2px #0002}
+.close{width:2rem;height:2rem;border-radius:50%;background:#304e79;display:grid;place-items:center}
+.close svg{width:1.12rem;height:1.12rem}
+.options{display:flex;gap:.45rem;align-items:stretch;justify-content:center;flex-wrap:wrap}
+.tile{flex:1;min-width:3.4rem;border:2px solid #5475a2;background:linear-gradient(#335481,#20385e);border-radius:.82rem;padding:.38rem .32rem;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.16;gap:.18rem;font-size:.94rem}
+.tile b{color:#ffe277;font-size:.84rem}.tile svg{height:2.3rem;width:2.65rem}
+.tile.chosen,.small.chosen{background:#1c5e65;border-color:#72f9d0;box-shadow:inset 0 0 .75em #39ffcd2a;color:#a2ffe7}.tile.chosen b{color:inherit}
+.swatch{height:.88rem;width:80%;border-radius:.3rem;box-shadow:inset 0 -3px #0002,0 1px #ffffff4d}
+#panel p{margin:.42rem 0 .7rem;color:#c9e4ff;font-size:.93rem}
+#note{position:absolute;bottom:calc(var(--bottom) + 7rem);left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;text-align:center;padding:.45rem 1rem;border-radius:2rem;background:#0b1b39e8;box-shadow:0 2px 8px #09153738;transition:opacity .3s;opacity:0}
+#note.up{top:calc(var(--edge) + 4.15rem);bottom:auto}
+#help{position:fixed;inset:0;display:grid;place-items:center;background:#07102585;backdrop-filter:blur(5px);padding:1rem}
+#help section{border-radius:1.5rem;max-width:26rem;padding:1.3rem;max-height:95vh;overflow:auto}#help p{color:#cfe6ff;font-size:1rem}
+.gold{background:linear-gradient(#ffe47b,#ffab16);padding:.62rem 1rem;border-radius:.9rem;color:#472006;box-shadow:0 .2rem #bd5708}
+#err{position:fixed;inset:20%;padding:2rem;background:#112344;border-radius:1rem;z-index:10}
+@media(max-height:540px),(max-width:540px){nav{width:min(96vw,29rem)}nav button{font-size:1.1rem}#panel{bottom:calc(var(--bottom) + 5.7rem);max-height:58vh}#note{bottom:calc(var(--bottom) + 5.8rem)}.circle{width:2.7rem;height:2.7rem}.bank{font-size:1.27rem}.tools{right:.55rem;gap:.45rem}.tools button{width:2.4rem;height:2.4rem}}
+@media(max-height:490px){#panel{max-height:64vh;padding:.55rem}h3{margin:.2rem 0}#panel .tile svg{height:1.65rem}.tools{top:44%}#note.up{display:none}}
+@media(max-width:600px){.stages .tile{flex:1 1 27%}.tile{min-width:0}.row{gap:.36rem}#help section{padding:1rem}.small,.gold{font-size:.88rem;padding:.52rem .68rem}}#panel{touch-action:pan-y}#panel .stages .tile b{white-space:nowrap}#mode{color:#ffe577}
+.parts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.36rem}
+.parts .tile{min-width:0;min-height:3.25rem;font-size:.89rem}
+.cats{margin:.38rem auto .54rem}.cats button{flex-grow:1}
+.summary{margin-top:.6rem;color:#bfdaff;font-size:.93rem}
+.hint{color:#bfdaff;font-size:.9rem}
+@media(max-width:650px){.parts{grid-template-columns:repeat(3,minmax(0,1fr))}.cats button{padding:.36rem}.cats{gap:.21rem}#mode{position:absolute;top:3.3rem;left:0}}
+@media(max-height:560px){.parts .tile{min-height:2.6rem}.parts{gap:.24rem}}
+</style></head><body>
+<div id="world" aria-label="Rivet’s 3D fortress. Drag to rotate and pinch to zoom."></div>
+<div id="hud"><header><button class="circle dark" id="menu" aria-label="How to play and settings"></button><h1>My HQ</h1><button class="small dark" id="mode"></button><button class="bank dark" id="bank" aria-label="Demo blocks"></button></header>
+<div class="tools"><button class="circle dark" id="plus" aria-label="Zoom in"></button><button class="circle dark" id="minus" aria-label="Zoom out"></button><button class="circle dark" id="home" aria-label="Reset camera"></button><button class="circle dark" id="snap" aria-label="Hide controls"></button></div>
+<nav></nav><div id="panel" hidden></div><div id="note" role="status"></div></div>
+<div id="help" hidden><section class="dark"><div class="row"><h2>Block Fortress</h2><button id="closehelp" class="close" aria-label="Close"></button></div><p>Drag to turn the island. Pinch or use + and − to zoom. Tap Rivet, the dragon, the race car or the coaster to play.</p><p>Tap Build my own to buy parts with demo blocks. Add more in Build. Preview lets you try all six stages. Your Word Forge rewards stay safe.</p><p id="saveinfo"></p><div class="row"><button id="light" class="small">Night</button><button id="reset" class="small">Reset demo</button><button class="gold" id="return">Let’s play</button></div></section></div>
+<div id="err" hidden>This 3D preview needs WebGL 2. Open it in a recent browser with hardware acceleration turned on.</div>
+<script>BUNDLE</script>
+<!-- CREDITS --></body></html>
