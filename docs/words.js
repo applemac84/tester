@@ -124,7 +124,7 @@ window.GAME_DATA = {
         { text: "It was freezing outside, so I put on my hat, my gloves, and my warm ___.", options: ["coat", "cot", "cost"] },
         { text: "We rowed the little ___ across the lake until the sun went down.", options: ["boat", "boot", "bat"] },
         { text: "In the winter, the hills were covered with cold, white ___.", options: ["snow", "slow", "show"] },
-        { text: "The turtle moves very ___ across the road.", options: ["slow", "snow", "show"] }
+        { text: "The turtle is very ___ as it moves across the road.", options: ["slow", "snow", "show"] }
       ],
       boss: { name: "Frost", color: "#bfe9ff" }
     },
@@ -293,7 +293,7 @@ window.GAME_DATA = {
       signals: [
         { text: "We took a bus into the big ___ to see the tall buildings.", options: ["city", "pity", "kitty"] },
         { text: "The pirate opened the chest and found a shiny, red ___.", options: ["gem", "gum", "gym"] },
-        { text: "A little gray ___ nibbled the cheese in the kitchen.", options: ["mice", "mine", "mile"] },
+        { text: "Little gray ___ nibbled the cheese in the kitchen.", options: ["mice", "mine", "mile"] },
         { text: "The man in the story was so tall that he was a ___.", options: ["giant", "gift", "grant"] },
         { text: "Turn to the next ___ in your book and start to read.", options: ["page", "pace", "pale"] },
         { text: "The cage is so ___ that a big dog can fit inside.", options: ["huge", "hug", "hum"] }

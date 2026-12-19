@@ -73,7 +73,7 @@ Scores show in the parent screen. Add or change stories in the `stories` list at
 
 ## Fill-in-the-blank sentences
 
-Every level now has 4 longer sentences (2 are picked each time) with the blank near the end, so he has to read the whole sentence before choosing. Wrong choices are close in spelling or sound.
+The game picks two of the level’s sentences each time. Tap a word to hear it. After a correct answer, Michael reads the completed sentence and each word lights up in time with the recording. The next task starts after the audio ends. Home stops playback.
 
 ## Loot, quests and streaks
 
@@ -85,7 +85,7 @@ Every level now has 4 longer sentences (2 are picked each time) with the blank n
 
 ## Voices and sounds
 
-Michael reads 791 vocabulary words, including creature names and words tapped in sentences. Open the game online and leave it open until **Parent screen → Michael’s word recordings** says **Ready offline**. You can play during the download. The iPad reads missing words and full exercise sentences. If the download stalls, reconnect and tap **Retry download**. Saved groups are reused.
+Michael reads 791 vocabulary words, including creature names and words tapped in sentences. Open the game online and leave it open until **Parent screen → Michael’s word recordings** says **Ready offline**. You can play during the download. If the download stalls, reconnect and tap **Retry download**. Saved groups are reused. The 107 completed sentences are cached with the game. The iPad voice covers missing recordings without highlighting.
 
 Parent screen → **🎙 Voices & sounds**:
 - **Reading voice:** pick any English voice on the iPad and tap ▶ Test. Download a better one first in Settings → Accessibility → Read & Speak (Spoken Content) → Voices → English (choose one marked Premium or Enhanced). "Automatic" prefers Premium/Enhanced voices when the iPad lists them.

@@ -316,7 +316,7 @@
       if (!buf) {
         const ab = await getArrayBuffer();
         buf = await new Promise((res, rej) => actx.decodeAudioData(ab, res, rej));
-        if (!id.startsWith('word.')) decoded[id] = buf;
+        if (!id.startsWith('word.') && !id.startsWith('audio/sentence/')) decoded[id] = buf;
       }
       if (preview?.cancelled) return false;
       if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -393,7 +393,7 @@
       }, `${v.name} · ${voiceQualityLabel(voiceQuality(v))} (${v.lang})`)));
     const voiceCard = h('div', { class: 'card' },
       h('h3', null, 'Reading voice'),
-      h('p', null, 'Michael reads downloaded words. This iPad voice reads sentences and words without a recording.'),
+      h('p', null, 'Michael reads downloaded words and completed sentences. The iPad voice covers missing recordings.'),
       h('div', { class: 'row', style: 'justify-content:flex-start' },
         pickEl,
         h('button', { class: 'btn secondary small', onclick: () => say('Hi! Let\'s build the word night. N, igh, t. Night!') }, '▶ Test'),
@@ -619,7 +619,15 @@
   // ------------------------------------------------------------------
   // Screens
   // ------------------------------------------------------------------
-  function clear() { stopWord(); if ('speechSynthesis' in window) speechSynthesis.cancel(); stopBossTimer(); app.innerHTML = ''; }
+  let signalPlayback = null;
+  function clear() {
+    signalPlayback?.stop();
+    signalPlayback = null;
+    stopWord();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    stopBossTimer();
+    app.innerHTML = '';
+  }
   const bankPill = () => h('div', { class: 'bank' }, '🧱 ', h('span', { class: 'bank-n' }, String(state.bank)));
 
   function levelUnlocked(i) {
@@ -706,6 +714,44 @@
       h('div', { class: 'story-list' }, cards)));
   }
 
+  function wordHighlighter(spans, timings, bar) {
+    const session = {
+      index: -1,
+      stop() {
+        if (session.cancelled) return;
+        session.cancelled = true;
+        cancelAnimationFrame(session.frame);
+        session.source?.stop();
+        spans[session.index]?.classList.remove('speaking');
+      },
+      started(file, source, start) {
+        session.source = source;
+        // Only the matching studio track has word timings. Follow the audio
+        // clock so a suspended tab or dropped frame cannot cause drift.
+        const cues = timings(file);
+        if (cues?.length !== spans.length) return;
+        function update() {
+          if (session.cancelled) return;
+          const ms = (actx.currentTime - start) * 1000;
+          let i = session.index;
+          while (i + 1 < cues.length && cues[i + 1] <= ms) i++;
+          if (i !== session.index) {
+            spans[session.index]?.classList.remove('speaking');
+            session.index = i;
+            spans[i].classList.add('speaking');
+            const rect = spans[i].getBoundingClientRect();
+            if (rect.top < 0 || rect.bottom > (bar ? bar.getBoundingClientRect().top : innerHeight)) {
+              spans[i].scrollIntoView({ block: 'center' });
+            }
+          }
+          if (i + 1 < cues.length) session.frame = requestAnimationFrame(update);
+        }
+        update();
+      }
+    };
+    return session;
+  }
+
   function playRead(story, round) {
     clear();
     const words = story.text.split(/\s+/);
@@ -734,44 +780,15 @@
     function stopPreview() {
       if (!preview) return;
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      preview.cancelled = true;
-      cancelAnimationFrame(preview.frame);
-      if (preview.source) preview.source.stop();
+      preview.stop();
       if ('speechSynthesis' in window) speechSynthesis.cancel();
-      spans[preview.index]?.classList.remove('speaking');
       preview = null;
       hear.textContent = '🔊 Hear it first';
     }
     async function listen() {
       if (preview) return stopPreview();
       hear.textContent = '⏹ Stop';
-      const session = {
-        index: -1,
-        started(file, source, start) {
-          session.source = source;
-          // Only the matching studio track has word timings. Follow the audio
-          // clock so a suspended tab or dropped frame cannot cause drift.
-          const cues = window.STORY_TIMINGS?.[file];
-          if (cues?.length !== spans.length) return;
-          function update() {
-            if (session.cancelled) return;
-            const ms = (actx.currentTime - start) * 1000;
-            let i = session.index;
-            while (i + 1 < cues.length && cues[i + 1] <= ms) i++;
-            if (i !== session.index) {
-              spans[session.index]?.classList.remove('speaking');
-              session.index = i;
-              spans[i].classList.add('speaking');
-              const rect = spans[i].getBoundingClientRect();
-              if (rect.top < 0 || rect.bottom > bar.getBoundingClientRect().top) {
-                spans[i].scrollIntoView({ block: 'center' });
-              }
-            }
-            if (i + 1 < cues.length) session.frame = requestAnimationFrame(update);
-          }
-          update();
-        }
-      };
+      const session = wordHighlighter(spans, file => window.STORY_TIMINGS?.[file], bar);
       preview = session;
       document.addEventListener('visibilitychange', onVisibilityChange);
       await playLine('story.' + story.id, story.text, 0.85, session);
@@ -1943,13 +1960,19 @@
   function taskSignal(stage, t, advance) {
     const s = t.signal;
     const answer = s.options[0];
-    const parts = s.text.split('___');
-    const blank = h('span', { class: 'blank' }, ' ');
-    const wordSpans = (txt) => txt.split(/\s+/).filter(Boolean).map((w) =>
-      h('span', { class: 'w', onclick: () => { addHint(norm(w)); say(norm(w) || w); } }, w));
-    const sentence = h('div', { class: 'sentence' }, wordSpans(parts[0]), blank, wordSpans(parts[1] || ''));
-    const fb = h('div', { class: 'feedback' });
+    const text = s.text.replace('___', answer);
+    const tokens = s.text.split(/\s+/);
+    const gap = tokens.findIndex(w => w.includes('___'));
     let locked = false;
+    const spans = tokens.map((w, i) => i === gap
+      ? h('span', { class: 'blank' }, w.replace('___', '\u00a0'))
+      : h('span', { class: 'w', onclick: () => {
+          if (locked) return;
+          addHint(norm(w));
+          say(norm(w) || w);
+        } }, w));
+    const sentence = h('div', { class: 'sentence' }, spans);
+    const fb = h('div', { class: 'feedback' });
     const opts = h('div', { class: 'options' }, shuffle(s.options).map((opt) => {
       const b = h('button', { class: 'option' }, opt);
       b.onclick = async () => {
@@ -1957,10 +1980,25 @@
         if (opt === answer) {
           locked = true;
           b.classList.add('right');
-          blank.textContent = opt;
+          spans[gap].textContent = tokens[gap].replace('___', opt);
+          stopWord();
+          if ('speechSynthesis' in window) speechSynthesis.cancel();
           beep('good');
           fb.className = 'feedback good'; fb.textContent = 'Signal fixed!';
-          await say(s.text.replace('___', opt));
+          // Match the complete sentence so a later wording change cannot
+          // accidentally play an old answer. Keep punctuation with its word.
+          const [file, cues] = window.SENTENCES?.[text] || [];
+          const session = wordHighlighter(spans, () => cues);
+          signalPlayback = session;
+          const played = file && await playDecoded(file, async () => {
+            const response = await fetch(file);
+            if (!response.ok) throw new Error('Missing sentence');
+            return response.arrayBuffer();
+          }, session);
+          if (!played && !session.cancelled) await speakTTS(text);
+          if (session.cancelled || !sentence.isConnected) return;
+          session.stop();
+          signalPlayback = null;
           advance();
         } else {
           taskHinted = true;

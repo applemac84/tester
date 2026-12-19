@@ -1,5 +1,9 @@
 # Word Forge voice pack
 
+## Completed sentences
+
+The 107 Fix the Signal recordings use Kokoro Michael. Each full sentence in `audio/sentences.js` maps to a file and its word start times in milliseconds. Entries use the exact text from `words.js` with the first answer inserted. This keeps the timing valid if levels are reordered. If a sentence changes, update its text, recording and timings together, then bump the cache version. Run `node check-sentence-audio.cjs` from the repository root to verify coverage.
+
 ## Vocabulary
 
 The 791 Kokoro Michael word recordings use 24 kHz mono MP3 at 64 kbps. Each file in `audio/word/` holds up to 32 independent MP3s concatenated in the order listed in `audio/word-index.js`. Each pair lists a word and its byte length. The player slices one MP3 at a time. The parent screen counts words saved in the separate vocabulary cache.
