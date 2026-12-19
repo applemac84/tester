@@ -1,11 +1,16 @@
 import * as T from 'three';
-import {parts,byId,own,locked,isLook,buy,frame} from './shop.js';
+import {sculpt,collectible} from './models.js';
+let gallery='',room='Bedroom';
+import {parts,byId,own,locked,isLook,buy,frame,copyHouse} from './shop.js';
 const has=id=>own(state,id), built=id=>!state.building||has(id);
 const colour=(slot,fallback)=>state.building?byId[state.equipped[slot]]?.color??fallback:fallback;
+const rainbow=[0xff384c,0xff8a19,0xffd03e,0x3ad36f,0x1fb6fe,0x6862ef,0xb15ae7];
+const categories={build:'Parts',walls:'Walls',roof:'Roof',door:'Door',inside:'Inside',garden:'Garden',pets:'Pets',rides:'Rides',fun:'Fun',sky:'Sky'};
+const sectionFor=it=>categories[it.cat];
 const rewards={car:'r_racecar',rocket:'s_rocket',dragon:'p_dragon',ride:'f_coaster',gem:'moat'};
 function available(k){return !rewards[k]||built(rewards[k])}
 const $=s=>document.querySelector(s), PI=Math.PI, TAU=PI*2, {sin,cos,abs,floor,min,max}=Math,clamp=(v,a,b)=>min(b,max(a)), V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
-const defaults=()=>({tier:5,building:false,preview:5,equipped:{},theme:0,pet:0,balance:840,owned:['theme0','pet0'],wins:[],night:false});
+const defaults=()=>({tier:5,building:false,preview:5,equipped:{},featured:{},theme:0,pet:0,balance:840,owned:['theme0','pet0'],wins:[],night:false});
 let state=defaults(),storeOK=true,inside=false,tab='',timer,hidden=false;
 const key='word-forge.hq-demo.1';
 try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{storeOK=false}
@@ -244,14 +249,31 @@ function badge(x,y,z,s){
 }
 function highTrim(){return state.theme===0?0xf3bb80:orange}
 function roof(y,w){
+ const finish=state.building&&byId[state.equipped.roof];
+ if(finish?.shape==='flat'||finish?.shape==='dome'){
+  const width=w*1.14,dome=finish.shape==='dome';
+  b(0,y,-.67,width,.34,7.5,finish.color);
+  for(const s of [-1,1]){
+   b(s*(width/2-.11),y+.52,-.67,.22,.96,7.5,steel);
+   b(0,y+.91,-.67+s*3.61,width,.12,.14,ice,true);
+   for(let i=-2;i<=2;i++)b(i*(width-.2)/4,y+.55,-.67+s*3.61,.14,.8,.14,iron)
+  }
+  if(dome)for(let i=0;i<6;i++){
+   const r=Math.sqrt(1-((i+.5)/6)**2);
+   b(0,y+.38+i*.42,-.67,width*.86*r,.42,6.96*r,finish.color,'glass');
+   b(0,y+.59+i*.42,-.67,width*.86*r,.055,6.96*r,ice,true)
+  }
+  b(0,y+.57,3.03,2.26,1.44,.25,steel);badge(0,y+.54,3.21,.64);return
+ }
+ const tint=(j,c)=>finish?.color==='rainbow'?rainbow[j%7]:colour('roof',c);
  for(let j=0;j<w;j++){
   let width=(w-j)*1.14;
-  b(0,y+j*.34,-.67,width,.38,7.45,colour("roof",steel));
+  b(0,y+j*.34,-.67,width,.38,7.45,tint(j,steel));
   for(let i=0;i<(w-j)*2;i++)b(-width/2+.285+i*.57,y+j*.34,3.08,.564,.337,.14,pick([0x343745,0x313443,0x353546,0x393c49]));
   for(const a of [-1,1]){
    let x=a*(width/2-.31);
-   b(x,y+j*.34+.18,-.72,.75,.25,7.99,colour("roof",iron));
-   b(x,y+j*.34,3.23,.81,.37,.44,colour("roof",highTrim()));
+   b(x,y+j*.34+.18,-.72,.75,.25,7.99,tint(j,iron));
+   b(x,y+j*.34,3.23,.81,.37,.44,tint(j,highTrim()));
    b(x,y+j*.34-.15,3.47,.8,.07,.03,lemon,true)
   }
  }
@@ -269,6 +291,26 @@ function door(){
   if(built("lights"))lamp(a*1.76,1.65,2.86)
  }
  b(0,3.15,2.77,3.12,.28,.72,orange);b(0,3.32,2.76,3.45,.15,.87,steel);
+ const shape=state.building&&byId[state.equipped.door]?.shape;
+ if(shape==='vault'){
+  b(0,1.79,2.94,2.12,2.49,.18,iron);
+  for(let i=0;i<8;i++){
+   const x=sin(i*PI/4),y=cos(i*PI/4);
+   b(x*.8,1.79+y*.8,3.06,.17,.17,.14,cream);
+   beam([0,1.79,3.17],[x*.56,1.79+y*.56,3.17],.11,gold);
+  }
+  b(0,1.79,3.24,.42,.42,.21,steel)
+ }else if(shape==='round'||shape==='arch'){
+  for(let j=-5;j<=5;j++){
+   const dy=Math.sqrt(1-(j/5.5)**2);
+   const h=shape==='round'?dy*2.46:dy*.92+1.51;
+   b(j*.202,shape==='round'?1.77:.54+h/2,3,.205,h,.24,colour('door',oak));
+   b(j*.202,shape==='round'?1.77+h/2:.54+h,3.13,.22,.24,.18,cream);
+   if(shape==='arch'&&j%2===0)b(j*.202,.54+h/2,3.18,.09,h,.1,steel)
+   if(shape==='round')b(j*.202,1.77-h/2,3.13,.22,.24,.18,cream)
+  }
+  b(.44,1.7,3.22,.22,.22,.16,gold)
+ }
  hit(active,'inside',0,1.64,2.8,3,3,.7)
 }
 function interior(){
@@ -589,9 +631,11 @@ function rebuild(){
  if(root){scene.remove(root);root.traverse(o=>{if(o.isMesh)o.geometry.dispose()})}
  root=new T.Group();scene.add(root);builds=new Map();glows=[];motion=[];actions=[];seed=123;
  orange=themes[state.theme][1];ice=themes[state.theme][2];
- lighting();island();scenery();house();
+ lighting();
+ if(gallery){scenery();galleryScene();bake();renderer.shadowMap.needsUpdate=true;return}
+ island();scenery();house();
  if(state.building){
-  additions();
+  additions();featuredModels();
  }else{
  if(state.tier>=3){tower(6.44,state.tier===3?6.34:9.87,-.63);if(state.tier===3)tower(-6.44,6.34,-.63)}
  if(state.tier>=4)garage();
@@ -606,6 +650,10 @@ function rebuild(){
 }
 let yaw,pitch,dist,base,dt=.016,last=0;
 function home(){
+ if(gallery){
+  const n=galleryItems().length;
+  yaw=-.072;pitch=.32;dist=(n<=1?13:n<=3?22:n<=7?29:n<=9?33:42)*max(1,1.09/camera.aspect);return
+ }
  yaw=inside?-.055:-.122;pitch=inside?.148:state.tier<4?.34:.192;
  dist=inside?17.4:state.tier===6?47.5:state.building&&has('floor3')?46:state.tier>=4?40.7:state.tier===3||state.building?32:27;
  dist*=max(1,(inside?1:state.tier===6?2.18:1.34)/camera.aspect)
@@ -617,9 +665,11 @@ function resize(){
 function draw(ms){
  dt=min(.066,(ms-last)/1000);last=ms;now+=dt;
  for(let fn of motion)fn(now);
- const y=inside?2.92:state.building&&has('floor3')?5.2:state.tier>=4?4.11:state.tier===3?3.11:2.03,z=inside?1.4:0;
+ const n=gallery?galleryItems().length:0;
+ const y=gallery?(n===1?1.14:n<=4?1.54:n<=9?2.29:3.14):inside?2.92:state.building&&has('floor3')?5.2:state.tier>=4?4.11:state.tier===3?3.11:2.03,z=inside?1.4:0;
  const push=tab?min(.174,$('#panel').offsetHeight/innerHeight*.43):0;
  const d=dist*(1+push*2.9);
+ camera.far=max(190,d+110);
  camera.position.set(d*sin(yaw)*cos(pitch),y+d*sin(pitch),z+d*cos(yaw)*cos(pitch));
  camera.lookAt(0,y,z);env.rotation.y=yaw;
  camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*push,innerWidth,innerHeight);
@@ -640,8 +690,8 @@ function icon(k){const filled=['block','Build','Inside','Pets','Awards'].include
 for(let k of ['menu','plus','minus','home','snap'])$('#'+k).innerHTML=icon(k);
 $('#closehelp').innerHTML=icon('close');
 function hud(){
- $('h1').textContent=state.building?'My Build':'My HQ';
- $('#mode').textContent=state.building?'Preview':'Build my own';
+ $('h1').textContent=gallery?(gallery==='inside'?room:categories[gallery]):state.building?'My Build':'My HQ';
+ $('#mode').textContent=gallery?'Back to HQ':state.building?'Preview':'Build my own';
  $('#bank').innerHTML=icon('block')+state.balance;
  $('nav').innerHTML=['Build','Inside','Pets','Awards'].map(k=>'<button data-nav="'+k+'" class="'+((tab|| (inside?'Inside':'Build'))===k?'chosen':'')+'">'+icon(k)+(inside&&k==='Inside'?'Outside':k)+'</button>').join('')
 }
@@ -676,7 +726,8 @@ function show(k=''){
  }else{
   html+='<p>'+state.wins.length+' / 6 found · Tap a card to play. Earn 100 blocks for each first discovery.</p><div class="options stages">'+challenges.map(([id,name,tier],i)=>item('challenge',i,name,state.wins.includes(id)?'✓ Won':state.building?(available(id)?'Play':'Locked'):'Stage '+tier+'+',state.wins.includes(id),icon('Awards'))).join('')+'</div>'
  }
- panel.innerHTML=html
+ if(k==='Pets'&&state.building)html+='<p><button class="small chosen" data-do="section" data-i="Pets">See all pets</button></p>';
+ panel.innerHTML=html;panel.scrollTop=0
 }
 let audio;
 function chime(pitches){
@@ -693,8 +744,8 @@ function play(k,focus=false){
  if(k==='bed'){state.night=!state.night;save();rebuild();note(state.night?'Good night, Rivet!':'Rise and shine!');return}
  if(k==='build'||k==='awards'){show(k==='build'?'Build':'Awards');return}
  show();
- if(!available(k)){section=k==='gem'?'Parts':'Extras';show('Build');note('Build '+byId[rewards[k]].name+' first');return}
- if(k==='inside'){inside=!inside;rebuild();home();hud();if(inside)note(state.building?'Find furniture in Build · Extras':'Tap the bed, trophies or computer');return}
+ if(!available(k)){section=sectionFor(byId[rewards[k]]);show('Build');note('Build '+byId[rewards[k]].name+' first');return}
+ if(k==='inside'){inside=!inside;rebuild();home();hud();if(inside)note(state.building?'Find furniture in Build · Inside':'Tap the bed, trophies or computer');return}
  const challenge=challenges.find(q=>q[0]===k);if(!challenge)return;
  const fresh=!state.wins.includes(k);
  if(fresh){state.wins.push(k);state.balance+=100;save();hud();if(inside&&!focus)rebuild()}
@@ -711,6 +762,8 @@ panel.onclick=e=>{
  const a=btn.dataset.do,id=btn.dataset.i,i=Number(id);
  if(a==='mode'){swapMode();return}
  if(a==='section'){section=id;show('Build');return}
+ if(a==='room'){room=id;show('Build');return}
+ if(a==='gallery'){openGallery(id);return}
  if(a==='part'||a==='confirm'){purchase(id,a==='confirm');return}
  if(a==='cancel'){show('Build');return}
  if(a==='refill'&&state.building){state.balance+=500;save();show('Build');note('+500 demo blocks');return}
@@ -732,26 +785,28 @@ panel.onclick=e=>{
 };
 $('nav').onclick=e=>{
  const k=e.target.closest('button')?.dataset.nav;
+ closeGallery();
  if(k==='Inside'){
   if(state.building&&!has('walls')){section='Parts';show('Build');note('Build Walls first');return}
   if(state.tier===1){state.tier=2;save()}
   play('inside')
  }else if(k)show(k===tab?'':k)
 };
-$('#bank').onclick=()=>show(state.building?'Build':'Awards');
+$('#bank').onclick=()=>{closeGallery();show(state.building?'Build':'Awards')};
 $('#light').onclick=()=>{state.night=!state.night;save();rebuild();$('#help').hidden=true};
 $('#menu').onclick=()=>{
+ closeGallery();$('#transfer').hidden=true;$('#copyInfo').textContent='';
  $('#help').hidden=false;$('#reset').textContent='Reset demo';$('#saveinfo').textContent=storeOK?'Demo progress saves in this browser when storage is available.':'Progress lasts until you close this page.'
 };
 $('#closehelp').onclick=$('#return').onclick=()=>$('#help').hidden=true;
 $('#reset').onclick=()=>{
  if($('#reset').textContent!=='Reset now?'){$('#reset').textContent='Reset now?';return}
- section='Parts';state=defaults();times={};inside=false;save();show();rebuild();home();$('#help').hidden=true;note('Fresh start!')
+ gallery='';section='Parts';state=defaults();times={};inside=false;save();show();rebuild();home();$('#help').hidden=true;note('Fresh start!')
 };
 function photo(v){hidden=v;$('#hud').hidden=v;show()}
 $('#snap').onclick=()=>photo(true);
 $('#home').onclick=()=>{show();home()};
-const zoom=v=>dist=clamp(dist*v,inside?8:16,max(82,112/camera.aspect));
+const zoom=v=>dist=clamp(dist*v,inside||gallery?8:16,max(82,112/camera.aspect));
 $('#plus').onclick=()=>zoom(.83);$('#minus').onclick=()=>zoom(1/.83);
 const canvas=renderer.domElement,pointers=new Map(),caster=new T.Raycaster();
 function tap(x,y){
@@ -764,6 +819,11 @@ function tap(x,y){
   const pt=local.intersectBox(box,V());if(!pt)continue;
   const d=camera.position.distanceTo(pt.applyMatrix4(o.matrixWorld));
   if(d<nearest){choice=key;nearest=d}
+ }
+ if(choice?.startsWith('item:')){
+  const it=byId[choice.slice(5)]
+  if(gallery)setFavourite(it);else{section=sectionFor(it);room=it.room||room;show('Build')}
+  return
  }
  if(choice)play(choice);else if(state.tier===1)show('Build')
 }
@@ -794,7 +854,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){photo(false);$('#help').hidd
 
 
 function additions(){
- const high=has('floor2'),top=has('floor3'),peak=top?12.6:high?10.42:6.24;
+ const high=has('floor2'),top=has('floor3'),flat=state.equipped.roof==='roof_deck',peak=flat?(top?9.6:high?7.48:4.22):top?12.6:high?10.42:6.24;
  const o=batch();
  if(has('mailbox')){
   b(2.28,.69,5.9,.22,1.5,.22,oak);b(2.28,1.63,5.9,.84,.68,1.09,scarlet);
@@ -818,7 +878,7 @@ function additions(){
  }
  if(has('solar')){
   for(let j=0;j<4;j++){
-   let x=-.77-j*.56,y=peak-.19-.34*j;
+   let x=-.77-j*.56,y=flat?peak+.1:peak-.19-.34*j;
    for(let i=0;i<5;i++){
     b(x,y,2.51-i*.77,.56,.15,.76,0xbddeff);b(x,y+.1,2.51-i*.77,.51,.1,.7,0x1656ab)
    }
@@ -834,7 +894,7 @@ function additions(){
  if(has('garage')||has('r_racecar')||has('s_rocket'))garage()
  if(has('f_coaster'))coaster()
  if(has('p_dragon')){
-  let lift=top?2.17:high?0:-2.65;
+  let lift=(top?2.17:high?0:-2.65)-(flat?1.87:0);
   batch();b(3.12,9.29+lift,.05,3.28,.34,4.45,steel);b(3.12,9.46+lift,.05,3.37,.12,4.51,ice,true);
   if(!high)for(let x of [1.94,4.24])b(x,(9.15+lift)/2,-1.92,.35,9.15+lift,.35,iron)
   dragon(lift)
@@ -858,31 +918,133 @@ function swapMode(){
  inside=false;times={};section='Parts';save();rebuild();home();show(state.building?'Build':'');
  if(!state.building)note('Preview · Your build is saved')
 }
-$('#mode').onclick=swapMode;
-function builder(){
- const cats=['Parts','Walls','Roof','Door','Extras'];
- const rows=parts.filter(it=>section==='Parts'?it.cat==='build':section==='Extras'?it.cat!=='build'&&!isLook(it):it.cat===section.toLowerCase());
- const buttons=rows.map(it=>{
-  const got=has(it.id),using=state.equipped[it.cat]===it.id;
-  const status=locked(state,it)?byId[it.needs].name+' first':got?(isLook(it)?using?'Using':'Use':'✓ Built'):it.cost+' blocks';
-  const pic=it.color?'<span class="swatch" style="background:'+it.color+'"></span>':'';
-  return item('part',it.id,it.name,status,got&&(!isLook(it)||using),pic)
- }).join('');
- return '<div class="options cats">'+cats.map(c=>'<button class="small '+(section===c?'chosen':'')+'" data-do="section" data-i="'+c+'">'+c+'</button>').join('')+'</div><div class="parts">'+buttons+'</div><div class="row summary"><span>'+parts.filter(it=>it.cat==='build'&&has(it.id)).length+' / 18 parts built</span><button class="small" data-do="refill">+500 demo blocks</button></div>'
-}
+$('#mode').onclick=()=>gallery?closeGallery():swapMode();
 function purchase(id,confirmed){
  const it=byId[id];if(!state.building||!it)return;
  if(locked(state,it)){note('Build '+byId[it.needs].name+' first');return}
  if(has(id)){
+  if(!confirmed&&collectible(it)){setFavourite(it);return}
   if(!isLook(it)||confirmed){note('Already built');return}
   state.equipped[it.cat]=id
  }else{
-  if(state.balance<it.cost){section=it.cat==='build'?'Parts':isLook(it)?it.cat[0].toUpperCase()+it.cat.slice(1):'Extras';show('Build');note('You need '+(it.cost-state.balance)+' more blocks');return}
+  if(state.balance<it.cost){section=sectionFor(it);show('Build');note('You need '+(it.cost-state.balance)+' more blocks');return}
   if(!confirmed){
    panel.innerHTML='<h2>Buy '+it.name+'?</h2><p>'+it.cost+' demo blocks · '+(state.balance-it.cost)+' left after purchase</p><div class="row"><button class="small" data-do="cancel">Not now</button><button class="gold" data-do="confirm" data-i="'+id+'">Buy!</button></div>';
    return
   }
   if(!buy(state,id))return
  }
+ if(collectible(it))state.featured[it.cat]=it.id;
  state.tier=frame(state);inside=it.cat==='inside';save();show();rebuild();home();chime([392,523,659,784]);note(it.name+(isLook(it)?' equipped':' built!'))
 }
+
+// Put one favourite per category on the main island. Each collection has
+// its own stepped island so even a complete save stays easy to explore.
+function collected(cat){
+ return parts.filter(it=>it.cat===cat&&collectible(it)&&has(it.id))
+}
+function exhibit(it,x,y,z,size,turn=0){
+ const model=batch(root,x,y,z)
+ sculpt(it.id,b,beam)
+ const bounds=new T.Box3()
+ for(const data of builds.get(model).values()){
+  const v=V()
+  for(let j=0;j<data.p.length;j+=3)bounds.expandByPoint(v.fromArray(data.p,j))
+ }
+ const center=bounds.getCenter(V()),dim=bounds.getSize(V())
+ const scale=size/max(dim.x,dim.y,dim.z)
+ for(const data of builds.get(model).values()){
+  for(let j=0;j<data.p.length;j+=3){data.p[j]-=center.x;data.p[j+1]-=bounds.min.y;data.p[j+2]-=center.z}
+ }
+ model.scale.setScalar(scale);model.rotation.y=turn
+ hit(model,'item:'+it.id,0,dim.y/2,0,max(dim.x,5),max(dim.y,5),max(dim.z,5))
+ if(it.cat==='pets'||it.cat==='sky'){
+  animate(model,t=>{model.position.y=y+(it.cat==='sky'?.25:.12)*(1+sin(t*2+x));model.rotation.y=turn+.2*sin(t*1.8+z)})
+ }
+}
+function featuredModels(){
+ const slots=inside?{inside:[0,.32,.97,1.69,.15]}:{
+  garden:[-4.92,.73,7.79,1.78,.18],pets:[2.16,.33,7.7,1.68,-.32],
+  rides:[-6.75,.21,5.96,2.16,.28],fun:[8.38,.84,5.64,2.42,-.29],
+  sky:[-5.52,7.82,1,2.83,.16]
+ }
+ for(const [cat,spot] of Object.entries(slots)){
+  const list=collected(cat),it=list.find(i=>i.id===state.featured[cat])||list[0]
+  if(!it)continue
+  const [x,y,z,size]=spot
+  if(cat!=='sky'){
+   batch();b(x,y-.23,z,size,.43,size,steel);b(x,y-.055,z,size,.09,size,ice,true)
+  }
+  exhibit(it,...spot)
+ }
+}
+function galleryItems(){
+ return collected(gallery).filter(it=>gallery!=='inside'||it.room===room)
+}
+function galleryScene(){
+ const list=galleryItems(),cols=min(4,Math.ceil(Math.sqrt(list.length))),rows=Math.ceil(list.length/cols)
+ const base=batch()
+ for(let i=0;i<list.length;i++){
+  const row=floor(i/cols),n=min(cols,list.length-row*cols)
+  const x=(i%cols-(n-1)/2)*4.45,z=(row-(rows-1)/2)*3.96,y=(rows-row-1)*1.98
+  const selected=state.featured[gallery]===list[i].id
+  active=base
+  b(x,y/2-1.27,z,4.42,y+2.3,3.91,iron)
+  b(x,y-.24,z,4.39,.4,3.89,selected?gold:steel)
+  b(x,y+.02,z,4.1,.1,3.68,selected?lemon:ice,true)
+  b(x,y+.12,z,3.94,.12,3.49,gallery==='inside'?oak:0x287584)
+  exhibit(list[i],x,y+.2,z,2.91,.21)
+ }
+}
+function openGallery(cat){
+ gallery=cat;inside=false;show();rebuild();home();note('Tap a favourite to display it at HQ');$('#note').className='up'
+}
+function closeGallery(){
+ if(!gallery)return
+ gallery='';show();rebuild();home()
+}
+function setFavourite(it){
+ state.featured[it.cat]=it.id;gallery='';inside=it.cat==='inside'
+ save();show();rebuild();home();chime([523,784]);note(it.name+' on display')
+}
+function builder(){
+ const cat=Object.keys(categories).find(k=>categories[k]===section)||'build'
+ const all=parts.filter(it=>it.cat===cat)
+ const rooms=[...new Set(all.map(it=>it.room).filter(Boolean))]
+ if(rooms.length&&!rooms.includes(room))room=rooms[0]
+ const rows=all.filter(it=>!it.room||it.room===room)
+ const tabs=(labels,field,current)=>'<div class="options cats '+field+'">'+labels.map(c=>'<button class="small '+(current===c?'chosen':'')+'" data-do="'+field+'" data-i="'+c+'">'+c+'</button>').join('')+'</div>'
+ const buttons=rows.map(it=>{
+  const got=has(it.id),using=state.equipped[it.cat]===it.id||(state.featured[cat]||collected(cat)[0]?.id)===it.id
+  const status=locked(state,it)?byId[it.needs].name+' first':got?(using?'Using':isLook(it)?'Use':collectible(it)?'Display':'✓ Built'):it.cost+' blocks'
+  const swatch=it.color==='rainbow'?'linear-gradient(90deg,#ff5151,#ffc431,#54dc77,#4a86ff,#c95bff)':it.color
+  const pic=it.color?'<span class="swatch" style="background:'+swatch+'"></span>':cat==='build'?'':'<span class="symbol">'+it.icon+'</span>'
+  return item('part',it.id,it.name,status,got&&(!isLook(it)||using),pic)
+ }).join('')
+ const count=rows.filter(i=>has(i.id)).length
+ return tabs(Object.values(categories),'section',section)+(rooms.length?tabs(rooms,'room',room):'')+
+ '<div class="parts">'+buttons+'</div><div class="row summary"><span>'+count+' / '+rows.length+' owned</span>'+
+ (rows.some(i=>has(i.id)&&collectible(i))?'<button class="small chosen" data-do="gallery" data-i="'+cat+'">View in 3D</button>':'')+
+ '<button class="small" data-do="refill">+500 demo blocks</button></div>'
+}
+
+$('#copyHouse').onclick=()=>{$('#transfer').hidden=!$('#transfer').hidden}
+function importHouse(paste){
+ const info=$('#copyInfo')
+ try{
+  const raw=paste?prompt('Paste the Word Forge backup from the parent screen. It stays on this device.'):localStorage.getItem('wordforge.v1')
+  if(!raw){info.textContent=paste?'No backup pasted.':'No game save here. Use Copy backup on the game’s parent screen, then Paste backup here.';return}
+  let data
+  try{data=JSON.parse(raw)}catch{info.textContent='Invalid backup. Nothing changed.';return}
+  const {owned,equipped,count,added}=copyHouse(state,data)
+  if(!count){info.textContent='This save has no house purchases yet. Nothing changed.';return}
+  const next={...state,owned,equipped,building:true,preview:state.building?state.preview:state.tier}
+  next.tier=frame(next)
+  localStorage.setItem(key,JSON.stringify(next))
+  state=next;inside=false;times={};section='Parts';show();rebuild();home()
+  info.textContent=count+' / '+count+' house items matched. '+added+' added to the demo. Your game save is unchanged.'
+  $('#transfer').hidden=true
+ }catch(e){info.textContent=e.message||'Unable to copy. Check browser storage.'}
+}
+$('#localCopy').onclick=()=>importHouse(false)
+$('#pasteCopy').onclick=()=>importHouse(true)
