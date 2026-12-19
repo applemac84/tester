@@ -65,7 +65,7 @@ No accounts, no tracking, no server. Speech-to-text uses Apple's speech recognit
 
 Tap **⏱ Speed Reads** on the home screen. Each short story (about 45–55 words, made from words he has practised) unlocks with its level.
 
-1. He reads the story aloud and taps **Done!** (the timer runs while he reads; **Hear it first** plays a model reading).
+1. He reads the story aloud and taps **Done!** (the timer runs while he reads; **Hear it first** plays Michael’s AI narration with word highlighting. **Stop**, **Go!** and Back end playback. Parent recordings and device voice fallbacks play without highlighting).
 2. A grown-up taps any words he missed.
 3. The score is words correct per minute. He reads each story up to 3 times and tries to beat his best. Blocks: 4 per read, +6 for a new personal best.
 

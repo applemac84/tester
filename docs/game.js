@@ -273,7 +273,7 @@
   const hasAudio = (key) => hasRecording(key) || studioFiles(key).length > 0;
   function audioSource(key) { return hasRecording(key) ? 'mine' : studioFiles(key).length ? 'studio' : 'voice'; }
 
-  async function playDecoded(id, getArrayBuffer) {
+  async function playDecoded(id, getArrayBuffer, preview) {
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       if (actx.state === 'suspended') await actx.resume();
@@ -283,14 +283,17 @@
         buf = await new Promise((res, rej) => actx.decodeAudioData(ab, res, rej));
         decoded[id] = buf;
       }
+      if (preview?.cancelled) return false;
       if ('speechSynthesis' in window) speechSynthesis.cancel();
       await new Promise((resolve) => {
         const s = actx.createBufferSource();
         s.buffer = buf;
         s.connect(actx.destination);
-        s.onended = resolve;
-        s.start();
-        setTimeout(resolve, buf.duration * 1000 + 300);
+        const timeout = preview ? null : setTimeout(resolve, buf.duration * 1000 + 300);
+        s.onended = () => { clearTimeout(timeout); resolve(); };
+        const start = actx.currentTime;
+        s.start(start);
+        if (preview) preview.started(id, s, start);
       });
       return true;
     } catch (e) { return false; }
@@ -299,16 +302,18 @@
 
   // Play one line. keys: a key or a list to try in order. fallback: text for the iPad voice (or null for silence).
   // Returns true if a recording or file played, false if it fell back to the iPad voice (or silence).
-  async function playLine(keys, fallback, rate) {
+  async function playLine(keys, fallback, rate, preview) {
     for (const key of [].concat(keys)) {
-      if (clipCache[key] && await playDecoded('clip:' + key, () => blobBuffer(clipCache[key]))) return true;
+      if (clipCache[key] && await playDecoded('clip:' + key, () => blobBuffer(clipCache[key]), preview)) return true;
       // try each studio take until one plays; broken files are skipped from then on
       for (const f of shuffle(studioFiles(key))) {
-        if (await playDecoded(f, () => fetch(f).then((r) => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); }))) return true;
+        if (preview?.cancelled) return false;
+        if (await playDecoded(f, () => fetch(f).then((r) => { if (!r.ok) throw new Error('missing'); return r.arrayBuffer(); }), preview)) return true;
+        if (preview?.cancelled) return false;
         badFile[f] = true;
       }
     }
-    if (fallback) await speakTTS(fallback, rate);
+    if (fallback && !preview?.cancelled) await speakTTS(fallback, rate);
     return false;
   }
   // Announcer lines that only play when a recording or studio file exists (no robot voice mid-game).
@@ -662,8 +667,12 @@
     const passage = h('div', { class: 'passage' }, spans.flatMap((s) => [s, ' ']));
     const clock = h('div', { class: 'clock' }, '0:00');
     const go = h('button', { class: 'btn' }, '▶ Go!');
-    const hear = h('button', { class: 'btn secondary', onclick: () => playLine('story.' + story.id, story.text, 0.85) }, '🔊 Hear it first');
-    const back = h('button', { class: 'icon-btn', onclick: showReads }, '⬅️');
+    const hear = h('button', { class: 'btn secondary', onclick: listen }, '🔊 Hear it first');
+    const back = h('button', { class: 'icon-btn', onclick: () => {
+      stopPreview();
+      clearInterval(timer);
+      showReads();
+    } }, '⬅️');
     const bar = h('div', { class: 'read-actions' }, hear, go);
     app.appendChild(h('div', { class: 'read-screen' },
       h('div', { class: 'home-top' }, back, bankPill()),
@@ -671,10 +680,62 @@
       clock, passage, bar));
 
     let t0 = 0, timer = null;
+    let preview = null;
+    function onVisibilityChange() {
+      if (document.hidden) stopPreview();
+    }
+    function stopPreview() {
+      if (!preview) return;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      preview.cancelled = true;
+      cancelAnimationFrame(preview.frame);
+      if (preview.source) preview.source.stop();
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      spans[preview.index]?.classList.remove('speaking');
+      preview = null;
+      hear.textContent = '🔊 Hear it first';
+    }
+    async function listen() {
+      if (preview) return stopPreview();
+      hear.textContent = '⏹ Stop';
+      const session = {
+        index: -1,
+        started(file, source, start) {
+          session.source = source;
+          // Only the matching studio track has word timings. Follow the audio
+          // clock so a suspended tab or dropped frame cannot cause drift.
+          const cues = window.STORY_TIMINGS?.[file];
+          if (cues?.length !== spans.length) return;
+          function update() {
+            if (session.cancelled) return;
+            const ms = (actx.currentTime - start) * 1000;
+            let i = session.index;
+            while (i + 1 < cues.length && cues[i + 1] <= ms) i++;
+            if (i !== session.index) {
+              spans[session.index]?.classList.remove('speaking');
+              session.index = i;
+              spans[i].classList.add('speaking');
+              const rect = spans[i].getBoundingClientRect();
+              if (rect.top < 0 || rect.bottom > bar.getBoundingClientRect().top) {
+                spans[i].scrollIntoView({ block: 'center' });
+              }
+            }
+            if (i + 1 < cues.length) session.frame = requestAnimationFrame(update);
+          }
+          update();
+        }
+      };
+      preview = session;
+      document.addEventListener('visibilitychange', onVisibilityChange);
+      await playLine('story.' + story.id, story.text, 0.85, session);
+      if (preview === session) stopPreview();
+    }
     const fmt = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
     go.onclick = () => {
       if (!t0) {
+        stopPreview();
         if ('speechSynthesis' in window) speechSynthesis.cancel();
+        if (passage.getBoundingClientRect().top < 0) passage.scrollIntoView({ block: 'start' });
         t0 = Date.now(); beep('pop');
         hear.remove(); go.textContent = '✅ Done!'; go.classList.add('good-btn');
         timer = setInterval(() => { clock.textContent = fmt((Date.now() - t0) / 1000); }, 250);

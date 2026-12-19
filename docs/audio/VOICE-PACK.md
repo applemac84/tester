@@ -107,7 +107,9 @@ AI and iPad voices say isolated sounds badly ("igh", "-le"). Use the parent scre
 | `sound.ing` | ing | ing, like in king. |
 | `sound.ly` | ly | ly says lee at the end of a word. |
 
-## 4. Speed Read stories (narrator)
+## 4. Speed Read stories (installed)
+
+All 16 stories use Kokoro Michael. Keep each MP3, its word starts in `audio/story-timings.js` and its text in `words.js` together when editing. Regenerate the timings if you change a recording or its text.
 
 Voice: a warm, clear storyteller at a steady pace (not too fast; he follows along). One file each in `audio/story/`.
 

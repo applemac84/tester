@@ -400,11 +400,12 @@ html, body { height: auto; min-height: 100%; } html { background-color: var(--sk
 .read-screen { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 18px 30px; max-width: 900px; margin: 0 auto; }
 .read-screen h2 { margin: 4px 0; text-align: center; }
 .passage { font-size: clamp(28px, 4.6vw, 40px); line-height: 1.65; font-weight: 600; text-align: left; }
+.passage .rw.speaking { background: #ffe179; color: #19243e; border-radius: .18em; box-shadow: 0 0 0 .07em #ffe179; }
 .passage .rw.tap { padding: 2px 4px; border-radius: 8px; cursor: pointer; }
 .passage .rw.miss { background: #e8505b; color: #fff; }
 .clock { font-size: 44px; font-weight: 800; color: var(--accent); }
 .big-score { font-size: 120px; font-weight: 900; color: var(--accent); line-height: 1; }
-.read-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+.read-actions { position: sticky; bottom: max(10px, env(safe-area-inset-bottom)); padding: 10px; background: var(--sky-top); border-radius: 20px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
 
 /* Loot, quests, streaks */
 .hero-bot { position: relative; }
