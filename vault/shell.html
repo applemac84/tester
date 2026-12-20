@@ -61,6 +61,29 @@ h2{font-size:2rem;color:#ffe064}p{font-size:1.06rem;margin:.75rem 0;line-height:
 #marker{position:absolute;top:-5%;bottom:-5%;left:40%;width:20%;border:.3rem solid #fff392;border-radius:1rem;box-shadow:0 0 1.2rem #ffba00,inset 0 0 1rem #ffba00}
 #marker:before,#marker:after{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);border:1rem solid transparent;border-top-color:#fff392}
 #marker:after{top:auto;bottom:0;transform:translateX(-50%) rotate(180deg)}
+nav{width:min(96vw,49rem)}
+nav button{position:relative;font-size:clamp(10px,2.25vmin,22px);min-width:0}
+nav em,.tile b{position:absolute;top:0;right:0;background:#126645;color:#adffaf;padding:.13em .42em;border-radius:1em}
+nav em{background:#e52c4e;color:white}
+.tile{position:relative;overflow-wrap:anywhere;font-size:.79rem;line-height:1.15;min-width:0}
+.tile b{font-size:.8rem}
+.tile i{position:relative;font-style:normal}
+.tile i sup{position:absolute;top:-.22em;left:-.16em;color:#ffc721;font-size:1.6rem;text-shadow:0 2px 2px #19122f}
+.tile.locked{opacity:.7;filter:saturate(.45)}
+.tile.ready{border-color:#64ffa8;box-shadow:inset 0 0 1.15rem #15ff9799}
+.stars{color:#ffdf52;border-right:1px solid #9299b5;padding:0 .6rem;margin-right:.4rem}
+#take button:disabled{opacity:.7}
+#hud.gallery #name{font-size:1.34rem}
+#hud.gallery #take{gap:.5rem}
+#hud.gallery #take button{padding:.72rem .8rem}
+#hud.mythic #rarity{color:#ffe772!important;text-shadow:0 .09em #7615c0,0 0 .3em #ea62ff}
+#count{position:sticky;top:-.95rem;background:#162d57;padding:.48rem;z-index:3;border-radius:.6rem;white-space:pre-wrap}
+#list.teams{display:block}
+.teams section{padding:0 0 1rem;overflow:visible}
+.team{color:#ffe476;margin-bottom:.45rem;font-size:1.13rem}
+.teams section div{display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}
+.teams .tile:last-child{background:linear-gradient(#7725af,#2a164d)}
+@media(max-width:550px){nav svg{width:2.65rem;height:2.65rem}#bank{font-size:1.1rem}#bank svg{width:1.6rem}.stars{padding:0 .26rem}}
 </style></head>
 <body><div id="scene"></div>
 <div id="hud">

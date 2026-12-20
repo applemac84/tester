@@ -7,8 +7,8 @@ const doc=path.resolve(__dirname,'../docs')
 const remote=process.argv.includes('--published')
 let upgrading=!remote&&process.argv.includes('--upgrade')
 const previous=new Map()
-if(upgrading)for(const file of ['game.js','style.css','sw.js','index.html']){
- previous.set(path.resolve(doc,file),require('node:child_process').execFileSync('git',['show','33483b2:docs/'+file]))
+if(upgrading)for(const file of ['game.js','style.css','sw.js','index.html','vault/live.html']){
+ previous.set(path.resolve(doc,file),require('node:child_process').execFileSync('git',['show','a57a262:docs/'+file]))
 }
 const server=http.createServer((req,res)=>{
  const file=path.resolve(doc,'.'+(req.url==='/'?'/index.html':req.url.split('?')[0]))
@@ -21,8 +21,8 @@ const server=http.createServer((req,res)=>{
 })
 const mainKey='wordforge.v1',demoKey='word-forge.sky-jungle.demo.1'
 const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],equipped:{walls:'walls_wood'},
- completed:{a_e:3},bossWins:{a_e:2},streak:{count:7,best:8,last:'2026-02-01'},log:[{word:'map'}],reads:{one:{best:76}},
- collection:{'skin:classic':1,'skin:ice':3,'skin:lava':4,'pet:fox':3,'pet:panda':2,'card:a_e':4,'shiny:a_e':5},
+ completed:{a_e:3},bossWins:{a_e:2,i_e:3},streak:{count:7,best:8,last:'2026-02-01'},log:[{word:'map'}],reads:{one:{best:76}},
+ collection:{'skin:classic':1,'skin:ice':3,'skin:lava':4,'pet:fox':3,'pet:panda':2,'card:a_e':4,'card:i_e':1,'shiny:a_e':5},
  chests:{wood:8,silver:3,gold:6},opened:29,skin:'ice',pet:'fox',lootIntro:true,nextLegend:true,futureKey:'keep'}
 ;(async()=>{
  if(!remote)await new Promise(r=>server.listen(0,'127.0.0.1',r))
@@ -47,14 +47,14 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
  await p.goto(url)
  const before=await read()
  if(upgrading){
-  await tap(/Start/);await tap(/Loot/);await p.waitForSelector('.loot-screen')
+  await tap(/Start/);await vault();await click('#back');await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   upgrading=false
   await p.reload()
   await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()})
-  await p.waitForFunction(async()=>await caches.match('vault/live.html')!==undefined,null,{timeout:90000})
+  await p.waitForFunction(async()=>(await caches.keys()).includes('word-forge-v24')&&!(await caches.keys()).includes('word-forge-v23'),null,{timeout:90000})
   await p.reload()
   assert.deepEqual(await read(),before)
-  console.log('v21 save retained')
+  console.log('v23 save retained')
  }
  await tap(/Start/);await vault()
  assert.deepEqual(await read(),before)
@@ -65,7 +65,7 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
  await click('[data-box="1"]');await click('#skip')
  assert.deepEqual(await read(),before)
  for(const [tab,id] of [[1,'skin:lava'],[2,'pet:panda'],[3,'shiny:a_e']]){
-  await click('[data-tab="'+tab+'"]');await click('[data-item="'+id+'"]');await click('#equip')
+  await click('[data-tab="'+tab+'"]');await click('[data-item="'+id+'"]');await click(tab===3?'#turn':'#equip')
  }
  const equipped={...before,skin:'lava',pet:'panda'}
  assert.deepEqual(await read(),equipped)
@@ -88,23 +88,52 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
  await unlock(1);await v.locator('.chest').first().waitFor()
  post.bank++;assert.deepEqual(await read(),post)
  console.log('failed write and stale tab preserved inventory')
- await click('#back');await tap(/Quests/);await p.locator('.gift button').tap()
+ await click('#back');await tap(/Quests/);await p.locator('.gift button').tap({force:true})
  await v.locator('#target').waitFor();await click('#skip')
  assert.deepEqual(await read(),{...post,chests:{...post.chests,wood:9},daily:{...post.daily,gift:true}})
  await click('#back');await p.waitForSelector('.quest-screen')
  assert.equal(await p.evaluate(k=>localStorage[k],demoKey),'{"bank":99999}')
+ const shot=async name=>{if(process.env.VAULT_SHOT){await p.waitForTimeout(650);await p.screenshot({path:path.join(path.dirname(process.env.VAULT_SHOT),name+'.png')})}}
+ await p.reload();await tap(/Start/);await vault()
+ const old=await read()
+ const tab=i=>click('[data-tab="'+i+'"]'),select=id=>click('[data-item="'+id+'"]')
+ await tab(2);await select('pet:evo_fox');await click('#claim');await click('#equip')
+ assert.equal((await read()).pet,'evo_fox')
+ assert.equal((await read()).collection['pet:fox'],3)
+ await tab(3);await select('mythic:a_e');await click('#claim');await shot('Mythic');await click('#equip')
+ await tab(4);await select('aura:glow');await click('#claim');await click('#equip')
+ await tab(5);await shot('Sets');await select('skin:bolt')
+ await click('#claim');assert.equal((await read()).starsUsed,0)
+ await click('#claim');await click('#equip')
+ const claimed=await read()
+ assert.equal(claimed.starsUsed,1);assert.equal(claimed.skin,'bolt');assert.equal(claimed.displayCard,'mythic:a_e');assert.equal(claimed.aura,'glow')
+ assert.deepEqual(claimed.chests,old.chests);assert.equal(claimed.bank,old.bank)
+ await click('#back');await tap(/My House/);await p.waitForTimeout(1800);await shot('FortressLoot')
+ assert.equal(await p.locator('iframe[title="My House"]').count(),1)
+ assert.deepEqual(await read(),claimed)
+ console.log('evolution, Mythic, aura, targeted forge and Fortress passed')
  if(!remote){
   await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   await ctx.setOffline(true);await p.reload();await tap(/Start/);await vault()
+  const response=await p.evaluate(()=>{
+   const api=document.querySelector('iframe').wordForgeVault
+   const checks=[api.claim('aura:set_bolt',0),api.claim('pet:evo_fox',0),api.claim('skin:comet',0)]
+   for(const id of ['skin:comet','pet:falcon','pet:lion','pet:rhino'])checks.push(api.claim(id,1))
+   checks.push(api.claim('aura:set_bolt',0),api.claim('aura:set_bolt',0),api.claim('pet:drone',1),api.claim('mythic:i_e',0))
+   return checks
+  })
+  assert.deepEqual(response,[false,false,false,true,true,true,true,true,false,false,true])
+  console.log('set completion, 3 wins, wrong price, repeat and insufficient stars passed')
+  await p.reload();await tap(/Start/);await vault()
   const ids=await v.locator('body').evaluate(body=>{
    const ids=[]
-   for(const i of [1,2,3]){
+   for(const i of [1,2,3,4]){
     body.querySelector('[data-tab="'+i+'"]').click()
     ids.push(...Array.from(body.querySelectorAll('[data-item]'),el=>el.dataset.item))
    }
    return ids
   })
-  assert.equal(new Set(ids).size,83)
+  assert.equal(new Set(ids).size,200)
   await p.evaluate(({ids,mainKey})=>{
    const s=JSON.parse(localStorage[mainKey])
    s.collection=Object.fromEntries(ids.map(id=>[id,4]))
@@ -115,7 +144,7 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
   const full=await read()
   await click('[data-box="0"]');await click('#return')
   assert.deepEqual(await read(),full)
-  for(const i of [1,2,3]){
+  for(const i of [1,2,3,4]){
    await click('[data-tab="'+i+'"]')
    await v.locator('body').evaluate(body=>{
     for(const el of [...body.querySelectorAll('[data-item]')]){
@@ -131,7 +160,7 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
   assert.equal(Object.values(duplicate.collection).filter(n=>n===5).length,1)
   assert.equal(duplicate.bank-full.bank,duplicate.earned-full.earned)
   assert.match(await v.locator('#detail').innerText(),/Duplicate/)
-  console.log('all 83 items, empty chest and duplicate bonus passed')
+  console.log('all 200 items, empty chest and duplicate bonus passed')
   await click('#done');await click('#back')
   await p.addInitScript(()=>{if(window!==top)HTMLCanvasElement.prototype.getContext=()=>null})
   await tap(/The Vault/);await p.waitForSelector('.loot-screen')

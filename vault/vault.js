@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {sculpt} from '../fortress/models.js'
+import {companions} from './companions.js'
 const {RARITY,SKINS,PETS,CHESTS,ALL_ITEMS:items}=VAULT_DATA,voices=ANNOUNCER
 const $=s=>document.querySelector(s),PI=Math.PI,TAU=PI*2,{sin,cos,abs,min,max,floor}=Math,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 const clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
@@ -12,7 +12,7 @@ function roll(index){
  const box=CHESTS[types[index]],guaranteed=index===2&&state.first
  let r=Math.random()*100,key='common'
  for(const [k,chance] of Object.entries(box.odds)){r-=chance;if(r<0){key=k;break}}
- const pool=items.filter(it=>it.rarity===key&&it.kind!=='card'&&it.ref!=='classic')
+ const pool=items.filter(it=>it.rarity===key&&!it.base&&['pet','skin','shiny'].includes(it.kind)&&it.ref!=='classic')
  const newItems=pool.filter(it=>!state.owned[it.id]),source=newItems.length&&Math.random()<.7?newItems:pool
  const prize=guaranteed?find('pet:dragon'):source[floor(Math.random()*source.length)]
  if(guaranteed)state.first=false
@@ -309,84 +309,23 @@ function bot(parent,x,y,z,id,scale){
   if(['gold','rainbow','diamond'].includes(id)){cubeAt(a*.63,1.23,0,.42,tip);beam([a*.58,1,-.2],[a*1.28,1.66,-.42],.27,tip)}
  }
  b(0,1.81,.73,.23,.047,.06,eyes,true)
+ models.suit(id,tip,body)
  return o
 }
-function pet(parent,x,y,z,id,scale){
- const o=batch(parent,x,y,z);o.scale.setScalar(scale)
- const alias={puppy:'dog',kitten:'cat',chick:'duck',trex:'dino',wolf:'dog',unicorn:'horse'}
- if(['puppy','kitten','frog','turtle','chick','bunny','fox','panda','penguin','trex','wolf','unicorn'].includes(id)){
-  sculpt('p_'+(alias[id]||id),(...args)=>{if(id==='wolf'&&args[6]===0xe9aa63)args[6]=0x8a9ab4;if(id==='unicorn'&&args[6]===0x965128)args[6]=white;b(...args)},beam)
-  if(id==='unicorn'){b(0,9,2,1,4,1,gold);cubeAt(0,11,2,.68,yellow);b(0,6,-1.73,2,7,1,0xff75dc)}
-  if(id==='trex')for(let j=-2;j<=2;j++)cubeAt(j,6,3.19,.54,cream)
-  return o
- }
- const c=({dragon:0x26c670,tiger:0xff8a0b,bee:gold,alien:0xa9f133,octopus:0xed5895,parrot:red,owl:0xa96332,mouse:0x9c8b9d,shark:0x4085d2,star:gold})[id]
- const is=(...a)=>a.includes(id)
- if(id==='star'){
-  for(let j=0;j<5;j++){let u=j*TAU/5;beam([0,5,0],[5*sin(u),5+5*cos(u),0],2.38,gold)}
-  cubeAt(0,5,0,5,yellow)
- }else{
-  b(0,3,0,5.3,4.33,5.16,c);b(0,3,2.63,3.67,3.42,.48,cream)
-  b(0,6,1,6.42,4.61,4.9,c)
- }
- for(let a of sides){
-  const zf=id==='star'?2.65:3.55
-  if(!is('star','bee','octopus','shark')){b(a*1.77,.92,1,1.83,1.82,3.04,c);b(a*1.77,.57,2.58,1.8,1.13,.82,white)}
-  if(is('owl','parrot'))cubeAt(a*1.54,6.4,3.04,2.58,white)
-  if(is('tiger','dragon','mouse','owl')){cubeAt(2.42*a,8.43,1,2,c);cubeAt(2.42*a,8.46,2.01,1.21,id==='dragon'?yellow:ink)}
-  if(is('tiger','dragon','bee','parrot','owl')){
-   for(let j=0;j<3;j++){
-    beam([a*2,2.86+j,0],[a*(4.8+j*.74),3.9+j*1.68,-1.3],1.33,is('dragon')?yellow:is('parrot')?0x2da1ff:white)
-   }
-  }
-  if(is('bee','alien')){beam([a,8,1],[a*2.3,10.5,1],.52,dark);cubeAt(2.3*a,10.5,1,1.41,c)}
-  if(id==='shark'){beam([a,3,0],[a*5,3,0],1.27,c);b(0,9,0,1.21,2.5,2,c)}
-  if(id==='octopus')for(let j=0;j<3;j++)b(a*(.81+1.54*j),1+j*.26,0,1.32,3.16-j*.29,4,c)
-  if(id==='tiger'){
-   for(let j=0;j<3;j++)b(a*3.12,5+j*1.13,1,.38,.55,4.87,ink)
-   b(a*1.34,4.54,3.52,3.58,1.74,.44,cream)
-  }
-  const h=id==='star'?5.12:6.24
-  b(a*1.38,h,zf+(is('owl','parrot')?1:0),1.14,1.46,.59,ink)
-  cubeAt(a*1.38-.19,h+.31,zf+(is('owl','parrot')?1:0)+.33,.4,white,true)
- }
- if(id==='tiger'){
-  for(let i=0;i<3;i++)b(i-1,8.29,.96,.54,.25,4.96,ink)
-  for(let j=0;j<7;j++)cubeAt(-2-j*.6,1.2+j*j*.104,-1,1.38,j%2?ink:amber)
- }
- if(id==='dragon'){b(0,5,3.87,4.35,1.84,2,0x76d443);for(let a of sides)cubeAt(a*1.41,4.05,4.71,.59,white)}
- else if(id!=='star')b(0,4.82,3.95,1.34,.85,.76,is('owl','parrot')?gold:ink)
- if(id==='bee')for(let h of [1.48,3.21])b(0,h,0,5.42,.76,5.97,ink)
- if(id==='tiger'){cubeAt(0,3.37,3,1.36,green);cubeAt(0,3.37,3.72,.67,ice,true)}
- return o
-}
-function card(parent,x,y,z,it,s){
- const o=batch(parent,x,y,z);o.scale.setScalar(s)
- const c=it.color,foil=it.kind==='shiny'?lemon:RARITY[it.rarity].color
- b(0,4,-.25,5.54,7.53,.13,ink)
- for(const [size,dye,z] of [[3.5,foil,-.36],[2.8,c,-.42],[1.5,foil,-.49]])b(0,4,z,size,size,.08,dye,true,turn(PI/4))
- b(0,4,0,6,8,.46,foil);b(0,4,.25,5.54,7.53,.13,ink)
- for(let j=0;j<7;j++)b(0,j+1,.35,5.23,.98,.12,shade(c,.2+.1*j))
- cubeAt(0,4.31,.51,3.87,c)
- for(let a of sides){
-  beam([1.35*a,5.81,1],[a*2.16,7.24,1],.81,steel)
-  b(a*.88,4.54,2.51,1.11,.74,.28,white,true,turn(a*.29));cubeAt(.78*a,4.48,2.71,.5,red,true)
-  cubeAt(a*1.9,.74,.52,.46,foil,true)
- }
- b(0,3.3,2.51,2.55,.63,.29,ink)
- for(let j=-1;j<=1;j++)b(j*.84,3.42,2.71,.32,.36,.19,cream)
- b(0,.87,.57,1,1,.25,foil,true,turn(PI/4))
- return o
-}
+const models=companions({batch,b,beam,glow,shade,turn})
+const pet=(p,x,y,z,id,s)=>models.pet(p,x,y,z,PETS.find(it=>it.id===id)||{id},s)
+const card=(p,x,y,z,it,s)=>models.card(p,x,y,z,{...it,trim:RARITY[it.rarity].color},s)
 const tiger=pet(root,0,5.57,-4.5,'tiger',.275)
 for(let j=0;j<2;j++)bot(root,-8.79+j*2.17,5.49,-3.05,['ice','lava'][j],.93)
 for(let j=0;j<3;j++)card(root,6.22+j*1.68,5.79,-3.77,items.filter(i=>i.kind==='shiny')[j*7],.255)
 const stands=batch()
 ledge(-8.09,.83,2.14,2.72,2.8,1.46);ledge(8.09,1.84,1.8,2.49,2.5,2.27)
 const figures=batch()
+let worn,previewAura
 function equipFigures(){
  figures.traverse(m=>{if(m.isMesh)m.geometry.dispose()});figures.clear()
  rivet=bot(figures,-8.09,.93,2.25,state.skin,1.17);rivet.rotation.y=.46
+ worn=models.aura(rivet,find('aura:'+state.aura))
  if(state.pet)pet(figures,8.09,1.95,1.88,state.pet,.208).rotation.y=-.42
  bake();renderer.shadowMap.needsUpdate=true
 }
@@ -401,7 +340,8 @@ const icons=[
  icon('<path d="M5 21V5l11 7h8L35 5v16l3 6-9 8H12L2 27Z" fill="#fff4da"/><path d="M7 11l6 5-6 4ZM33 11l-6 5 6 4Z" fill="#ff95b0"/><path d="M12 22v3m16-3v3m-9 2h2" stroke-width="3"/>'),
  icon('<path fill="#31bbeb" d="M3 11l17-5 8 25-17 5Z"/><path fill="#ffda37" d="M17 5l19 5-6 26-19-5Z"/><path fill="#7635db" d="M19 9l13 3-4 20-13-3Z"/><path fill="#ffda37" stroke="none" d="M25 13l1 5 5 2-5 2-3 5-1-5-5-3 5-1Z"/>')
 ]
-const tabs=['Chests','Skins','Pets','Boss Cards']
+icons.push(icon('<path fill="#60faff" d="M20 2l5 13 13 5-13 5-5 13-5-13-13-5 13-5Z"/><path fill="#f6afff" d="M31 1l2 5 6 2-6 2-2 6-2-6-6-2 6-2Z"/>'),icon('<path fill="#ffbf26" d="M3 8l10 8 7-12 7 12 10-8-4 24H7Z"/><path fill="#eb55ff" d="M20 16l6 6-6 6-6-6Z"/>'))
+const tabs=['Chests','Skins','Pets','Cards','Auras','Sets']
 let voice
 function silence(){if(host)return host.stop();voice?.stop();voice=null}
 let ctx
@@ -440,32 +380,68 @@ showcase.add(motes)
 function display(it){
  if(showpiece){showpiece.traverse(m=>{if(m.isMesh)m.geometry.dispose()});showcase.remove(showpiece)}
  current=it;rotation=angle=0;showpiece=new T.Group();showcase.add(showpiece)
- let child=it.kind==='skin'?bot(showpiece,0,0,0,it.ref,1):it.kind==='pet'?pet(showpiece,0,0,0,it.ref,1):card(showpiece,0,0,0,it,1)
+ let child=it.kind==='aura'?bot(showpiece,0,0,0,state.skin,1):it.kind==='skin'?bot(showpiece,0,0,0,it.ref,1):it.kind==='pet'?pet(showpiece,0,0,0,it.ref,1):card(showpiece,0,0,0,it,1)
+ previewAura=it.kind==='aura'?models.aura(child,it):null
  bake()
  const bounds=new T.Box3().setFromObject(child),size=bounds.getSize(V())
  child.position.sub(bounds.getCenter(V()))
  showpiece.userData.scale=4.06/max(size.x,size.y,size.z)
  const color=RARITY[it.rarity].color
- rayMat.color.set(color);sparkMat.color.set(color)
+ rayMat.color.set(color);sparkMat.color.set(it.rarity==='mythic'?gold:color)
  $('#name').textContent=it.name;$('#rarity').textContent=RARITY[it.rarity].name;$('#rarity').style.color=color
- const using=it.kind==='skin'?it.ref===state.skin:it.kind==='pet'&&it.ref===state.pet
- const action=it.kind==='skin'?(using?'Wearing ✓':'Wear it'):it.kind==='pet'?(using?'Put away':'Take along'):'Turn card'
- $('#take').innerHTML='<button id="equip" class="btn gold">'+action+'</button>'+(tab?'':'<button class="btn dark" id="done">Done</button>')
- $('#equip').onclick=()=>{
-  if(!['skin','pet'].includes(it.kind)){angle+=PI;return}
+ const locked=!state.owned[it.id],info=state.unlocks?.[it.id]
+ const isCard=['card','shiny','mythic'].includes(it.kind)
+ const using=isCard?state.displayCard===it.id:state[it.kind]===it.ref
+ const action=isCard?(using?'Unpin':'Pin at home'):it.kind==='skin'?(using?'Wearing ✓':'Wear it'):using?'Put away':it.kind==='pet'?'Take along':'Light up'
+ $('#hud').classList.toggle('mythic',it.rarity==='mythic')
+ const take=$('#take')
+ take.replaceChildren()
+ function button(id,label,run,primary=true){
+  const el=document.createElement('button')
+  el.className='btn '+(primary?'gold':'dark');el.id=id;el.textContent=label
+  el.onclick=run;take.append(el);return el
+ }
+ if(locked){
+  if(info?.ready||info?.cost){
+   const cost=info.cost||0
+   let confirm=false
+   const btn=button('claim',cost?'Forge · '+cost+' ★':it.base?'Evolve!':'Claim!',()=>{
+    if(cost&&!confirm){confirm=true;btn.textContent='Use '+cost+' ★?';return}
+    const ok=host.claim(it.id,cost)
+    refresh()
+    if(!ok){equipFigures();idle();return}
+    const origin=tab
+    tab=0;phase='opening';result={prize:it,origin};reveal()
+   })
+   btn.disabled=cost>state.stars
+  }
+  if(it.base)button('base','See pet',()=>gallery(2,find('pet:'+it.base)),false)
+  return
+ }
+ if(isCard)button('turn','Flip',()=>angle+=PI,false)
+ button('equip',action,()=>{
   if(LIVE_VAULT){
    const ok=host.equip(it.id)
    refresh()
    if(!ok){equipFigures();idle();return}
   }else{
-   state[it.kind]=using&&it.kind==='pet'?null:it.ref
+   if(isCard)state.displayCard=using?null:it.id
+   else state[it.kind]=using&&it.kind!=='skin'?null:it.ref
    save()
   }
   tone(780);equipFigures()
   if(tab)gallery(tab,it);else idle()
+ })
+ if(tab&&it.kind==='pet'&&!it.base){
+  const evolved=find('pet:evo_'+it.ref)
+  button('evolve',state.owned[evolved.id]?'Armour':'Evolve',()=>gallery(2,evolved),false)
  }
- if(!tab)$('#done').onclick=idle
+ if(!tab)button('done','Done',()=>{
+  if(result.origin){const i=result.origin;silence();result=null;gallery(i,it)}
+  else idle()
+ },false)
 }
+
 function visible(keys){
  for(const id of ['targets','instruction','caption','target','skip','name','rarity','detail','take','grid','helpBtn'])$('#'+id).hidden=!keys.includes(id)
  $('nav').hidden=phase!=='idle'&&!tab
@@ -475,8 +451,8 @@ function soundIcon(){
  $('#sound').innerHTML=icon('<path fill="#fff" d="M5 15h7l9-7v24l-9-7H5Z"/><path d="'+(state.mute?'M26 14l10 12m0-12L26 26':'M26 14q6 6 0 12m5-17q11 11 0 22')+'" stroke="#fff" stroke-width="3"/>')
 }
 function hud(){
- $('#bank').innerHTML=block+state.bank;soundIcon()
- $('nav').innerHTML=tabs.map((name,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'">'+icons[i]+name+'</button>').join('')
+ $('#bank').innerHTML=(host?'<span class="stars">★ '+state.stars+'</span>':'')+block+state.bank;soundIcon()
+ $('nav').innerHTML=tabs.map((name,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'">'+icons[i]+name+(i&&items.some(it=>state.unlocks?.[it.id]?.ready&&(i===2?it.base:i===3?it.kind==='mythic':i===4?it.kind==='aura':i===5&&it.members))?'<em>!</em>':'')+'</button>').join('')
 }
 function idle(){
  phase='idle';tab=0;taps=0;result=null;silence();hud();visible(['targets','helpBtn'])
@@ -484,33 +460,41 @@ function idle(){
  positionButtons()
 }
 function mini(it){
- if(it.icon)return '<i>'+it.icon+'</i>'
+ if(it.icon)return '<i>'+(it.base?'<sup>♛</sup>':'')+it.icon+'</i>'
  if(it.kind==='skin'){
   let p=SKINS.find(s=>s.id===it.ref).p
   return icon('<rect x="5" y="8" width="30" height="25" rx="5" fill="'+(it.ref==='rainbow'?'#f57ad6':p[0])+'"/><rect x="9" y="12" width="22" height="15" rx="4" fill="#0b1433"/><path d="M15 17v5m10-5v5" stroke-width="3" stroke="'+p[3]+'"/><path d="M20 8V4"/><circle cx="20" cy="4" r="3" fill="'+p[4]+'"/>')
  }
- return icon('<rect x="6" y="2" width="28" height="36" rx="3" fill="'+(it.kind==='shiny'?'#ffcf22':'#96a7c4')+'"/><path d="M10 30V9L16 14H24L30 9V30Z" fill="'+it.color+'"/><path stroke="#fff" stroke-width="3" d="M14 19l4 2m4 0 4-2"/>')
+ return icon('<rect x="6" y="2" width="28" height="36" rx="3" fill="'+(it.kind==='mythic'?'#ce6eff':it.kind==='shiny'?'#ffcf22':'#96a7c4')+'"/><path d="M10 30V9L16 14H24L30 9V30Z" fill="'+it.color+'"/><path stroke="#fff" stroke-width="3" d="M14 19l4 2m4 0 4-2"/>')
+}
+function tile(o,it){
+ const got=state.owned[o.id],ready=state.unlocks?.[o.id]?.ready
+ const label=ready?'Claim!':got&&o.kind==='pet'&&!o.base?'×'+got:got?'✓':''
+ return '<button class="tile '+(o===it?'on ':'')+(ready?'ready':got?'':'locked')+'" style="--c:'+RARITY[o.rarity].color+'" data-item="'+o.id+'">'+mini(o)+'<span>'+o.name+'</span>'+(label?'<b>'+label+'</b>':'')+'</button>'
 }
 function gallery(i,selection){
+ const previous=tab
  tab=i;phase='gallery';hud();visible(['grid','rarity','name','detail','take'])
- const list=items.filter(it=>i===1?it.kind==='skin':i===2?it.kind==='pet':['shiny','card'].includes(it.kind))
+ const list=items.filter(it=>i===1?it.kind==='skin':i===2?it.kind==='pet':i===3?['shiny','card','mythic'].includes(it.kind):i===4?it.kind==='aura':it.members)
  const owned=list.filter(it=>state.owned[it.id])
- const it=selection||owned.find(o=>o.ref===state[o.kind])||owned[0]
+ const sorted=list.slice().sort((a,b)=>rank(b)-rank(a))
+ function rank(o){return state.unlocks?.[o.id]?.ready?3:state.owned[o.id]?2:o.base?0:1}
+ const it=selection||sorted.find(o=>state.unlocks?.[o.id]?.ready)||owned.find(o=>o.ref===state[o.kind]||o.id===state.displayCard)||sorted[0]
  display(it)
- $('#detail').textContent=it.kind==='card'?'Boss victory':it.kind==='shiny'?'Shiny edition':'Collected ×'+state.owned[it.id]
- $('#count').textContent=tabs[i]+'  ·  '+owned.length+' / '+list.length
- $('#list').innerHTML=[...owned,...list.filter(o=>!state.owned[o.id])].map(o=>{
-  const got=state.owned[o.id]
-  return '<button class="tile '+(got?(o===it?'on':''):'locked')+'" style="--c:'+RARITY[o.rarity].color+'" data-item="'+o.id+'">'+(got?mini(o)+o.name:'<i>?</i>'+RARITY[o.rarity].name)+'</button>'
- }).join('')
- if(!selection)$('#grid').scrollTop=0
+ const count=state.owned[it.id]
+ $('#detail').textContent=!count?state.unlocks?.[it.id]?.hint||'Find in a chest':it.base?'Evolved · '+PET_NAME(it.base):it.kind==='mythic'?'Mythic boss card':it.members?it.team:it.kind==='pet'?Math.min(3,count)+'/3 to evolve · '+count+' owned':it.kind==='card'?'Boss victory':it.kind==='shiny'?'Shiny edition':'Collected ×'+count
+ $('#count').textContent=tabs[i]+'  ·  '+owned.length+' / '+list.length+(host?'     ★ '+state.stars+' to spend':'')
+ $('#list').className=i===5?'teams':''
+ $('#list').innerHTML=i===5?list.map(o=>'<section><button class="team" data-item="'+o.id+'">'+o.icon+' '+o.team+' · '+o.members.filter(k=>state.owned[k]).length+'/5</button><div>'+o.members.map(k=>tile(find(k),it)).join('')+tile(o,it)+'</div></section>').join(''):sorted.map(o=>tile(o,it)).join('')
+ if(!selection||previous!==i)$('#grid').scrollTop=0
 }
+const PET_NAME=id=>find('pet:'+id).name
 $('#list').onclick=e=>{
- const el=e.target.closest('button');if(!el)return
+ const el=e.target.closest('[data-item]');if(!el)return
  const it=find(el.dataset.item)
- if(state.owned[it.id])gallery(tab,it)
- else $('#count').textContent=it.kind==='card'?'Beat '+it.name+' in Word Forge':'Find this '+it.rarity+' prize in a chest'
+ gallery(tab===5&&!it.members?(it.kind==='skin'?1:2):tab,it)
 }
+
 $('nav').onclick=e=>{
  const el=e.target.closest('button');if(!el)return
  tone(550);let i=+el.dataset.tab
@@ -519,7 +503,7 @@ $('nav').onclick=e=>{
 function help(index){
  if(phase!=='idle')return
  $('#help').hidden=false
- if(LIVE_VAULT)$('#tips').textContent=types.filter((_,i)=>index==null||index===i).map(k=>CHESTS[k].name+' — '+CHESTS[k].from+'.').join(' ')
+ if(LIVE_VAULT)$('#tips').textContent=(index==null?'Every 3 duplicates or 5 boss wins earns a star. Tap a locked prize to forge it. Collect 3 of a pet to evolve for free. You keep all copies. '+(state.copies%3)+'/3 duplicates · '+(state.wins%5)+'/5 wins. ':'')+types.filter((_,i)=>index==null||index===i).map(k=>CHESTS[k].name+' — '+CHESTS[k].from+'.').join(' ')
  else $('#reset').textContent='Reset demo'
 }
 $('#helpBtn').onclick=()=>help()
@@ -563,7 +547,7 @@ function spinning(){return phase==='opening'||phase==='reel'}
 const travel=18
 function startReel(){
  phase='reel';started=clock
- const pool=items.filter(it=>it.kind!=='card'&&it.ref!=='classic'&&it.id!==result.prize.id)
+ const pool=items.filter(it=>!it.base&&['pet','skin','shiny'].includes(it.kind)&&it.ref!=='classic'&&it.id!==result.prize.id)
  $('#strip').innerHTML=Array.from({length:travel+5},(_,i)=>{
   const it=i===travel+2?result.prize:pool.splice(floor(Math.random()*pool.length),1)[0]
   return '<div data-prize="'+it.id+'" style="--c:'+RARITY[it.rarity].color+'">'+mini(it)+'</div>'
@@ -592,7 +576,8 @@ function reveal(){
  phase='reward';started=clock;hud()
  const {prize,dupe,amount}=result
  visible(['rarity','name','detail','take']);display(prize)
- $('#detail').textContent=dupe?'Duplicate · +'+amount+' blocks including '+dupe+' bonus':'New!  ·  +'+amount+' blocks'
+ $('#detail').textContent=result.origin?(prize.base?'Evolved! Original kept':'Added to your collection!'):dupe?'Duplicate · +'+amount+' blocks including '+dupe+' bonus':'New!  ·  +'+amount+' blocks'
+ if(prize.rarity==='mythic')for(let i=0;i<6;i++)tone(330*2**(i/3),.45,i*.083)
  announce(prize.rarity)
 }
 
@@ -651,6 +636,8 @@ function treasure(age){
 function frame(ms){
  if(ms-clock*1000<30&&(phase==='idle'||phase==='gallery')){requestAnimationFrame(frame);return}
  clock=ms*.001
+ worn?.(clock)
+ previewAura?.(clock)
  const legendary=result?.prize.rarity==='legendary',duration=legendary?1.55:1.04
  if(phase==='opening'&&clock-started>=duration)startReel()
  if(phase==='reel')spin()

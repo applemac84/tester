@@ -4,7 +4,7 @@ const read=f=>fs.readFileSync(f,'utf8')
 const game=read('../docs/game.js')
 global.window={};require('../docs/words.js')
 const data=vm.runInNewContext(game.slice(game.indexOf('const RARITY ='),game.indexOf('const has = (id) => !!state.collection'))+';({RARITY,SKINS,PETS,CHESTS,ALL_ITEMS})',{DATA:window.GAME_DATA})
-if(data.ALL_ITEMS.length!==83)throw Error('Check the Word Forge catalogue')
+if(data.ALL_ITEMS.length!==200 || new Set(data.ALL_ITEMS.map(i=>i.id)).size!==200 || data.ALL_ITEMS.some(i=>i.members?.some(id=>!data.ALL_ITEMS.find(x=>x.id===id))))throw Error('Check the Word Forge catalogue')
 const live=process.argv.includes('--live')
 const sounds={}
 if(!live)for(const k of Object.keys(data.RARITY))sounds[k]=[1,2,3].map(i=>'data:audio/mpeg;base64,'+fs.readFileSync('../docs/audio/announce/'+k+'-'+i+'.mp3').toString('base64'))

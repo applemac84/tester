@@ -253,6 +253,7 @@
     ['announce.rare', 'Rare!'],
     ['announce.epic', 'Epic!'],
     ['announce.legendary', 'Legendary!'],
+    ['announce.mythic', 'Mythic!'],
     ['announce.boss_incoming', 'Boss incoming!'],
     ['announce.boss_defeated', 'Boss defeated!'],
     ['announce.comeback', 'Comeback King!'],
@@ -548,9 +549,11 @@
     const sk = (typeof SKIN_BY_ID !== 'undefined' && SKIN_BY_ID[skinId || state.skin]) || { id: 'classic', p: ['#ff9b3d', '#c56a18', '#3fb6c4', '#6ff0ff', '#ffd23f'] };
     const [head, shade, body, eye, ant] = sk.p;
     const defs = sk.id === 'rainbow' ? '<defs><linearGradient id="rb" x1="0" x2="1"><stop offset="0" stop-color="#ff4d4d"/><stop offset=".25" stop-color="#ffd23f"/><stop offset=".5" stop-color="#4cd38a"/><stop offset=".75" stop-color="#4f8ff7"/><stop offset="1" stop-color="#b46cff"/></linearGradient></defs>' : '';
-    const pet = !skinId && state.pet && typeof PET_BY_ID !== 'undefined' && PET_BY_ID[state.pet] ? `<span class="pet">${PET_BY_ID[state.pet].icon}</span>` : '';
+    const aura = !skinId && ITEM_BY_ID['aura:'+state.aura];
+    const orbit = aura ? '<g fill="'+aura.color+'"><animateTransform attributeName="transform" type="rotate" from="0 50 55" to="360 50 55" dur="8s" repeatCount="indefinite"/>'+Array.from({length:12},(_,i)=>'<path transform="rotate('+i*30+' 50 55)" d="M50 5l2 5 4 2-4 2-2 5-2-5-4-2 4-2Z"/>').join('')+'</g>' : '';
+    const pet = !skinId && state.pet && typeof PET_BY_ID !== 'undefined' && PET_BY_ID[state.pet] ? `<span class="pet">${PET_BY_ID[state.pet].base?'👑':''}${PET_BY_ID[state.pet].icon}</span>` : '';
     return h('div', { class: cls, html: `
-      <svg viewBox="0 0 100 110" width="100%" height="100%" aria-label="Rivet the robot">${defs}
+      <svg viewBox="0 0 100 110" width="100%" height="100%" aria-label="Rivet the robot">${defs}${orbit}
         <line x1="50" y1="6" x2="50" y2="20" stroke="#cfd6ea" stroke-width="4"/>
         <circle cx="50" cy="6" r="6" fill="${ant}"/>
         <rect x="18" y="20" width="64" height="42" rx="8" fill="${head}"/>
@@ -876,6 +879,7 @@
     common:    { name: 'Common',    color: '#9aa4bf', dupe: 3 },
     rare:      { name: 'Rare',      color: '#4f8ff7', dupe: 8 },
     epic:      { name: 'Epic',      color: '#b46cff', dupe: 20 },
+    mythic: { name: 'Mythic', color: '#d691ff', dupe: 0 },
     legendary: { name: 'Legendary', color: '#ffb627', dupe: 50 }
   };
   const RARITY_ORDER = ['common', 'rare', 'epic', 'legendary'];
@@ -911,20 +915,66 @@
     ['unicorn', 'Unicorn', '🦄', 'epic'], ['shark', 'Shark', '🦈', 'epic'], ['wolf', 'Wolf', '🐺', 'epic'], ['trex', 'T-Rex', '🦖', 'epic'],
     ['dragon', 'Dragon', '🐉', 'legendary'], ['alien', 'Alien', '👽', 'legendary'], ['star', 'Star Buddy', '🌟', 'legendary']
   ].map(([id, name, icon, rarity]) => ({ id, name, icon, rarity }));
+  // A set has two suits and three companions. Its aura is earned, never rolled.
+  const THEMES = [
+    ['Hero Squad','⚡','Bolt','Comet','#2076eb','#ff3a45','#ffeb42','Thunder Run',
+      [['falcon','🦅','#804521','wings'],['lion','🦁','#ffad13','mane'],['rhino','🦏','#8399b5','horn']]],
+    ['Lava Kingdom','🌋','Cinder','Obsidian','#ff650f','#492359','#ffde43','Lava Orbit',
+      [['salamander','🦎','#ff6027','spikes'],['scorpion','🦂','#b83236','claws'],['phoenix','🔥','#ffae0a','wings']]],
+    ['Galaxy Guardians','🪐','Nova','Orbit','#7035eb','#2a578c','#67faff','Star Dust',
+      [['jelly','🪼','#ea64ff','tentacles'],['whale','🐳','#458cec','fins'],['cometcat','🐈','#c695ff','ears']]],
+    ['Dino World','🦖','Fossil','Raptor','#d39c5e','#268756','#deff5c','Amber Sparks',
+      [['trike','🦕','#479674','horn'],['raptor','🦖','#acdc4e','spikes'],['ptero','🪽','#c67236','wings']]],
+    ['Shadow Ninjas','🥷','Nightfall','Smoke','#452097','#48516b','#f96cff','Shadow Mist',
+      [['bat','🦇','#7a66cc','wings'],['panther','🐈‍⬛','#393659','ears'],['cobra','🐍','#5fc034','mane']]],
+    ['Cyber Bots','🤖','Circuit','Pixel','#1ccec4','#2159ba','#baff18','Pixel Trail',
+      [['drone','🛸','#45bdf0','rotor'],['crab','🦀','#ea4934','claws'],['mech','🦾','#a8c5da','rotor']]],
+    ['Dragon Realm','🐲','Drake','Knight','#da2866','#374ba8','#ffcf55','Dragon Fire',
+      [['wyvern','🐲','#cc2653','wings'],['hydra','🐉','#10bb9f','hydra'],['griffin','🦅','#eeb651','mane']]]
+  ];
+  const AURAS = [
+    ['glow','Glow Bugs','✨','#ffe445',1],['bubbles','Bubbles','🫧','#45edff',4],
+    ['bloom','Bloom','🌸','#ff7cc5',8],['frost','Ice Storm','❄️','#a3edff',12],
+    ['splash','Tidal Wave','💧','#238eff',18],['sparks','Fireworks','🎆','#ff5858',25],
+    ['lucky','Lucky Leaves','🍀','#66fc52',35],['solar','Solar Crown','☀️','#ffb622',50]
+  ].map(([ref,name,icon,color,goal],i)=>({kind:'aura',id:'aura:'+ref,ref,name,icon,color,goal,style:i,rarity:i<3?'rare':i<6?'epic':'legendary'}));
+  for (const [team,icon,first,second,c,d,accent,name,animals] of THEMES) {
+    const members = [];
+    [first,second].forEach((label,i)=>{
+      const id = label.toLowerCase();
+      SKINS.push({id,name:label,team,rarity:i?'epic':'rare',p:[i?d:c,'#202348',i?c:d,accent,accent]});
+      members.push('skin:'+id);
+    });
+    animals.forEach(([id,icon,color,shape],i)=>{
+      const name = ({cometcat:'Comet Cat',trike:'Triceratops',ptero:'Pterodactyl',mech:'Mini Mech',jelly:'Moon Jelly'})[id] || id[0].toUpperCase()+id.slice(1);
+      PETS.push({id,name,icon,color,shape,team,accent,rarity:['common','rare','epic'][i]});
+      members.push('pet:'+id);
+    });
+    const ref = 'set_'+first.toLowerCase();
+    AURAS.push({kind:'aura',id:'aura:'+ref,ref,name,icon,color:c,accent,team,members,style:AURAS.length,rarity:'mythic'});
+  }
+  SKINS.push({id:'prism',name:'Prism',rarity:'legendary',p:['#84fcec','#403280','#ff49af','#fff786','#00ffff']},
+    {id:'eclipse',name:'Eclipse',rarity:'legendary',p:['#282341','#7e25bf','#fc811d','#ffc937','#ff734c']});
+  for (const pet of PETS.slice()) {
+    PETS.push({...pet,id:'evo_'+pet.id,base:pet.id,name:'Armoured '+pet.name,rarity:'legendary'});
+  }
+
   const SKIN_BY_ID = Object.fromEntries(SKINS.map((s) => [s.id, s]));
   const PET_BY_ID = Object.fromEntries(PETS.map((p) => [p.id, p]));
   const cardRarity = (i) => (i < 8 ? 'common' : i < 15 ? 'rare' : i < 22 ? 'epic' : 'legendary');
   const ALL_ITEMS = [].concat(
-    SKINS.map((s) => ({ id: 'skin:' + s.id, kind: 'skin', ref: s.id, name: s.name + ' skin', rarity: s.rarity })),
-    PETS.map((p) => ({ id: 'pet:' + p.id, kind: 'pet', ref: p.id, name: p.name, icon: p.icon, rarity: p.rarity })),
+    SKINS.map((s) => ({ id: 'skin:' + s.id, kind: 'skin', team:s.team, ref: s.id, name: s.name + ' skin', rarity: s.rarity })),
+    PETS.map((p) => ({ id: 'pet:' + p.id, kind: 'pet', base:p.base, team:p.team, ref: p.id, name: p.name, icon: p.icon, rarity: p.rarity })),
+    AURAS,
     DATA.levels.filter((l) => l.boss).flatMap((l, i) => [
       { id: 'card:' + l.id, kind: 'card', ref: l.id, name: l.boss.name, color: l.boss.color, rarity: cardRarity(i) },
+      { id: 'mythic:' + l.id, kind: 'mythic', ref:l.id, name:'Mythic '+l.boss.name, color:l.boss.color, rarity:'mythic' },
       { id: 'shiny:' + l.id, kind: 'shiny', ref: l.id, name: 'Shiny ' + l.boss.name, color: l.boss.color, rarity: 'epic' }
     ])
   );
   const ITEM_BY_ID = Object.fromEntries(ALL_ITEMS.map((i) => [i.id, i]));
   // Chests drop skins, pets and shiny cards. Normal boss cards come from beating bosses.
-  const CHEST_ITEMS = ALL_ITEMS.filter((i) => i.kind !== 'card' && i.id !== 'skin:classic');
+  const CHEST_ITEMS = ALL_ITEMS.filter((i) => ['skin','pet','shiny'].includes(i.kind) && !i.base && i.id !== 'skin:classic');
   const has = (id) => !!state.collection[id];
   const ownedCount = () => ALL_ITEMS.filter((i) => has(i.id)).length;
 
@@ -1053,7 +1103,7 @@
   function itemView(item, size) {
     const cls = 'item-view ' + (size || '');
     if (item.kind === 'skin') return h('div', { class: cls }, botSVG('skin-pic', item.ref));
-    if (item.kind === 'pet') return h('div', { class: cls + ' pet-pic' }, item.icon);
+    if (item.kind === 'pet' || item.kind === 'aura') return h('div', { class: cls + ' pet-pic' }, item.icon);
     return h('div', { class: cls + ' boss-card' + (item.kind === 'shiny' ? ' shiny' : ''), style: `--boss:${item.color}` },
       h('div', { class: 'boss-card-pic', html: bossSVG(item.color) }));
   }
@@ -1101,11 +1151,48 @@
     })) return null;
     return { item, isNew, blocks, dupe };
   }
+  // Derive progress from the original counters, including pre-upgrade saves.
+  function forgeProgress() {
+    const copies = CHEST_ITEMS.reduce((n,it)=>n+Math.max(0,(state.collection[it.id]||0)-1),0);
+    const wins = Object.values(state.bossWins).reduce((n,x)=>n+x,0);
+    const stars = Math.max(0,Math.floor(copies/3)+Math.floor(wins/5)-(state.starsUsed||0));
+    return {stars,copies,wins};
+  }
+  function unlockInfo(it) {
+    if (has(it.id)) return null;
+    if (it.kind==='card') return {hint:'Beat '+it.name};
+    if (it.kind==='mythic') {
+      const wins=state.bossWins[it.ref]||0;
+      return {ready:wins>=3 || (has('card:'+it.ref)&&has('shiny:'+it.ref)),hint:Math.min(3,wins)+'/3 wins or both cards'};
+    }
+    if (it.members) {
+      const n=it.members.filter(has).length;
+      return {ready:n===it.members.length,hint:it.team+' · '+n+'/5'};
+    }
+    if (it.goal) return {ready:state.opened>=it.goal,hint:Math.min(state.opened,it.goal)+'/'+it.goal+' chests opened'};
+    if (it.base) {
+      const n=state.collection['pet:'+it.base]||0;
+      return {ready:n>=3,cost:n>0&&n<3?3-n:0,hint:Math.min(n,3)+'/3 '+PET_BY_ID[it.base].name+' copies'};
+    }
+    return {cost:1,hint:'Find in a chest or forge'};
+  }
+  function claimItem(id,price) {
+    const item=ITEM_BY_ID[id];
+    if (!item) return false;
+    const info=unlockInfo(item);
+    if (!info || (!info.ready && !info.cost) || price!==(info.cost||0) || price>forgeProgress().stars) return false;
+    return commitLoot({...state,starsUsed:(state.starsUsed||0)+price,collection:{...state.collection,[id]:1}});
+  }
   function equip(item) {
-    if (!item || !has(item.id) || !['skin', 'pet'].includes(item.kind)) return false;
-    const value = item.kind === 'pet' && state.pet === item.ref ? null : item.ref;
+    if (!item || !has(item.id)) return false;
+    if (['card','shiny','mythic'].includes(item.kind)) {
+      return commitLoot({...state,displayCard:state.displayCard===item.id?null:item.id});
+    }
+    if (!['skin','pet','aura'].includes(item.kind)) return false;
+    const value = item.kind !== 'skin' && state[item.kind] === item.ref ? null : item.ref;
     return commitLoot({ ...state, [item.kind]: value });
   }
+
   // Little synth for chest sounds: notes = [frequency, ...]
   function sfx(notes, step, type, vol, len) {
     try {
@@ -1297,13 +1384,15 @@
       initial,
       read: () => ({
         chests: Object.keys(CHESTS).map(k => state.chests[k]), bank: state.bank,
-        owned: { ...state.collection }, skin: state.skin, pet: state.pet
+        owned: { ...state.collection }, skin: state.skin, pet: state.pet, aura:state.aura, displayCard:state.displayCard,
+        ...forgeProgress(), unlocks:Object.fromEntries(ALL_ITEMS.map(it=>[it.id,unlockInfo(it)]))
       }),
       open(type) {
         if (!ready || !view.isConnected) return null;
         const r = rollChest(type);
         return r && { id: r.item.id, dupe: r.dupe, amount: r.blocks + r.dupe };
       },
+      claim: (id,price) => ready && view.isConnected && claimItem(id,price),
       equip: id => ready && view.isConnected && equip(ITEM_BY_ID[id]),
       async announce(id) {
         const item = ITEM_BY_ID[id];
@@ -1338,28 +1427,32 @@
         h('div', { class: 'chest-count' }, n ? `× ${n}` : CHESTS[type].from));
     }));
 
-    const tabs = [['skin', 'Robot skins'], ['pet', 'Pets'], ['card', 'Boss cards']];
+    const tabs = [['skin', 'Robot skins'], ['pet', 'Pets'], ['card', 'Boss cards'], ['aura','Auras']];
     const tabsEl = h('div', { class: 'tabs' }, tabs.map(([k, label]) => {
-      const items = ALL_ITEMS.filter((i) => (k === 'card' ? i.kind === 'card' || i.kind === 'shiny' : i.kind === k));
+      const items = ALL_ITEMS.filter((i) => (k === 'card' ? ['card','shiny','mythic'].includes(i.kind) : i.kind === k));
       return h('button', { class: 'tab' + (lootTab === k ? ' on' : ''), onclick: () => { lootTab = k; beep('pop'); showSimpleLoot(); } },
         `${label} ${items.filter((i) => has(i.id)).length}/${items.length}`);
     }));
-    const items = ALL_ITEMS.filter((i) => (lootTab === 'card' ? i.kind === 'card' || i.kind === 'shiny' : i.kind === lootTab));
+    const items = ALL_ITEMS.filter((i) => (lootTab === 'card' ? ['card','shiny','mythic'].includes(i.kind) : i.kind === lootTab));
     const grid = h('div', { class: 'collect-grid' }, items.map((it) => {
       const got = has(it.id);
-      const using = (it.kind === 'skin' && state.skin === it.ref) || (it.kind === 'pet' && state.pet === it.ref);
-      const how = it.kind === 'card' ? `Beat ${it.name}` : 'Find in chests';
+      const using = ['skin','pet','aura'].includes(it.kind) ? state[it.kind]===it.ref : state.displayCard===it.id;
+      const info=unlockInfo(it);
+      const how = info && (info.ready ? 'Claim!' : info.hint + (info.cost ? ' · '+info.cost+' ★' : ''));
       return h('button', {
         class: `collect rar-${it.rarity}` + (got ? '' : ' missing') + (using ? ' using' : ''),
         style: `--rar:${RARITY[it.rarity].color}`,
         onclick: () => {
-          if (!got) { beep('bad'); notify(`${RARITY[it.rarity].name}. ${how}!`); return; }
-          if (it.kind === 'skin' || it.kind === 'pet') { equip(it); beep('pop'); showSimpleLoot(); }
-          else say(it.name);
+          if (!got) {
+            if (!info.ready && (!info.cost || info.cost>forgeProgress().stars)) return notify(how);
+            if (info.cost && !confirm('Use '+info.cost+' ★ for '+it.name+'?')) return;
+            if (claimItem(it.id,info.cost||0)) announce('announce.'+it.rarity);
+          } else equip(it);
+          beep('pop'); showSimpleLoot();
         }
       },
         got ? itemView(it) : h('div', { class: 'item-view mystery' }, '?'),
-        h('div', { class: 'collect-name' }, got ? it.name : '???'),
+        h('div', { class: 'collect-name' }, it.name),
         h('div', { class: 'collect-sub' }, using ? '✓ Using' : got ? RARITY[it.rarity].name : how));
     }));
 
@@ -1368,7 +1461,7 @@
       h('h1', { class: 'title' }, 'Loot'),
       botSVG('hero-bot'),
       chestRow,
-      h('h2', { class: 'section-title' }, `Collection ${ownedCount()} / ${ALL_ITEMS.length}`),
+      h('h2', { class: 'section-title' }, `Collection ${ownedCount()} / ${ALL_ITEMS.length} · ★ ${forgeProgress().stars}`),
       tabsEl, grid));
   }
 
@@ -2115,6 +2208,8 @@
   function houseSnapshot() {
     const prefs = state.fortress || {};
     return {
+      vault: { skin:state.skin, palette:SKIN_BY_ID[state.skin]?.p, pet:PET_BY_ID[state.pet],
+        aura:ITEM_BY_ID['aura:'+state.aura], card:has(state.displayCard)?ITEM_BY_ID[state.displayCard]:null },
       owned: state.owned.slice(), balance: state.bank, equipped: { ...state.equipped },
       featured: { ...prefs.featured }, night: !!prefs.night,
       wins: Array.isArray(prefs.wins) ? prefs.wins.slice() : [],

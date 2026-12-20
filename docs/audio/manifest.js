@@ -8,6 +8,7 @@ self.AUDIO_FILES = {
   'announce.common': ['audio/announce/common-1.mp3', 'audio/announce/common-2.mp3', 'audio/announce/common-3.mp3'],
   'announce.rare': ['audio/announce/rare-1.mp3', 'audio/announce/rare-2.mp3', 'audio/announce/rare-3.mp3'],
   'announce.epic': ['audio/announce/epic-1.mp3', 'audio/announce/epic-2.mp3', 'audio/announce/epic-3.mp3'],
+  'announce.mythic': ['audio/announce/mythic-1.mp3', 'audio/announce/mythic-2.mp3', 'audio/announce/mythic-3.mp3'],
   'announce.legendary': ['audio/announce/legendary-1.mp3', 'audio/announce/legendary-2.mp3', 'audio/announce/legendary-3.mp3'],
   'announce.boss_incoming': ['audio/announce/boss_incoming-1.mp3', 'audio/announce/boss_incoming-2.mp3', 'audio/announce/boss_incoming-3.mp3'],
   'announce.boss_defeated': ['audio/announce/boss_defeated-1.mp3', 'audio/announce/boss_defeated-2.mp3', 'audio/announce/boss_defeated-3.mp3'],

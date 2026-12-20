@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {companions} from '../vault/companions.js'
 import {sculpt,collectible} from './models.js';
 import {parts,byId,own,locked,isLook,buy,frame,copyHouse} from './shop.js';
 startHouse()
@@ -189,7 +190,7 @@ function island(){
  }
  animate(drops,t=>drops.position.y=-(t*3.1%2));
  active=terrain;
- for(const p of [[-10.6,1.4,1.7,1.18],[-9.7,.34,4.4,.83],[10.2,1.25,1.4,1.12],[9.3,0,5,.82],[11,1.2,-3,1.3],[-8,0,-5,1.5],[7,0,-6,1.45],[-4,0,-7,1.18],[-3.6,0,7.7,.56,true]])tree(...p);
+ for(const p of [[-10.6,1.4,1.7,1.18],[-9.7,.34,4.4,.83],[10.2,1.25,1.4,1.12],[9.3,0,5,.82],[11,1.2,-3,1.3],[-8,0,-5,1.5],[7,0,-6,1.45],[-4,0,-7,1.18],[LIVE_HOUSE&&state.vault?.pet?-6.35:-3.6,0,7.7,.56,true]])tree(...p);
  for(const a of [-1,1]){
   for(let i=0;i<6;i++)b(a*(2.8+i*.51),.29,3.38,.53,.55+rand()*.47,.73,pick(leaf));
   for(let i=0;i<4;i++)flower(a*(2.6+i*.65),.5,3.7)
@@ -591,8 +592,10 @@ function dragon(lift=0){
  })
 }
 function robot(){
+ const loot=LIVE_HOUSE&&state.vault
+ const [orange,gold,suit,ice,lemon]=(loot?.palette||[0xed7016,0xffac13,0x14abc6,0x53ffff,0xffea65]).map((c,i)=>String(c).startsWith('url')?(i?0x36c5ff:0xff4784):c)
  const o=rivet=batch(root,-1.31,.22,6.65);o.rotation.y=.075;o.scale.setScalar(1.16);
- b(0,.95,0,.91,.84,.65,0x14abc6);b(0,.65,0,1.01,.2,.75,steel);
+ b(0,.95,0,.91,.84,.65,suit);b(0,.65,0,1.01,.2,.75,steel);
  b(0,.98,.37,.5,.46,.12,steel);b(0,.98,.47,.28,.24,.09,lemon,true);
  b(0,1.33,0,1.08,.22,.81,scarlet);beam([0,1.29,-.36],[-1.03,.29,-.8],1.09,scarlet,.15);
  for(let a of [-1,1]){
@@ -611,11 +614,26 @@ function robot(){
  b(0,0,0,1.63,1.09,1.01,orange);b(0,.57,0,1.36,.14,.9,gold);
  b(0,0,.52,1.41,.81,.12,steel);b(0,0,.61,1.23,.71,.1,ink);
  for(let a of [-1,1]){
-  b(a*.29,.06,.68,.16,.29,.05,0x53ffff,true);glow(a*.29,.06,.74,ice,.45);
+  b(a*.29,.06,.68,.16,.29,.05,ice,true);glow(a*.29,.06,.74,ice,.45);
   b(a*.88,0,0,.21,.49,.51,steel);b(a*1.01,0,0,.11,.31,.33,ice,true);
   b(a*.58,.49,.53,.25,.08,.04,lemon)
  }
  b(0,-.18,.68,.23,.054,.04,ice,true);b(0,.87,0,.08,.54,.08,iron);b(0,1.17,0,.29,.29,.29,lemon,true);glow(0,1.17,0,gold,.77);
+ if(loot){
+  const models=companions({batch,b,beam,glow,shade,turn:a=>new T.Quaternion().setFromAxisAngle(V(0,0,1),a)})
+  active=o;models.suit(loot.skin,lemon,suit)
+  const orbit=models.aura(o,loot.aura)
+  if(orbit)animate(o,orbit)
+  if(loot.pet){
+   const buddy=models.pet(root,-3.22,.26,7.96,loot.pet,.166)
+   animate(buddy,t=>{buddy.position.y=.28+.12*Math.abs(sin(2*t));buddy.rotation.y=.34+.18*sin(t*2)})
+  }
+  if(loot.card){
+   const plaque=models.card(root,.9,.5,6.52,{...loot.card,trim:0x93bbec},.243)
+   animate(plaque,t=>{plaque.rotation.y=-.25+.22*sin(t*1.5);plaque.position.y=.55+.1*cos(t*2)})
+   batch(root,.9,.35,6.52);b(0,0,0,1.86,.29,1.3,steel);b(0,.15,0,1.71,.09,1.17,0xffcb38,true)
+  }
+ }
  hit(o,'rivet',0,1.46,0,2.33,3.31,1.7);
  animate(o,t=>{let q=age('rivet');o.position.y=.22+(q<1.5?1.39*abs(sin(q*TAU/1.5)):0);head.rotation.z=.09*sin(t*2);head.rotation.y=.17*cos(t*1.65);o.rotation.y=.075+(q<1.5?q*TAU/1.5:0)})
 }
