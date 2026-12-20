@@ -1,0 +1,57 @@
+/* Word Forge extras: secret codes, Silly or Sensible, session bonus */
+
+/* Secret codes */
+.code-card { border-color: #ffd23f; }
+.code-row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.code-input { flex: 1; min-width: 200px; font: inherit; font-size: 26px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase;
+  padding: 10px 14px; border-radius: 12px; border: 3px solid #ffd23f; background: #10162b; color: #fff; }
+.code-input::placeholder { color: rgba(255,255,255,0.35); font-size: 18px; letter-spacing: 1px; }
+.code-feedback { min-height: 26px; margin-top: 8px; font-size: 18px; font-weight: 700; }
+.code-feedback.warn { color: var(--warn); }
+.code-feedback.close { color: #6fe3ff; }
+.code-modal { max-width: 460px; }
+.code-burst { font-size: 90px; animation: pop-in 0.5s ease-out; }
+.code-shown { font-size: 30px; font-weight: 900; letter-spacing: 3px; background: #10162b; border: 3px dashed #ffd23f; border-radius: 12px; padding: 8px 18px; }
+.code-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.code-item { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: rgba(0,0,0,0.18); border-radius: 12px; padding: 8px 12px; }
+.code-item.used { opacity: 0.55; }
+.code-big { font-size: 22px; font-weight: 900; letter-spacing: 2px; min-width: 160px; }
+
+/* Adventure: mini-game buttons */
+.extras-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 900px; }
+.extras-btn { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border: 0; border-radius: 18px; font: inherit; font-size: 24px; font-weight: 900;
+  color: #1b1030; background: linear-gradient(135deg, #ffe066, #ff9bd2); box-shadow: inset 0 -6px 0 rgba(0,0,0,0.2); text-align: left; }
+.extras-btn small { display: block; font-size: 15px; font-weight: 700; opacity: 0.75; }
+.extras-icon { font-size: 44px; }
+
+/* Silly or Sensible */
+.silly-screen { display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 12px 18px 40px; max-width: 980px; margin: 0 auto; width: 100%; }
+.silly-top { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 12px; }
+.silly-progress { display: flex; gap: 6px; flex: 1; justify-content: center; }
+.silly-progress span { width: 26px; height: 12px; border-radius: 6px; background: rgba(255,255,255,0.18); }
+.silly-progress span.done { background: #4cd38a; }
+.silly-progress span.now { background: #ffd23f; }
+.silly-score { font-size: 28px; font-weight: 900; background: var(--panel-strong); border-radius: 999px; padding: 6px 16px; }
+.silly-prompt { font-size: 24px; color: var(--muted); text-align: center; }
+.silly-hint { font-size: 16px; color: var(--muted); }
+/* The sentence stays large, high-contrast and still while he reads */
+.silly-sentence { font-size: clamp(32px, 5.4vw, 54px); font-weight: 800; line-height: 1.45; text-align: center; display: flex; flex-wrap: wrap; gap: 0.18em 0.32em; justify-content: center;
+  background: #10162b; border-radius: 22px; padding: 26px 30px; width: 100%; }
+.silly-sentence .w { padding: 0 4px; border-radius: 10px; cursor: pointer; }
+.silly-sentence .w:active { background: var(--panel-strong); }
+.silly-sentence .w.silly-word { background: #ff9bd2; color: #1b1030; animation: wobble 0.6s ease-in-out; }
+.silly-sentence .w.nope { opacity: 0.45; }
+@keyframes wobble { 25% { transform: rotate(-8deg) scale(1.1); } 75% { transform: rotate(8deg) scale(1.1); } }
+.silly-buttons { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.silly-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 220px; padding: 16px 26px; border: 0; border-radius: 22px;
+  font: inherit; font-size: 30px; font-weight: 900; box-shadow: inset 0 -7px 0 rgba(0,0,0,0.22); }
+.silly-btn span { font-size: 54px; }
+.silly-btn.silly { background: #ff9bd2; color: #1b1030; }
+.silly-btn.sense { background: #4cd38a; color: #0f2a1b; }
+.silly-btn:active { transform: translateY(3px); }
+.silly-feedback { font-size: 24px; font-weight: 800; min-height: 32px; text-align: center; }
+.silly-feedback.big { font-size: 34px; }
+.silly-feedback.good { color: #4cd38a; }
+.silly-feedback.warn { color: var(--warn); }
+.silly-results { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.silly-big { font-size: 110px; animation: pop-in 0.5s ease-out; }

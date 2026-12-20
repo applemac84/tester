@@ -808,6 +808,7 @@
       DATA.levels.map((lv, i) => state.battles[lv.id] && levelUnlocked(i)
         ? h('button', { class: 'btn secondary small', onclick: () => showCamp(i) }, '⚔️ Resume ' + lv.boss.name)
         : null),
+      extras().adventureButtons?.() || '',
       levels
     ));
   }
@@ -1093,6 +1094,7 @@
 
   const STREAK_MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100];
   const DAILY_POOL = [
+    { ev: 'silly', text: () => 'Play a round of Silly or Sensible', n: [1, 1] },
     { ev: 'build', text: (n) => `Build ${n} words`, n: [6, 10] },
     { ev: 'read', text: (n) => `Read ${n} words out loud`, n: [3, 6] },
     { ev: 'clean', text: (n) => `Get ${n} right with no hints`, n: [6, 10] },
@@ -1141,17 +1143,39 @@
   }
   function streakNow() {
     const s = state.streak;
-    return s.last === dayKey() || s.last === yesterdayKey() ? s.count : 0;
+    return s.last === dayKey() || s.last === yesterdayKey() || shieldsCover(s.last) ? s.count : 0;
   }
   function notify(msg) {
     const t = h('div', { class: 'toast' }, msg);
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 2400);
   }
+  // Days between two dayKey() dates (local calendar days).
+  function daysBetween(a, b) {
+    const d = (k) => { const [y, m, dd] = k.split('-').map(Number); return new Date(y, m - 1, dd); };
+    return Math.round((d(b) - d(a)) / 86400000);
+  }
+  // Streak shields: one is added each week he plays (keeps at most 2). A shield
+  // covers a missed day automatically, so one quiet day never breaks the streak.
+  function shieldsCover(last) {
+    if (!last) return false;
+    const missed = daysBetween(last, dayKey()) - 1;
+    return missed >= 1 && missed <= (state.shields || 0);
+  }
   function touchDay() {
     const s = state.streak, today = dayKey();
     if (s.last === today) return;
-    s.count = s.last === yesterdayKey() ? s.count + 1 : 1;
+    const wk = weekKey();
+    if (state.shieldWeek !== wk) { state.shieldWeek = wk; state.shields = Math.min(2, (state.shields || 0) + 1); }
+    const wasCount = s.count;
+    let shielded = false;
+    if (s.last && s.last !== yesterdayKey() && s.count > 0 && shieldsCover(s.last)) {
+      state.shields -= daysBetween(s.last, today) - 1;
+      shielded = true;
+    }
+    s.count = s.last === yesterdayKey() || shielded ? s.count + 1 : 1;
+    if (shielded) setTimeout(() => notify(`🛡️ Your streak shield kept your ${s.count}-day streak going!`), 2900);
+    else if (s.count === 1 && wasCount > 1) setTimeout(() => notify('🔥 Welcome back! A new streak starts today.'), 300);
     s.last = today;
     s.best = Math.max(s.best || 0, s.count);
     state.weekly.quests.forEach((q) => { if (q.ev === 'day' && q.prog < q.goal) q.prog++; });
@@ -1615,9 +1639,11 @@
         h('div', null,
           h('div', { class: 'streak-num' }, `${streak} day${streak === 1 ? '' : 's'} in a row`),
           h('div', { class: 'q-sub' }, (playedToday ? 'You played today! ' : 'Play today to keep your streak! ') +
-            (next ? `${next} days = 🥇 Gold Chest` : '') + (s.best > 1 ? ` · Best: ${s.best}` : '')))),
+            (next ? `${next} days = 🥇 Gold Chest` : '') + (s.best > 1 ? ` · Best: ${s.best}` : '')),
+          state.shields ? h('div', { class: 'q-sub' }, `🛡️ ${state.shields} streak shield${state.shields === 1 ? '' : 's'}: covers a missed day automatically`) : '')),
       h('div', { class: 'quest-list' },
         giftCard,
+        extras().questCards?.() || '',
         h('h2', { class: 'section-title' }, 'Daily quests ', h('span', { class: 'q-sub' }, `new in ${hoursLeft}h`)),
         d.quests.map((q) => row(q, '+5 🧱', () => { q.claimed = true; earn(5); beep('coin'); save(); showQuests(); })),
         bonus,
@@ -2581,7 +2607,7 @@
       h('div', { class: 'card' }, h('h3', null, 'Voices & sounds'),
         h('p', null, 'Pick the reading voice, and record your own phonics sounds, announcer lines, boss intros and stories.'),
         h('button', { class: 'btn secondary small', onclick: showVoiceStudio }, '🎙 Voices & sounds')),
-      progress, reads, hints, log, settings, bonus, micTestCard(), data));
+      progress, reads, hints, log, settings, extras().parentCards?.() || '', bonus, micTestCard(), data));
     window.wordAudio?.update();
   }
 
@@ -2628,6 +2654,19 @@
     render();
     return card;
   }
+
+  // ------------------------------------------------------------------
+  // Bridge for game modes kept in their own files (extras.js). They read
+  // the live save through WordForge.state and save through these helpers.
+  // ------------------------------------------------------------------
+  function extras() { return window.WordForgeExtras || {}; }
+  window.WordForge = {
+    get state() { return state; },
+    save, commit: commitLoot, h, clear, say, beep, sfx, notify, earn, track, bankPill,
+    showHome, showQuests, showAdventure, showParent,
+    openChest: (type, exit) => showVault(type, exit || showHome),
+    dayKey, weekKey, levels: DATA.levels, chests: CHESTS
+  };
 
   initLoot();
   loadClips();

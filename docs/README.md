@@ -94,3 +94,12 @@ Parent screen → **🎙 Voices & sounds**:
 - **Record your own:** phonics sounds (played on the 2nd hint), announcer lines, boss intros and Speed Read stories. Recordings stay on the iPad (not in backups).
 
 Every sound plays, in order: your recording → a studio file → the iPad voice. To add studio files (for example made on the ElevenLabs website), see `docs/audio/VOICE-PACK.md` for the exact lines and file names, put the files under `docs/audio/`, list them in `docs/audio/manifest.js`, and bump `VERSION` in `sw.js`. Studio files are saved on the iPad for offline play.
+
+## Secret codes, Silly or Sensible, streak shields, session bonus
+
+These live in `extras.js`, `extras.css` and `silly.js` (separate from `game.js`).
+
+- **Secret codes:** parent screen → 🔑 Secret codes. Type a code (or 🎲 Make one from words he has practised), pick a reward (chest or blocks), and hide it somewhere he has to read it: a note, a book, a lunchbox. He types it in **Quests → Secret code**. Single use; capitals, spaces and punctuation don't matter; a near miss gets a "so close" hint, never a penalty.
+- **Silly or Sensible:** Adventure → 🤪. Eight sentences per round, half silly, half sensible (including tricky-but-true ones). Sometimes he taps the word that makes it silly for a bonus. Sentences are not read aloud automatically; tapping a word says it. Edit sentences in `silly.js`.
+- **Streak shields:** one is added each week he plays (up to 2). A shield covers a missed day automatically; a longer break just starts a new streak with a "welcome back".
+- **Reading-session bonus:** parent screen → ⏱. After 15 minutes (adjustable, or off) of active reading in a day, a Silver Chest appears at the next natural break with "take a break or keep going". Only time on reading screens with recent taps counts. Once a day.
