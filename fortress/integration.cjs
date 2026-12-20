@@ -70,11 +70,11 @@ const old={v:2,bank:137,earned:2010,owned:['walls','walls_wood','roof','roof_red
    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
    upgrading=false
    await page.evaluate(async()=>{const registration=await navigator.serviceWorker.getRegistration();await registration.update()})
-   await page.waitForFunction(async()=> (await caches.keys()).includes('word-forge-v25')&&!(await caches.keys()).includes('word-forge-v20'))
+   await page.waitForFunction(async()=> (await caches.keys()).includes('word-forge-v26')&&!(await caches.keys()).includes('word-forge-v20'))
    await page.reload()
    await enter()
    assert.deepEqual(await saved(),prior)
-   console.log('PASS exact save after a v20 purchase and v25 service worker upgrade')
+   console.log('PASS exact save after a v20 purchase and v26 service worker upgrade')
   }
   await seed(old)
   const initial=await saved()
@@ -99,7 +99,7 @@ const old={v:2,bank:137,earned:2010,owned:['walls','walls_wood','roof','roof_red
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),demoKey),demo)
   await tap('#menu')
   await page.locator('.house-btn,.sky-link').first().waitFor()
-  assert.equal(await page.locator('.bank-n').first().textContent(),'129')
+  assert.match(await page.locator('.bank-n,.sky-counter[aria-label$=" blocks"]').first().textContent(),/129$/)
   await page.reload();await enter()
   assert.equal((await saved()).bank,129)
   console.log('PASS',url,'partial save, cancel, purchase, duplicate, equip, trophy, dragon, back and reload')

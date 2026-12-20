@@ -51,7 +51,7 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
   upgrading=false
   await p.reload()
   await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()})
-  await p.waitForFunction(async()=>(await caches.keys()).includes('word-forge-v25')&&!(await caches.keys()).includes('word-forge-v24'),null,{timeout:90000})
+  await p.waitForFunction(async()=>(await caches.keys()).includes('word-forge-v26')&&!(await caches.keys()).includes('word-forge-v24'),null,{timeout:90000})
   await p.reload()
   assert.deepEqual(await read(),before)
   console.log('v24 save retained')

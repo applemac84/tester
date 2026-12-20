@@ -729,6 +729,13 @@
   }
 
   let disposeLobby = null;
+  // iPads only allow speech after one utterance started directly by a tap.
+  let speechUnlocked = false;
+  function unlockSpeech() {
+    if (speechUnlocked || !('speechSynthesis' in window)) return;
+    speechUnlocked = true;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+  }
   function showHome() {
     clear();
     const levels = DATA.levels;
@@ -742,6 +749,7 @@
     holdToOpen(gear, showParent);
     const go = fn => () => {
       beep('pop');
+      unlockSpeech();
       if (actx?.state === 'suspended') actx.resume().catch(() => {});
       fn();
     };
@@ -750,8 +758,9 @@
     const side = (id,name,n,fn) => h('button',{class:'sky-panel sky-side '+id,onclick:go(fn)},icon(id),name,n?h('b',null,n):'');
     const hero = h('div',{class:'sky-stage'},botSVG('hero-bot'));
     const title = h('img',{class:'sky-logo',src:'sky/logo.webp',alt:'Word Forge · Sky Kingdom'});
-    const profile = h('button',{class:'sky-profile sky-panel',onclick:go(showAdventure),'aria-label':'Anders, '+completed+' of '+total+' levels complete'},
-      icon('robot'),h('span',null,'Anders',h('small',null,'Lv '+(next>=0?next+1:total),
+    const player = (state.settings.playerName || '').trim() || 'Player';
+    const profile = h('button',{class:'sky-profile sky-panel',onclick:go(showAdventure),'aria-label':player+', '+completed+' of '+total+' levels complete'},
+      icon('robot'),h('span',null,player,h('small',null,'Lv '+(next>=0?next+1:total),
         h('i',null,h('b',{style:'width:'+(100*completed/total)+'%'})))));
     const lobby = h('main',{class:'sky-home'},title,hero,
       h('div',{class:'sky-head'},profile,counter('🔥',streakNow(),'day streak',showQuests),counter('🧱',state.bank,'blocks',showHouse),
@@ -2523,7 +2532,11 @@
     const modeSel = h('div', { class: 'row', style: 'justify-content:flex-start' },
       ['together', 'solo'].map((m) => h('button', { class: 'chip' + (state.settings.mode === m ? ' sel' : ''), onclick: () => { state.settings.mode = m; save(); showParent(); } },
         m === 'together' ? '👥 With a grown-up' : '🙋 Solo')));
-    const settings = h('div', { class: 'card' }, h('h3', null, 'Reading out loud'),
+    const nameField = h('label', { class: 'toggle' },
+      h('span', null, 'Player name', h('div', { style: 'font-size:14px;color:var(--muted)' }, 'Shown on the home screen. Saved only on this iPad.')),
+      h('input', { type: 'text', maxlength: '20', value: state.settings.playerName || '', placeholder: 'Player', class: 'voice-select',
+        onchange: (e) => { state.settings.playerName = e.target.value.trim().slice(0, 20); save(); } }));
+    const settings = h('div', { class: 'card' }, h('h3', null, 'Reading out loud'), nameField,
       h('p', null, 'With a grown-up: you listen and tap ✓. Solo: the player records themselves, hears it back, then hears the right reading. (Also switchable on the home screen.)'),
       modeSel,
       toggle('Solo: use speech-to-text instead (experimental)', 'speechCheck',
