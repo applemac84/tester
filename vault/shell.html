@@ -51,6 +51,16 @@ h2{font-size:2rem;color:#ffe064}p{font-size:1.06rem;margin:.75rem 0;line-height:
 #warning,#error{position:fixed;bottom:0;left:0;background:#160d23;padding:.5rem}
 @media(orientation:portrait){#grid{width:94%;right:3%;bottom:14%;top:50%}#hud.gallery #name,#hud.gallery #detail,#hud.gallery #rarity,#hud.gallery #take{left:50%;max-width:94%}#hud.gallery #rarity{top:11%}#hud.gallery #name{top:35%}#hud.gallery #detail{top:39%}#hud.gallery #take{top:43%}#instruction{top:21%}#caption{top:27%}}
 @media(max-width:600px),(max-height:500px){:root{font-size:clamp(10px,2.6vmin,13px)}h1{font-size:2.24rem}#bank{font-size:1.45rem}#detail{font-size:1.12rem}#take{bottom:6%}nav{bottom:.78rem}#grid{bottom:20%}#helpBtn{top:4.7rem}}
+#reel{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:min(88vw,110vh);border:.36rem solid #ffcd4b;border-radius:1.6rem;background:linear-gradient(#04132b,#264886 48%,#04132b);box-shadow:0 0 0 .33rem #261437,0 .65rem 0 #92390a,0 1rem 4rem #00112ffe}
+#window{overflow:hidden;border-radius:1.2rem;position:relative}
+#strip{display:flex;will-change:transform}
+#strip div{flex:0 0 20%;aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(ellipse at center,var(--c),transparent 68%);border-right:2px solid #ffffff24}
+#strip svg{width:72%}
+#strip i{font-size:min(10vw,13vh)}
+#window:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#020821ed,transparent 35%,transparent 65%,#020821ed)}
+#marker{position:absolute;top:-5%;bottom:-5%;left:40%;width:20%;border:.3rem solid #fff392;border-radius:1rem;box-shadow:0 0 1.2rem #ffba00,inset 0 0 1rem #ffba00}
+#marker:before,#marker:after{content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);border:1rem solid transparent;border-top-color:#fff392}
+#marker:after{top:auto;bottom:0;transform:translateX(-50%) rotate(180deg)}
 </style></head>
 <body><div id="scene"></div>
 <div id="hud">
@@ -59,6 +69,7 @@ h2{font-size:2rem;color:#ffe064}p{font-size:1.06rem;margin:.75rem 0;line-height:
 <div id="targets"></div><div id="instruction" hidden></div><div id="caption" hidden></div><button id="target" aria-label="Unlock chest" hidden></button><button id="skip" class="dark" hidden>Cancel</button>
 <div id="rarity" hidden></div><div id="name" aria-live="polite" hidden></div><div id="detail" hidden></div><div id="take" hidden></div>
 <div id="grid" hidden><div id="count"></div><div id="list"></div></div>
+<div id="reel" hidden aria-label="Revealing prize"><div id="window"><div id="strip"></div></div><div id="marker"></div></div>
 <nav></nav></div>
 <div id="help" hidden><section class="dark"><h2>Sky Jungle</h2><p>Tap a chest three times to unlock it. Your first gold chest holds a Legendary dragon!</p><p>Wear a skin, choose a pet or turn a boss card. This demo has its own chests and blocks. Your reading game stays the same.</p>
 <div class="row"><button id="refill" class="btn gold">+3 of each</button><button id="reset" class="btn dark">Reset demo</button></div>

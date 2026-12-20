@@ -6,12 +6,41 @@ const clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
 const find=id=>items.find(i=>i.id===id)
 const types=Object.keys(CHESTS),storage='word-forge.sky-jungle.demo.1'
 function fresh(){return {bank:840,chests:[2,1,1],skin:'classic',pet:'fox',first:true,owned:Object.fromEntries(items.filter(i=>['classic','ice','lava','mint','fox','bee','panda','unicorn'].includes(i.ref)||(i.kind==='card'||i.kind==='shiny')&&items.indexOf(i)<43).map(i=>[i.id,1]))}}
-let state=fresh()
-try{state=JSON.parse(localStorage.getItem(storage))||state}catch{}
+let state
 function save(){try{localStorage.setItem(storage,JSON.stringify(state))}catch{$('#warning').hidden=false}}
+function roll(index){
+ const box=CHESTS[types[index]],guaranteed=index===2&&state.first
+ let r=Math.random()*100,key='common'
+ for(const [k,chance] of Object.entries(box.odds)){r-=chance;if(r<0){key=k;break}}
+ const pool=items.filter(it=>it.rarity===key&&it.kind!=='card'&&it.ref!=='classic')
+ const newItems=pool.filter(it=>!state.owned[it.id]),source=newItems.length&&Math.random()<.7?newItems:pool
+ const prize=guaranteed?find('pet:dragon'):source[floor(Math.random()*source.length)]
+ if(guaranteed)state.first=false
+ const dupe=state.owned[prize.id]?RARITY[prize.rarity].dupe:0
+ const [a,z]=box.blocks,amount=a+floor(Math.random()*(z-a+1))+dupe
+ state.bank+=amount;state.chests[index]--;state.owned[prize.id]=(state.owned[prize.id]||0)+1
+ save();return {prize,dupe,amount}
+}
+
+function startVault(){
+const host=LIVE_VAULT?window.frameElement?.wordForgeVault:null
+if(LIVE_VAULT&&!host){
+ $('#warning').hidden=false
+ return
+}
+state=LIVE_VAULT?host.read():fresh()
+if(!LIVE_VAULT)try{state=JSON.parse(localStorage.getItem(storage))||state}catch{}
+function refresh(){
+ state={...host.read(),mute:state.mute}
+}
 let renderer
-try{renderer=new T.WebGLRenderer({alpha:true,antialias:true})}catch(e){$('#error').hidden=false;throw e}
+try{renderer=new T.WebGLRenderer({alpha:true,antialias:true})}catch{
+ if(host)host.fallback()
+ else $('#error').hidden=false
+ return
+}
 $('#scene').append(renderer.domElement)
+if(host)renderer.domElement.addEventListener('webglcontextlost',host.fallback)
 
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=false;
@@ -374,7 +403,7 @@ const icons=[
 ]
 const tabs=['Chests','Skins','Pets','Boss Cards']
 let voice
-function silence(){voice?.stop();voice=null}
+function silence(){if(host)return host.stop();voice?.stop();voice=null}
 let ctx
 function tone(hz,d=.17,delay=0){
  if(state.mute)return
@@ -385,6 +414,7 @@ function tone(hz,d=.17,delay=0){
 }
 async function announce(k){
  if(state.mute)return
+ if(host)return host.announce(result.prize.id)
  const reward=result
  try{
   const file=await fetch(pick(voices[k]))
@@ -392,19 +422,6 @@ async function announce(k){
   if(state.mute||reward!==result)return
   voice=ctx.createBufferSource();voice.buffer=clip;voice.connect(ctx.destination);voice.start()
  }catch{tone(990)}
-}
-function roll(index){
- const box=CHESTS[types[index]],guaranteed=index===2&&state.first
- let r=Math.random()*100,key='common'
- for(const [k,chance] of Object.entries(box.odds)){r-=chance;if(r<0){key=k;break}}
- const pool=items.filter(it=>it.rarity===key&&it.kind!=='card'&&it.ref!=='classic')
- const newItems=pool.filter(it=>!state.owned[it.id]),source=newItems.length&&Math.random()<.7?newItems:pool
- const prize=guaranteed?find('pet:dragon'):source[floor(Math.random()*source.length)]
- if(guaranteed)state.first=false
- const dupe=state.owned[prize.id]?RARITY[prize.rarity].dupe:0
- const [a,z]=box.blocks,amount=a+floor(Math.random()*(z-a+1))+dupe
- state.bank+=amount;state.chests[index]--;state.owned[prize.id]=(state.owned[prize.id]||0)+1
- save();return {prize,dupe,amount}
 }
 let phase='idle',tab=0,chosen=0,taps=0,lastTap=-100,clock=0,started=0,result=null,current,showpiece,angle=0,paused=false
 const showcase=new T.Scene(),front=new T.PerspectiveCamera(30,1,.01,100)
@@ -436,8 +453,15 @@ function display(it){
  $('#take').innerHTML='<button id="equip" class="btn gold">'+action+'</button>'+(tab?'':'<button class="btn dark" id="done">Done</button>')
  $('#equip').onclick=()=>{
   if(!['skin','pet'].includes(it.kind)){angle+=PI;return}
-  state[it.kind]=using&&it.kind==='pet'?null:it.ref
-  tone(780);save();equipFigures()
+  if(LIVE_VAULT){
+   const ok=host.equip(it.id)
+   refresh()
+   if(!ok){equipFigures();idle();return}
+  }else{
+   state[it.kind]=using&&it.kind==='pet'?null:it.ref
+   save()
+  }
+  tone(780);equipFigures()
   if(tab)gallery(tab,it);else idle()
  }
  if(!tab)$('#done').onclick=idle
@@ -492,20 +516,27 @@ $('nav').onclick=e=>{
  tone(550);let i=+el.dataset.tab
  if(i)gallery(i);else idle()
 }
-function help(){if(phase==='idle'){$('#help').hidden=false;$('#reset').textContent='Reset demo'}}
-$('#helpBtn').onclick=help
+function help(index){
+ if(phase!=='idle')return
+ $('#help').hidden=false
+ if(LIVE_VAULT)$('#tips').textContent=types.filter((_,i)=>index==null||index===i).map(k=>CHESTS[k].name+' — '+CHESTS[k].from+'.').join(' ')
+ else $('#reset').textContent='Reset demo'
+}
+$('#helpBtn').onclick=()=>help()
 $('#return').onclick=()=>$('#help').hidden=true
+if(!LIVE_VAULT){
 $('#refill').onclick=()=>{state.chests=state.chests.map(v=>v+3);save();idle();$('#return').click();tone(831)}
 $('#reset').onclick=()=>{
  if($('#reset').textContent!=='Reset now?'){$('#reset').textContent='Reset now?';return}
  state=fresh();save();equipFigures();idle();$('#return').click()
 }
-$('#sound').onclick=()=>{state.mute=!state.mute;soundIcon();silence();tone(580);save()}
-$('#back').onclick=()=>phase==='idle'?help():phase==='opening'?reveal():idle()
-$('#skip').onclick=()=>phase==='opening'?reveal():idle()
+}
+$('#sound').onclick=()=>{state.mute=!state.mute;soundIcon();silence();tone(580);if(!LIVE_VAULT)save()}
+$('#back').onclick=()=>phase==='idle'?(host?host.exit():help()):spinning()?reveal():idle()
+$('#skip').onclick=()=>spinning()?reveal():idle()
 $('#targets').onclick=e=>{
  let button=e.target.closest('button');if(!button)return
- chosen=+button.dataset.box;if(!state.chests[chosen]){help();return}
+ chosen=+button.dataset.box;if(!state.chests[chosen]){help(chosen);return}
  phase='charge';taps=0;lastTap=-100;started=clock
  visible(['target','instruction','caption','skip']);$('#skip').textContent='Cancel';knock()
 }
@@ -516,14 +547,49 @@ function knock(){
  $('#instruction').textContent=taps===1?'Two more taps!':'One more tap!'
  $('#caption').textContent='◆ '.repeat(taps)+'◇ '.repeat(3-taps)
  if(taps===3){
-  phase='opening';started=clock;result=roll(chosen);hud();visible(['skip'])
+  if(LIVE_VAULT){
+   const reward=host.open(types[chosen])
+   refresh()
+   if(!reward){equipFigures();idle();return}
+   result={...reward,prize:find(reward.id)}
+  }else result=roll(chosen)
+  phase='opening';started=clock;visible(['skip'])
   $('#skip').textContent='Skip'
   for(let j=0;j<5;j++)tone(260*2**(j/4),.59,.16*j)
  }
 }
+function spinning(){return phase==='opening'||phase==='reel'}
+// The reward is already saved. The reel only animates the trip to its centre tile.
+const travel=18
+function startReel(){
+ phase='reel';started=clock
+ const pool=items.filter(it=>it.kind!=='card'&&it.ref!=='classic'&&it.id!==result.prize.id)
+ $('#strip').innerHTML=Array.from({length:travel+5},(_,i)=>{
+  const it=i===travel+2?result.prize:pool.splice(floor(Math.random()*pool.length),1)[0]
+  return '<div data-prize="'+it.id+'" style="--c:'+RARITY[it.rarity].color+'">'+mini(it)+'</div>'
+ }).join('')
+ $('#reel').hidden=false
+ $('#strip').style.transform='translateX(0)'
+ previousSlot=0
+}
+let previousSlot=0
+function spin(){
+ const elapsed=clock-started
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const t=reduced?1:clamp(elapsed/2.35)
+ const offset=travel*(1-(1-t)**2.3)
+ $('#strip').style.transform='translateX('+(-20*offset)+'%)'
+ const slot=Math.round(offset)
+ if(slot!==previousSlot){
+  tone(slot===travel?880:360+slot*14,.08)
+  previousSlot=slot
+ }
+ if(elapsed>(reduced?.45:2.72))reveal()
+}
 function reveal(){
- if(phase!=='opening')return
- phase='reward';started=clock
+ if(!spinning())return
+ $('#reel').hidden=true
+ phase='reward';started=clock;hud()
  const {prize,dupe,amount}=result
  visible(['rarity','name','detail','take']);display(prize)
  $('#detail').textContent=dupe?'Duplicate · +'+amount+' blocks including '+dupe+' bonus':'New!  ·  +'+amount+' blocks'
@@ -586,8 +652,9 @@ function frame(ms){
  if(ms-clock*1000<30&&(phase==='idle'||phase==='gallery')){requestAnimationFrame(frame);return}
  clock=ms*.001
  const legendary=result?.prize.rarity==='legendary',duration=legendary?1.55:1.04
- if(phase==='opening'&&clock-started>=duration)reveal()
- const opening=phase==='opening',age=clock-started,active=opening||phase==='charge'||phase==='reward'
+ if(phase==='opening'&&clock-started>=duration)startReel()
+ if(phase==='reel')spin()
+ const opening=spinning(),age=phase==='reel'?duration:clock-started,active=opening||phase==='charge'||phase==='reward'
  const zoom=active?(phase==='charge'?ease(age/.45):1):0
  view(zoom)
  const power=opening?ease(age/duration*1.63):0
@@ -620,4 +687,12 @@ function frame(ms){
  requestAnimationFrame(frame)
 }
 addEventListener('resize',resize)
-resize();idle();requestAnimationFrame(frame)
+resize();idle()
+if(host){
+ host.ready()
+ const index=types.indexOf(host.initial)
+ if(index>=0&&state.chests[index])document.querySelectorAll('.chest')[index].click()
+}
+requestAnimationFrame(frame)
+}
+startVault()

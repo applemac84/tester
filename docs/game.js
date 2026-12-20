@@ -688,7 +688,7 @@
         h('button', { class: 'btn house-btn', onclick: () => { beep('pop'); showHouse(); } }, '🏠 My House'),
         h('button', { class: 'btn house-btn', onclick: () => { beep('pop'); showReads(); } }, '⏱ Speed Reads'),
         h('button', { class: 'btn house-btn has-badge', onclick: () => { beep('pop'); showQuests(); } }, '📜 Quests', badge(questBadge())),
-        h('button', { class: 'btn house-btn has-badge', onclick: () => { beep('pop'); showLoot(); } }, '🎁 Loot', badge(chestCount()))),
+        h('button', { class: 'btn house-btn has-badge', onclick: () => { beep('pop'); showLoot(); } }, '🎁 The Vault', badge(chestCount()))),
       DATA.levels.map((lv, i) => state.battles[lv.id] && levelUnlocked(i)
         ? h('button', { class: 'btn secondary small', onclick: () => showCamp(i) }, '⚔️ Resume ' + lv.boss.name)
         : null),
@@ -1029,7 +1029,7 @@
     state.chests = Object.assign({ wood: 0, silver: 0, gold: 0 }, state.chests);
     state.collection = state.collection || {};
     state.streak = Object.assign({ count: 0, best: 0, last: null }, state.streak);
-    state.collection['skin:classic'] = 1;
+    if (!has('skin:classic')) state.collection['skin:classic'] = 1;
     DATA.levels.forEach((l) => { if (state.bossWins[l.id] && !has('card:' + l.id)) state.collection['card:' + l.id] = 1; });
     if (!SKIN_BY_ID[state.skin]) state.skin = 'classic';
     if (state.pet && !PET_BY_ID[state.pet]) state.pet = null;
@@ -1059,30 +1059,52 @@
   }
 
   // ---------- opening a chest ----------
+  // Commit the entire change together. Never spend a chest on a failed write.
+  function commitLoot(next) {
+    try {
+      const current = localStorage.getItem(STORE_KEY);
+      if (current !== lastSaved) {
+        if (current && JSON.parse(current)?.v === 2) {
+          state = load();
+          lastSaved = current;
+        }
+        notify('Progress changed. Please check your loot and try again.');
+        return false;
+      }
+      persist(next);
+      state = next;
+      return true;
+    } catch (e) {
+      notify('Could not save. Your loot has not changed.');
+      return false;
+    }
+  }
   function rollChest(type) {
+    if (!Object.hasOwn(CHESTS, type) || !(state.chests[type] > 0)) return null;
     const c = CHESTS[type];
-    state.chests[type] = Math.max(0, (state.chests[type] || 0) - 1);
     let roll = Math.random() * 100, rarity = 'common';
     for (const k of RARITY_ORDER) { if (roll < c.odds[k]) { rarity = k; break; } roll -= c.odds[k]; }
     const rigged = !!state.nextLegend;
-    if (rigged) { rarity = 'legendary'; state.nextLegend = false; }
+    if (rigged) rarity = 'legendary';
     const pool = CHEST_ITEMS.filter((i) => i.rarity === rarity);
     const fresh = pool.filter((i) => !has(i.id));
     const from = fresh.length && (rigged || Math.random() < 0.7) ? fresh : pool;
     const item = rigged && !has('pet:dragon') ? ITEM_BY_ID['pet:dragon'] : from[Math.floor(Math.random() * from.length)];
     const isNew = !has(item.id);
-    state.collection[item.id] = (state.collection[item.id] || 0) + 1;
     const blocks = c.blocks[0] + Math.floor(Math.random() * (c.blocks[1] - c.blocks[0] + 1));
     const dupe = isNew ? 0 : RARITY[rarity].dupe;
-    earn(blocks + dupe);
-    state.opened = (state.opened || 0) + 1;
-    save();
+    if (!commitLoot({
+      ...state, nextLegend: false, opened: (state.opened || 0) + 1,
+      chests: { ...state.chests, [type]: state.chests[type] - 1 },
+      collection: { ...state.collection, [item.id]: (state.collection[item.id] || 0) + 1 },
+      bank: state.bank + blocks + dupe, earned: state.earned + blocks + dupe
+    })) return null;
     return { item, isNew, blocks, dupe };
   }
   function equip(item) {
-    if (item.kind === 'skin') state.skin = item.ref;
-    if (item.kind === 'pet') state.pet = state.pet === item.ref ? null : item.ref;
-    save();
+    if (!item || !has(item.id) || !['skin', 'pet'].includes(item.kind)) return false;
+    const value = item.kind === 'pet' && state.pet === item.ref ? null : item.ref;
+    return commitLoot({ ...state, [item.kind]: value });
   }
   // Little synth for chest sounds: notes = [frequency, ...]
   function sfx(notes, step, type, vol, len) {
@@ -1131,6 +1153,7 @@
   function openChest(type, after) {
     if (!state.chests[type]) return;
     const result = rollChest(type);          // decided now, so the glow can hint at it
+    if (!result) return after();
     const rank = RARITY_ORDER.indexOf(result.item.rarity);
     let taps = 0, shown = -1;
     const fx = h('div', { class: 'loot-fx' });
@@ -1246,13 +1269,69 @@
 
   // ---------- loot screen: chests + collection ----------
   let lootTab = 'skin';
-  function showLoot() {
+  function showLoot() { showVault(null, showHome); }
+
+  function claimChest(type, changes) {
+    const chests = { ...state.chests, [type]: state.chests[type] + 1 };
+    if (!commitLoot({ ...state, ...changes, chests })) return showQuests();
+    showVault(type, showQuests);
+  }
+
+  function showVault(initial, exit) {
+    clear();
+    const view = h('iframe', { title: 'Sky Jungle Vault', class: 'fortress-view' });
+    const waiting = h('div', { class: 'home', style: 'justify-content:center' },
+      h('h2', null, 'Opening the Vault…'),
+      h('button', { class: 'btn secondary', onclick: fallback }, 'Open simple loot'));
+    let ready = false, audio;
+    function stop() {
+      audio?.stop();
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+    }
+    function fallback() {
+      if (!view.isConnected) return;
+      stop();
+      showSimpleLoot();
+    }
+    view.wordForgeVault = {
+      initial,
+      read: () => ({
+        chests: Object.keys(CHESTS).map(k => state.chests[k]), bank: state.bank,
+        owned: { ...state.collection }, skin: state.skin, pet: state.pet
+      }),
+      open(type) {
+        if (!ready || !view.isConnected) return null;
+        const r = rollChest(type);
+        return r && { id: r.item.id, dupe: r.dupe, amount: r.blocks + r.dupe };
+      },
+      equip: id => ready && view.isConnected && equip(ITEM_BY_ID[id]),
+      async announce(id) {
+        const item = ITEM_BY_ID[id];
+        if (!view.isConnected || !item || !has(id)) return;
+        stop();
+        const session = audio = wordHighlighter([], () => null);
+        await playLine('announce.' + item.rarity, RARITY[item.rarity].name + '!', 1, session);
+        if (!session.cancelled && view.isConnected) say(item.name + '!');
+      },
+      stop,
+      ready() { ready = true; waiting.remove(); view.style.visibility = 'visible'; },
+      exit() { if (view.isConnected) { stop(); exit(); } },
+      fallback
+    };
+    view.style.visibility = 'hidden';
+    view.onload = () => { if (!ready) fallback(); };
+    view.onerror = fallback;
+    view.src = 'vault/live.html';
+    app.append(waiting, view);
+  }
+
+  function showSimpleLoot() {
     clear();
     const chestRow = h('div', { class: 'chest-row' }, Object.keys(CHESTS).map((type) => {
       const n = state.chests[type] || 0;
       return h('button', {
         class: 'chest-btn' + (n ? ' ready' : ' empty'),
-        onclick: () => { if (n) { beep('pop'); openChest(type, showLoot); } else { beep('bad'); notify(`${CHESTS[type].from} to get one!`); } }
+        onclick: () => { if (n) { beep('pop'); openChest(type, showSimpleLoot); } else { beep('bad'); notify(`${CHESTS[type].from} to get one!`); } }
       },
         h('div', { class: 'chest-pic', html: chestSVG(type) }),
         h('div', { class: 'chest-name' }, CHESTS[type].name),
@@ -1262,7 +1341,7 @@
     const tabs = [['skin', 'Robot skins'], ['pet', 'Pets'], ['card', 'Boss cards']];
     const tabsEl = h('div', { class: 'tabs' }, tabs.map(([k, label]) => {
       const items = ALL_ITEMS.filter((i) => (k === 'card' ? i.kind === 'card' || i.kind === 'shiny' : i.kind === k));
-      return h('button', { class: 'tab' + (lootTab === k ? ' on' : ''), onclick: () => { lootTab = k; beep('pop'); showLoot(); } },
+      return h('button', { class: 'tab' + (lootTab === k ? ' on' : ''), onclick: () => { lootTab = k; beep('pop'); showSimpleLoot(); } },
         `${label} ${items.filter((i) => has(i.id)).length}/${items.length}`);
     }));
     const items = ALL_ITEMS.filter((i) => (lootTab === 'card' ? i.kind === 'card' || i.kind === 'shiny' : i.kind === lootTab));
@@ -1275,7 +1354,7 @@
         style: `--rar:${RARITY[it.rarity].color}`,
         onclick: () => {
           if (!got) { beep('bad'); notify(`${RARITY[it.rarity].name}. ${how}!`); return; }
-          if (it.kind === 'skin' || it.kind === 'pet') { equip(it); beep('pop'); showLoot(); }
+          if (it.kind === 'skin' || it.kind === 'pet') { equip(it); beep('pop'); showSimpleLoot(); }
           else say(it.name);
         }
       },
@@ -1317,11 +1396,11 @@
       ? h('div', { class: 'quest-card claimed' }, h('div', { class: 'q-main' }, h('div', { class: 'q-text' }, '🎁 Daily gift'), h('div', { class: 'q-sub' }, 'Come back tomorrow for another one!')), h('div', { class: 'q-done' }, '✓'))
       : h('div', { class: 'quest-card ready gift' },
         h('div', { class: 'q-main' }, h('div', { class: 'q-text' }, '🎁 Daily gift'), h('div', { class: 'q-sub' }, 'A free chest every day!')),
-        h('button', { class: 'btn claim-btn', onclick: () => { d.gift = true; state.chests.wood++; save(); openChest('wood', showQuests); } }, 'Open!'));
+        h('button', { class: 'btn claim-btn', onclick: () => { claimChest('wood', { daily: { ...d, gift: true } }); } }, 'Open!'));
 
     const allDone = d.quests.every((q) => q.prog >= q.goal);
     const bonus = row({ text: 'Finish all 3 daily quests', prog: d.quests.filter((q) => q.prog >= q.goal).length, goal: 3, claimed: d.bonus },
-      '🥈 chest', () => { d.bonus = true; state.chests.silver++; save(); openChest('silver', showQuests); });
+      '🥈 chest', () => { claimChest('silver', { daily: { ...d, bonus: true } }); });
     if (!allDone && !d.bonus) bonus.classList.remove('ready');
 
     app.appendChild(h('div', { class: 'home quest-screen' },
@@ -1339,7 +1418,9 @@
         d.quests.map((q) => row(q, '+5 🧱', () => { q.claimed = true; earn(5); beep('coin'); save(); showQuests(); })),
         bonus,
         h('h2', { class: 'section-title' }, 'Weekly quests ', h('span', { class: 'q-sub' }, `new in ${daysLeft} day${daysLeft === 1 ? '' : 's'}`)),
-        state.weekly.quests.map((q) => row(q, '🥇 chest', () => { q.claimed = true; state.chests.gold++; save(); openChest('gold', showQuests); })))));
+        state.weekly.quests.map((q) => row(q, '🥇 chest', () => { claimChest('gold', {
+          weekly: { ...state.weekly, quests: state.weekly.quests.map(task => task === q ? { ...task, claimed: true } : task) }
+        }); })))));
   }
 
   function holdToOpen(btn, fn) {
