@@ -320,7 +320,7 @@
       h('div', { class: 'modal code-modal' },
         h('div', { class: 'code-burst' }, '🎉'),
         h('div', { class: 'modal-title' }, 'Great reading session!'),
-        h('div', { class: 'prompt' }, `You read for ${mins} minutes today. That's a Silver Chest!`),
+        h('div', { class: 'prompt' }, `You read for ${mins} minute${mins === 1 ? '' : 's'} today. That's a Silver Chest!`),
         h('div', { class: 'prompt' }, 'Take a break, or keep going. It\'s up to you!'),
         h('div', { class: 'row' },
           h('button', { class: 'btn', onclick: () => { overlay.remove(); WF.openChest('silver', WF.showHome); } }, '🥈 Open it'),
