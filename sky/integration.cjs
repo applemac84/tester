@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{
  await shot('Landscape')
  assert.equal(await p.locator('.sky-stage canvas').count(),1)
  await p.setViewportSize({width:768,height:1024});await shot('Portrait')
- await tap('.sky-link');await p.waitForSelector('.level-card')
+ await tap('.sky-link');await p.waitForSelector('.am-stop')
  await tap('[aria-label="Home"]')
  await p.setViewportSize({width:1024,height:768})
  await tap('.scroll');await p.waitForSelector('.quest-screen')

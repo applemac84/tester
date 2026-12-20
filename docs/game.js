@@ -779,7 +779,29 @@
     } catch (e) { console.warn('Using simple Rivet', e); }
   }
 
-  function showAdventure() {
+  function showAdventure({ focus, victory } = {}) {
+    clear();
+    // Keep the list usable during a partial update, or on older browsers.
+    if (window.ForgeAdventure && window.ResizeObserver && window.HTMLDialogElement?.prototype.showModal &&
+        getComputedStyle(document.documentElement).getPropertyValue('--adventure-ready')) {
+      try {
+        disposeLobby = ForgeAdventure.mount({
+          app, h, state, levels: DATA.levels, patternLabel, unlocked: levelUnlocked, focus, victory,
+          sound() { unlockSpeech(); beep('pop'); },
+          changeMode(selected) {
+            const mode = state.settings.mode === 'solo' ? 'together' : 'solo';
+            if (commitLoot({ ...state, settings: { ...state.settings, mode } })) showAdventure({focus:selected});
+          },
+          home: showHome, fallback: showAdventureList, silly: extras().playSilly, dash: extras().playDash,
+          play: playLevel, camp: showCamp, fight: bossFight, loot: showLoot, house: showHouse
+        });
+        return;
+      } catch (e) { console.warn('Using adventure list', e); }
+    }
+    showAdventureList();
+  }
+
+  function showAdventureList() {
     clear();
     const together = state.settings.mode === 'together';
     const modeBtn = h('button', {
@@ -1241,6 +1263,7 @@
     DATA.levels.forEach((l) => { if (state.bossWins[l.id] && !has('card:' + l.id)) state.collection['card:' + l.id] = 1; });
     if (!SKIN_BY_ID[state.skin]) state.skin = 'classic';
     if (state.pet && !PET_BY_ID[state.pet]) state.pet = null;
+    window.ForgeAdventure?.credit(state, DATA.levels);
     if (!state.lootIntro) { state.lootIntro = true; state.chests.silver += 1; state.chests.wood += 2; }
     ensureQuests();
     save();
@@ -1772,7 +1795,7 @@
     narrate(['boss.' + level.id, 'announce.boss_incoming'], boss.name + ' is here!');
     app.appendChild(h('div', { class: 'stage' },
       h('div', { class: 'prompt big' }, 'Level done! ', h('b', null, `+${earnedRun} 🧱`)),
-      h('div', { class: 'boss-pic warn-in', html: bossSVG(boss.color) }),
+      h('div', { class: 'boss-pic warn-in', html: window.ForgeAdventure?.picture(index) || bossSVG(boss.color) }),
       h('h1', { class: 'title' }, `${boss.name} is here!`),
       h('div', { class: 'prompt' }, `Build words fast to beat it. You have ${BOSS.seconds} seconds and ${BOSS.strikes} strikes!`),
       h('div', { class: 'row' },
@@ -1853,7 +1876,7 @@
     const hpText = h('div', { class: training ? 'prompt' : 'hp-text' });
     const timeFill = h('div', { class: 'time-fill' });
     const timeText = h('div', { class: 'time-text' });
-    const pic = h('div', { class: 'boss-pic', html: bossSVG(boss.color) });
+    const pic = h('div', { class: 'boss-pic', html: window.ForgeAdventure?.picture(index) || bossSVG(boss.color) });
     const fx = h('div', { class: 'boss-fx' });
     const area = h('div', { class: 'boss-area' });
 
@@ -2022,6 +2045,7 @@
       state.bossWins[level.id] = (state.bossWins[level.id] || 0) + 1;
       state.chests.wood++;
       const loot = ['📦 +1 Wood Chest'];
+      window.ForgeAdventure?.won(index, state, DATA.levels, loot);
       if (battle.rounds && !state.comebacks[level.id]) {
         state.comebacks[level.id] = true;
         state.chests.silver++;
@@ -2051,6 +2075,7 @@
             h('button', { class: 'btn', onclick: showLoot }, '🎁 Open chest'),
             h('button', { class: 'btn secondary', onclick: () => bossFight(index) }, '⚔️ Fight again'),
             h('button', { class: 'btn secondary', onclick: showHouse }, '🏠 My House'),
+            h('button', { class: 'btn secondary', onclick: () => showAdventure({victory:index}) }, 'Adventure'),
             h('button', { class: 'btn secondary', onclick: showHome }, 'Done'))
         ));
       }, 1300);

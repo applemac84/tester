@@ -2,6 +2,12 @@
 
 A small phonics game for iPad. A robot builds a bridge one block at a time; each block is earned by reading or building a word.
 
+## Adventure
+
+Tap Adventure to visit Sky Islands (1–8), Star Quest (9–15) or Wild Rail Run (16–23). Swipe sideways or use the arrows to explore. Choose a stop and tap Play. The Chapters menu shows progress, prizes, blocks and shortcuts to the Vault and house.
+
+The maps use the original save, level IDs and boss battles. Finishing a reading level opens the next stop even if you want to fight the boss later. Resume returns to a saved fight with its existing health and powers. Each defeated boss earns one map crown. Collect every crown in a chapter for a trophy on its chapter card and a skin, pet and aura in the Vault. Earlier wins count automatically. The original level list is available automatically if the map cannot load.
+
 ## What's in a level (about 10 minutes)
 
 1. **Build the word** (4): hear a word, build it from letter blocks. One word is review from the level before.
