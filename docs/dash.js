@@ -163,6 +163,7 @@
       const blocks = Math.min(20, words) + (best ? 5 : 0);
       WF.commit({ ...S(), bank: S().bank + blocks, earned: S().earned + blocks,
         dash: { best: Math.max(prev, score), bestWords: Math.max((S().dash && S().dash.bestWords) || 0, words), played: ((S().dash && S().dash.played) || 0) + 1 } });
+      setTimeout(() => WF.track(score >= 15 ? ['dash', 'dash15'] : 'dash'), 0);   // after the results screen, so the quest voice isn't cut off
       WF.beep(best || !prev ? 'win' : 'good');
       WF.clear();
       app.appendChild(h('div', { class: 'dash-screen dash-results' },

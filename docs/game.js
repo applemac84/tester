@@ -834,6 +834,7 @@
       h('div', { class: 'home-top' }, h('button', { class: 'icon-btn', onclick: showHome }, '⬅️'), bankPill()),
       h('h1', { class: 'title' }, 'Speed Reads'),
       h('p', { class: 'lead' }, 'Read the story out loud. Then read it again and beat your time!'),
+      extras().readsHeader?.() || '',
       h('div', { class: 'story-list' }, cards)));
   }
 
@@ -887,6 +888,7 @@
     const back = h('button', { class: 'icon-btn', onclick: () => {
       stopPreview();
       clearInterval(timer);
+      ghost?.stop();
       showReads();
     } }, '⬅️');
     const bar = h('div', { class: 'read-actions' }, hear, go);
@@ -895,7 +897,7 @@
       h('h2', null, story.title + ' · Read ' + round + ' of ' + total),
       clock, passage, bar));
 
-    let t0 = 0, timer = null;
+    let t0 = 0, timer = null, ghost = null;
     let preview = null;
     function onVisibilityChange() {
       if (document.hidden) stopPreview();
@@ -924,10 +926,12 @@
         if ('speechSynthesis' in window) speechSynthesis.cancel();
         if (passage.getBoundingClientRect().top < 0) passage.scrollIntoView({ block: 'start' });
         t0 = Date.now(); beep('pop');
+        ghost = extras().readStart?.(story, passage) || null;
         hear.remove(); go.textContent = '✅ Done!'; go.classList.add('good-btn');
         timer = setInterval(() => { clock.textContent = fmt((Date.now() - t0) / 1000); }, 250);
       } else {
         clearInterval(timer);
+        ghost?.stop();
         markMisses((Date.now() - t0) / 1000);
       }
     };
@@ -952,6 +956,17 @@
       clear();
       const correct = words.length - missed.size;
       const wpm = Math.round(correct * 60 / Math.max(seconds, 1));
+      // Nobody reads aloud faster than about 250 words a minute: a tap on Done
+      // before the story was read is not saved (it would spoil the best and the charts).
+      if (wpm > 250) {
+        app.appendChild(h('div', { class: 'read-screen' },
+          h('h2', null, 'Whoa, super fast! ⚡'),
+          h('p', { class: 'lead' }, 'Read the whole story out loud, then tap Done.'),
+          h('div', { class: 'read-actions' },
+            h('button', { class: 'btn', onclick: () => playRead(story, round) }, '🔁 Try again'),
+            h('button', { class: 'btn secondary', onclick: showReads }, 'Back'))));
+        return;
+      }
       const rec = state.reads[story.id] || { best: 0, runs: [] };
       const prevBest = rec.best;
       const isBest = wpm > prevBest;
@@ -976,6 +991,8 @@
         h('p', { class: 'lead' }, fmt(seconds) + ' · ' + missed.size + ' missed'),
         h('p', { class: 'lead' }, cmp),
         h('p', { class: 'lead' }, '+' + gain + ' blocks' + (isBest && prevBest ? ' and a 📦 Wood Chest!' : '')),
+        ghost?.verdict(seconds) || '',
+        extras().storyChart?.(story) || '',
         h('div', { class: 'read-actions' },
           round < total ? h('button', { class: 'btn', onclick: () => playRead(story, round + 1) }, '🔁 Read again (' + (round + 1) + ' of ' + total + ')') : '',
           h('button', { class: 'btn secondary', onclick: showReads }, 'Done'))));
@@ -1095,6 +1112,8 @@
   const STREAK_MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100];
   const DAILY_POOL = [
     { ev: 'silly', text: () => 'Play a round of Silly or Sensible', n: [1, 1] },
+    { ev: 'dash', text: (n) => n === 1 ? 'Play a round of Word Dash' : `Play Word Dash ${n} times`, n: [1, 2] },
+    { ev: 'dash15', text: () => 'Score 15+ points in one Word Dash', n: [1, 1] },
     { ev: 'build', text: (n) => `Build ${n} words`, n: [6, 10] },
     { ev: 'read', text: (n) => `Read ${n} words out loud`, n: [3, 6] },
     { ev: 'clean', text: (n) => `Get ${n} right with no hints`, n: [6, 10] },
@@ -1106,6 +1125,7 @@
     { ev: 'speedRead', text: (n) => n === 1 ? 'Do a Speed Read' : `Do ${n} Speed Reads`, n: [1, 2] }
   ];
   const WEEKLY_POOL = [
+    { ev: 'dash', text: (n) => `Play Word Dash ${n} times`, n: [4, 5] },
     { ev: 'day', text: (n) => `Play on ${n} different days`, n: [4, 4] },
     { ev: 'bossWin', text: (n) => `Beat ${n} bosses`, n: [5, 7] },
     { ev: 'speedRead', text: (n) => `Do ${n} Speed Reads`, n: [5, 6] },

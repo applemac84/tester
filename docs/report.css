@@ -1,0 +1,41 @@
+/* Teacher report: a white printable page */
+.rp-wrap { width: 100%; padding: 16px; display: flex; justify-content: center; }
+.rp-paper { width: 100%; max-width: 860px; background: #ffffff; color: #1b2440; border-radius: 14px; padding: 28px 34px; display: flex; flex-direction: column; gap: 18px; font-size: 16px; line-height: 1.45; }
+.rp-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.rp-head h1 { margin: 0; font-size: 28px; color: #1b2440; }
+.rp-sub { color: #5b6478; font-size: 15px; }
+.rp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.rp-tile { border: 1px solid #e3e7ef; border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; }
+.rp-tile b { font-size: 28px; color: #2257b0; }
+.rp-tile span { font-size: 13px; color: #5b6478; }
+.rp-section h2 { font-size: 20px; margin: 4px 0 8px; color: #1b2440; border-bottom: 2px solid #e3e7ef; padding-bottom: 4px; }
+.rp-note { font-size: 13px; color: #5b6478; margin: 6px 0; }
+.rp-chart .wf-chart { display: block; max-height: 230px; }
+.rp-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 6px; }
+.rp-table th { text-align: left; color: #5b6478; font-weight: 700; border-bottom: 1px solid #e3e7ef; padding: 5px 6px; }
+.rp-table td { border-bottom: 1px solid #f0f2f7; padding: 5px 6px; }
+.rp-words { display: flex; flex-wrap: wrap; gap: 6px; }
+.rp-words span { border: 1px solid #e3e7ef; border-radius: 8px; padding: 3px 9px; font-weight: 700; }
+
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #ffffff !important; }
+  body * { visibility: hidden; }
+  .rp-paper, .rp-paper * { visibility: visible; }
+  .rp-paper { position: absolute; left: 0; top: 0; max-width: none; padding: 0; border-radius: 0; }
+  .no-print, .toast { display: none !important; }
+  /* compact, so it fits on one or two pages */
+  .rp-paper { font-size: 11.5px; gap: 9px; }
+  .rp-head h1 { font-size: 20px; }
+  .rp-sub { font-size: 11px; }
+  .rp-tiles { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .rp-tile { padding: 5px 8px; }
+  .rp-tile b { font-size: 18px; }
+  .rp-tile span { font-size: 10px; }
+  .rp-section h2 { font-size: 14px; margin: 2px 0 4px; break-after: avoid; }
+  .rp-chart .wf-chart { max-height: 135px; }
+  .rp-note { font-size: 9.5px; margin: 3px 0; }
+  .rp-table { font-size: 10px; }
+  .rp-table th, .rp-table td { padding: 1.5px 5px; }
+  .rp-words span { padding: 1px 6px; font-size: 10.5px; }
+}

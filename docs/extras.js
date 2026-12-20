@@ -252,7 +252,7 @@
       const best = total > prev;
       WF.commit({ ...S(), bank: S().bank + blocks, earned: S().earned + blocks,
         silly: { best: Math.max(prev, total), played: ((S().silly && S().silly.played) || 0) + 1 } });
-      WF.track('silly');
+      setTimeout(() => WF.track('silly'), 0);   // after the results screen, so the quest voice isn't cut off
       WF.beep(best ? 'win' : 'good');
       screen(
         h('div', { class: 'silly-results' },
@@ -293,14 +293,20 @@
     return S().session;
   }
   setInterval(() => {
-    if (!target()) return;
+    // Counting continues when the bonus is off or already earned (the report uses it).
     const s = session();
-    if (!s.awarded && document.visibilityState === 'visible' && Date.now() - lastInput < 20000 && app.querySelector(READING)) {
+    if (document.visibilityState === 'visible' && Date.now() - lastInput < 20000 && app.querySelector(READING)) {
       s.secs++;
-      if (++unsaved >= 15) { unsaved = 0; WF.save(); }
-      if (s.secs >= target()) pending = true;
+      if (++unsaved >= 15) {
+        unsaved = 0;
+        // Minutes of active reading per day, for the teacher report (last 120 days).
+        const log = { ...(S().sessionLog || {}), [s.day]: Math.round(s.secs / 60) };
+        S().sessionLog = Object.fromEntries(Object.entries(log).sort().slice(-120));
+        WF.save();
+      }
+      if (!s.awarded && s.secs >= target()) pending = true;
     }
-    if (pending && !s.awarded && !document.querySelector('.overlay') && app.querySelector(BREAKS)) {
+    if (pending && target() && !s.awarded && !document.querySelector('.overlay') && app.querySelector(BREAKS)) {
       pending = false;
       awardSession();
     }

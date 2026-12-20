@@ -107,3 +107,18 @@ These live in `extras.js`, `extras.css` and `silly.js` (separate from `game.js`)
 ## Word Dash
 
 Adventure → ⚡ Word Dash (`dash.js`, `dash.css`). 90 seconds to build as many words as possible from levels he has finished. No losing: a wrong block wiggles and resets the combo; if he's stuck for 6 seconds the next block glows. Combos: 3 clean words in a row = 2 points a word, 6 = 3 points. Up to 20 blocks a round (+5 for a new best). Each word counts toward "build" and "no hints" quests.
+
+## Speed Reads progress, ghost racer, more stories
+
+- **Ghost racer** (`reads.js`): from the second read of a story, a 👻 bar above the story moves at his previous pace. The words themselves never move. After the read: "You beat your ghost by N seconds!" or "The ghost won this time".
+- **Progress**: the Speed Reads screen shows best / latest / number of reads and a chart of his best words-per-minute each day; each result screen charts that story's reads.
+- **8 longer stories** (`stories2.js`, 82–87 words) unlock with levels 12–22. They have no studio narration yet, so "Hear it first" uses the iPad voice.
+- A read faster than 250 words a minute (Done tapped before reading) isn't saved.
+
+## Teacher report
+
+Parent screen → 📄 Teacher report (`report.js`, `report.css`). Reading speed over time, accuracy, practice minutes per day (last 14 days), levels, words that needed help, and game scores. Built on the iPad from the local save and never sent anywhere; **Print / Save as PDF** gives about two pages.
+
+## Word Dash quests
+
+Daily: "Play a round of Word Dash", "Score 15+ points in one Word Dash". Weekly: "Play Word Dash 4–5 times".

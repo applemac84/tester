@@ -1,0 +1,21 @@
+/* Speed Reads plus: progress panel, charts, ghost racer */
+.reads-panel { width: 100%; max-width: 900px; background: var(--panel); border-radius: 18px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; }
+.reads-panel.small { max-width: 640px; }
+.reads-title { font-size: 20px; font-weight: 800; }
+.reads-note { font-size: 18px; color: var(--muted); text-align: center; padding: 6px; }
+.reads-tiles { display: flex; gap: 12px; flex-wrap: wrap; }
+.reads-tile { flex: 1; min-width: 120px; background: rgba(0,0,0,0.2); border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; }
+.reads-tile b { font-size: 34px; line-height: 1.1; color: #ffd23f; }
+.reads-tile span { font-size: 14px; color: var(--muted); }
+.reads-chart .wf-chart { display: block; }
+.reads-chart .pt:hover circle:last-of-type, .reads-chart .pt:active circle:last-of-type { r: 7; }
+.reads-brag { font-size: 20px; font-weight: 800; color: #4cd38a; text-align: center; }
+
+.ghost-bar { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 6px; }
+.ghost-track { height: 16px; border-radius: 8px; background: rgba(255,255,255,0.12); position: relative; }
+.ghost-fill { height: 100%; width: 0; border-radius: 8px; background: linear-gradient(90deg, rgba(180,200,255,0.25), rgba(220,230,255,0.6)); position: relative; transition: width 0.2s linear; }
+.ghost-icon { position: absolute; right: -14px; top: -12px; font-size: 28px; }
+.ghost-label { font-size: 17px; color: var(--muted); text-align: center; }
+.ghost-done .ghost-label { color: var(--warn); }
+.ghost-verdict { font-weight: 800; }
+.ghost-verdict.won { color: #4cd38a; }
