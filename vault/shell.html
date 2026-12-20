@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Sky Jungle • The Vault</title>
+<style>
+@font-face{font-family:N;src:url(data:font/woff2;base64,FONTDATA) format('woff2');font-weight:900}
+*{box-sizing:border-box;margin:0;font:900 1em N,system-ui;color:#fff9e9;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+:root{font-size:clamp(13px,2.16vmin,24px);--navy:#071637;--sun:#ffcd2e;--edge:max(1rem,env(safe-area-inset-top))}
+body{overscroll-behavior:none;overflow:hidden;background:linear-gradient(#1676e7,#45d7ff 29%,#fef6cc 57%,#9ee8ff 80%);height:100dvh}
+[hidden]{display:none!important}
+#scene,canvas,#hud{position:fixed;inset:0;height:100%;width:100%;touch-action:none}
+#hud,#targets{pointer-events:none}
+button,nav,#grid{pointer-events:auto;touch-action:manipulation}
+button{cursor:pointer;border:0;background:none;line-height:1.05;padding:0}
+button:active{scale:.94}button:focus-visible{outline:3px solid white}
+.dark,.chest span,#grid,.tile,nav{background:linear-gradient(#254476,#122855 45%,#071638);border:.12rem solid #90afd6;box-shadow:inset 0 .15rem 0 #ffffff27,0 .18rem 0 #02112f,0 .38rem .65rem #00172f54}
+header{position:absolute;top:var(--edge);left:1.15rem;right:1.15rem;display:flex;align-items:center;gap:.7rem}
+.circle{border-radius:50%;width:3.25rem;height:3.25rem;display:grid;place-items:center;font-size:2.05rem}
+h1,#instruction,#name,#detail,#rarity,#caption{paint-order:stroke fill;-webkit-text-stroke:.22em var(--navy);text-shadow:0 .11em var(--navy),0 .16em .22em #00122c82}
+h1{font-size:3rem;line-height:1;letter-spacing:-.055em}
+#helpBtn{position:absolute;top:4.95rem;left:5.14rem;border-radius:1.2rem;padding:.39rem 1rem;font-size:1rem;color:#ffe36e}
+#bank{margin-left:auto;display:flex;gap:.25rem;align-items:center;font-size:1.8rem;padding:.1rem .88rem .1rem .3rem;border-radius:2rem}
+#bank svg{width:2.8rem;height:2.74rem}
+svg{display:block}
+nav{position:absolute;display:flex;left:50%;transform:translateX(-50%);bottom:max(1.2rem,env(safe-area-inset-bottom));width:min(95vw,38rem);padding:.25rem;gap:.22rem;border-radius:1.6rem}
+nav button{flex:1;border-radius:1.35rem;border:.132rem solid transparent;font-size:1.22rem;text-shadow:0 .12em #030f24;letter-spacing:-.035em;display:grid;justify-items:center;padding:.15rem 0 .31rem;white-space:nowrap}
+nav svg{width:3.28rem;height:3.1rem;filter:drop-shadow(0 .16rem .12rem #0009)}
+nav .on,.tile.on{border-color:#ffed89;background:linear-gradient(#d6900a,#864113);box-shadow:0 0 .66rem #ffc400,inset 0 0 .5rem #ffc400}
+.chest{position:absolute;display:flex;align-items:end;justify-content:center;transform:translate(-50%,-100%);filter:drop-shadow(0 .17rem .24rem #02122d88)}
+.chest span{white-space:nowrap;border-color:#ffda62;border-radius:.76em;display:block;width:91%;line-height:1.6;letter-spacing:-.03em;text-shadow:0 .09em #000}
+#instruction,#caption,#detail,#name,#rarity,#take,#skip{position:absolute;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:94vw}
+#instruction{top:15%;font-size:2.1rem;color:#ffe460}
+#caption{top:23%;font-size:1.26rem}
+#target{position:absolute;inset:19% 0 16%}
+#skip{bottom:7%;padding:.82rem 1.65rem;border-radius:2rem}
+#rarity{top:11%;font-size:clamp(2rem,7.25vmin,5rem);letter-spacing:.054em;text-transform:uppercase}
+#name{top:63%;font-size:2.42rem;line-height:1.04}
+#detail{top:72%;font-size:1.33rem;color:#feec91}
+#take{bottom:9%;display:flex;gap:.8rem}
+.btn{padding:.77rem 1.4rem;font-size:1.32rem;border-radius:.94rem}
+.gold{background:linear-gradient(#fff376,#ffb20b);color:#502204;box-shadow:inset 0 .15rem #fff4ab,0 .23rem #a84604,0 .38rem .46rem #04112d73}
+#grid{position:absolute;right:3.2%;top:15%;bottom:19%;width:50%;border-radius:1.3rem;padding:.9rem;overflow:auto;touch-action:pan-y;scrollbar-color:#729ac4 #16294b}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.25rem,1fr));gap:.53rem}
+#count{font-size:1.2rem;margin-bottom:.7rem;color:#ffdf6a}
+.tile{display:grid;place-items:center;gap:.28rem;min-height:5.8rem;padding:.42rem .15rem;font-size:.87rem;border-color:var(--c);border-radius:.77rem}
+.tile.locked{opacity:.57;border-style:dashed}.tile svg{width:3rem;height:2.7rem}.tile i{font-size:2.55rem}
+#hud.gallery #name,#hud.gallery #detail,#hud.gallery #rarity,#hud.gallery #take{left:23%;max-width:40%}
+#hud.gallery #name{font-size:1.6rem;top:57%}#hud.gallery #rarity{top:16%;font-size:1.72rem}#hud.gallery #detail{top:64.5%;font-size:1.06rem}#hud.gallery #take{bottom:auto;top:71%}
+#hud.gallery #take .btn{font-size:1.13rem}
+#help{position:fixed;inset:0;background:#020d2bba;display:grid;place-items:center;padding:1rem;pointer-events:auto}
+section{border-radius:1.6rem;max-width:29rem;padding:1.4rem;max-height:93vh;overflow:auto}
+h2{font-size:2rem;color:#ffe064}p{font-size:1.06rem;margin:.75rem 0;line-height:1.38}
+.row{display:flex;gap:.65rem;justify-content:space-between;flex-wrap:wrap;margin:1rem 0}
+#warning,#error{position:fixed;bottom:0;left:0;background:#160d23;padding:.5rem}
+@media(orientation:portrait){#grid{width:94%;right:3%;bottom:14%;top:50%}#hud.gallery #name,#hud.gallery #detail,#hud.gallery #rarity,#hud.gallery #take{left:50%;max-width:94%}#hud.gallery #rarity{top:11%}#hud.gallery #name{top:35%}#hud.gallery #detail{top:39%}#hud.gallery #take{top:43%}#instruction{top:21%}#caption{top:27%}}
+@media(max-width:600px),(max-height:500px){:root{font-size:clamp(10px,2.6vmin,13px)}h1{font-size:2.24rem}#bank{font-size:1.45rem}#detail{font-size:1.12rem}#take{bottom:6%}nav{bottom:.78rem}#grid{bottom:20%}#helpBtn{top:4.7rem}}
+</style></head>
+<body><div id="scene"></div>
+<div id="hud">
+<header><button id="back" class="dark circle" aria-label="Back or menu">←</button><h1>The Vault</h1><div id="bank" class="dark"></div><button id="sound" class="dark circle" aria-label="Toggle sound"></button></header>
+<button id="helpBtn" class="dark">Sky Jungle · Demo</button>
+<div id="targets"></div><div id="instruction" hidden></div><div id="caption" hidden></div><button id="target" aria-label="Unlock chest" hidden></button><button id="skip" class="dark" hidden>Cancel</button>
+<div id="rarity" hidden></div><div id="name" aria-live="polite" hidden></div><div id="detail" hidden></div><div id="take" hidden></div>
+<div id="grid" hidden><div id="count"></div><div id="list"></div></div>
+<nav></nav></div>
+<div id="help" hidden><section class="dark"><h2>Sky Jungle</h2><p>Tap a chest three times to unlock it. Your first gold chest holds a Legendary dragon!</p><p>Wear a skin, choose a pet or turn a boss card. This demo has its own chests and blocks. Your reading game stays the same.</p>
+<div class="row"><button id="refill" class="btn gold">+3 of each</button><button id="reset" class="btn dark">Reset demo</button></div>
+<button id="return" class="btn dark">Back to the Vault</button></section></div>
+<div id="warning" hidden>Demo progress only lasts while this page is open.</div><div id="error" hidden>Open in a browser with WebGL 2 enabled.</div><script>BUNDLE</script><!-- CREDITS --></body></html>

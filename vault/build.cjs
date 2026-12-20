@@ -1,0 +1,15 @@
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path')
+const deps=path.resolve('../fortress/node_modules')
+const read=f=>fs.readFileSync(f,'utf8')
+const game=read('../docs/game.js')
+global.window={};require('../docs/words.js')
+const data=vm.runInNewContext(game.slice(game.indexOf('const RARITY ='),game.indexOf('const has = (id) => !!state.collection'))+';({RARITY,SKINS,PETS,CHESTS,ALL_ITEMS})',{DATA:window.GAME_DATA})
+if(data.ALL_ITEMS.length!==83)throw Error('Check the Word Forge catalogue')
+const sounds={}
+for(const k of Object.keys(data.RARITY))sounds[k]=[1,2,3].map(i=>'data:audio/mpeg;base64,'+fs.readFileSync('../docs/audio/announce/'+k+'-'+i+'.mp3').toString('base64'))
+const js=require(deps+'/esbuild').buildSync({entryPoints:['vault.js'],bundle:true,nodePaths:[deps],minify:true,write:false,target:'safari16',define:{VAULT_DATA:JSON.stringify(data),ANNOUNCER:JSON.stringify(sounds)}}).outputFiles[0].text
+const font=fs.readFileSync(deps+'/@fontsource/nunito/files/nunito-latin-900-normal.woff2').toString('base64')
+const html=read('shell.html').replace('FONTDATA',font).replace('BUNDLE',()=>js.replace(/<\/script/gi,'<\\/script')).replace('CREDITS',()=>['three','@fontsource/nunito'].map(n=>read(deps+'/'+n+'/LICENSE')).join('\n'))
+fs.mkdirSync('../docs/vault',{recursive:true})
+fs.writeFileSync('../docs/vault/index.html',html)
+console.log('Built',html.length,'bytes',data.ALL_ITEMS.length,'items')
