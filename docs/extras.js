@@ -283,7 +283,7 @@
   // on is never penalised.
   // ------------------------------------------------------------------
   const READING = '.slots, .big-word, .sentence, .boss-screen, .passage, .silly-screen';
-  const BREAKS = '.sky-home, .reward-icon, .boss-go, .big-score, .silly-results, .quest-screen';
+  const BREAKS = '.sky-home, .reward-icon, .boss-go, .big-score, .silly-results, .dash-results, .quest-screen';
   let lastInput = 0, pending = false, unsaved = 0;
   ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { lastInput = Date.now(); }, true));
   const target = () => { const m = S().settings.sessionMinutes; return (m == null ? 15 : m) * 60; };

@@ -1,0 +1,22 @@
+/* Word Dash */
+.dash-screen { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 12px 18px 40px; max-width: 980px; margin: 0 auto; width: 100%; position: relative; }
+.dash-intro, .dash-results { justify-content: center; min-height: 80vh; text-align: center; }
+.dash-bolt { font-size: 110px; line-height: 1; animation: pop-in 0.5s ease-out; filter: drop-shadow(0 0 24px #ffd23f); }
+.dash-go { font-size: 34px; padding: 16px 46px; background: linear-gradient(135deg, #ffd23f, #ff9b3d); }
+.dash-btn { background: linear-gradient(135deg, #ffd23f, #ff7a3d); }
+.dash-top { display: flex; align-items: center; gap: 14px; width: 100%; }
+.dash-time { flex: 1; height: 22px; border-radius: 11px; background: rgba(255,255,255,0.15); overflow: hidden; }
+.dash-time-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #4cd38a, #ffd23f); border-radius: 11px; transition: width 0.1s linear; }
+.dash-time.hurry .dash-time-fill { background: linear-gradient(90deg, #ff5d6c, #ff9b3d); animation: pulse 0.6s ease-in-out infinite; }
+.dash-scorebox { display: flex; flex-direction: column; align-items: center; background: var(--panel-strong); border-radius: 16px; padding: 4px 18px; min-width: 110px; }
+.dash-scorebox small { font-size: 12px; font-weight: 800; letter-spacing: 1px; color: var(--muted); }
+.dash-score { font-size: 40px; font-weight: 900; line-height: 1.05; color: #ffd23f; }
+.dash-score.bump { animation: dash-bump 0.35s ease-out; }
+@keyframes dash-bump { 40% { transform: scale(1.35); } }
+.dash-combo { min-height: 40px; font-size: 28px; font-weight: 900; color: var(--warn); }
+.dash-combo.hot { color: #ff7a3d; text-shadow: 0 0 14px rgba(255, 122, 61, 0.7); animation: pulse 0.8s ease-in-out infinite; }
+/* Blocks stay big and still; only the score, combo and timer move */
+.dash-slots .slot-box.right { transition: background 0.2s; }
+.dash-fx { position: absolute; right: 88px; top: 150px; pointer-events: none; }
+.dash-pop { position: absolute; transform: translateX(-50%); font-size: 54px; font-weight: 900; color: #ffd23f; text-shadow: 0 3px 0 rgba(0,0,0,0.3); animation: dash-float 0.9s ease-out forwards; }
+@keyframes dash-float { from { opacity: 1; transform: translate(-50%, 0) scale(0.8); } to { opacity: 0; transform: translate(-50%, -110px) scale(1.3); } }

@@ -103,3 +103,7 @@ These live in `extras.js`, `extras.css` and `silly.js` (separate from `game.js`)
 - **Silly or Sensible:** Adventure → 🤪. Eight sentences per round, half silly, half sensible (including tricky-but-true ones). Sometimes he taps the word that makes it silly for a bonus. Sentences are not read aloud automatically; tapping a word says it. Edit sentences in `silly.js`.
 - **Streak shields:** one is added each week he plays (up to 2). A shield covers a missed day automatically; a longer break just starts a new streak with a "welcome back".
 - **Reading-session bonus:** parent screen → ⏱. After 15 minutes (adjustable, or off) of active reading in a day, a Silver Chest appears at the next natural break with "take a break or keep going". Only time on reading screens with recent taps counts. Once a day.
+
+## Word Dash
+
+Adventure → ⚡ Word Dash (`dash.js`, `dash.css`). 90 seconds to build as many words as possible from levels he has finished. No losing: a wrong block wiggles and resets the combo; if he's stuck for 6 seconds the next block glows. Combos: 3 clean words in a row = 2 points a word, 6 = 3 points. Up to 20 blocks a round (+5 for a new best). Each word counts toward "build" and "no hints" quests.
