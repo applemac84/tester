@@ -8,7 +8,7 @@ const remote=process.argv.includes('--published')
 let upgrading=!remote&&process.argv.includes('--upgrade')
 const previous=new Map()
 if(upgrading)for(const file of ['game.js','style.css','sw.js','index.html','vault/live.html']){
- previous.set(path.resolve(doc,file),require('node:child_process').execFileSync('git',['show','a57a262:docs/'+file]))
+ previous.set(path.resolve(doc,file),require('node:child_process').execFileSync('git',['show','5be65b3:docs/'+file]))
 }
 const server=http.createServer((req,res)=>{
  const file=path.resolve(doc,'.'+(req.url==='/'?'/index.html':req.url.split('?')[0]))
@@ -51,12 +51,12 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
   upgrading=false
   await p.reload()
   await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()})
-  await p.waitForFunction(async()=>(await caches.keys()).includes('word-forge-v24')&&!(await caches.keys()).includes('word-forge-v23'),null,{timeout:90000})
+  await p.waitForFunction(async()=>(await caches.keys()).includes('word-forge-v25')&&!(await caches.keys()).includes('word-forge-v24'),null,{timeout:90000})
   await p.reload()
   assert.deepEqual(await read(),before)
-  console.log('v23 save retained')
+  console.log('v24 save retained')
  }
- await tap(/Start/);await vault()
+ await vault()
  assert.deepEqual(await read(),before)
  assert.deepEqual(before.collection,original.collection)
  assert.deepEqual(before.chests,original.chests)
@@ -94,7 +94,7 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
  await click('#back');await p.waitForSelector('.quest-screen')
  assert.equal(await p.evaluate(k=>localStorage[k],demoKey),'{"bank":99999}')
  const shot=async name=>{if(process.env.VAULT_SHOT){await p.waitForTimeout(650);await p.screenshot({path:path.join(path.dirname(process.env.VAULT_SHOT),name+'.png')})}}
- await p.reload();await tap(/Start/);await vault()
+ await p.reload();await vault()
  const old=await read()
  const tab=i=>click('[data-tab="'+i+'"]'),select=id=>click('[data-item="'+id+'"]')
  await tab(2);await select('pet:evo_fox');await click('#claim');await click('#equip')
@@ -114,7 +114,7 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
  console.log('evolution, Mythic, aura, targeted forge and Fortress passed')
  if(!remote){
   await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
-  await ctx.setOffline(true);await p.reload();await tap(/Start/);await vault()
+  await ctx.setOffline(true);await p.reload();await vault()
   const response=await p.evaluate(()=>{
    const api=document.querySelector('iframe').wordForgeVault
    const checks=[api.claim('aura:set_bolt',0),api.claim('pet:evo_fox',0),api.claim('skin:comet',0)]
@@ -124,7 +124,7 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
   })
   assert.deepEqual(response,[false,false,false,true,true,true,true,true,false,false,true])
   console.log('set completion, 3 wins, wrong price, repeat and insufficient stars passed')
-  await p.reload();await tap(/Start/);await vault()
+  await p.reload();await vault()
   const ids=await v.locator('body').evaluate(body=>{
    const ids=[]
    for(const i of [1,2,3,4]){
@@ -140,7 +140,7 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
    s.chests.wood=0
    localStorage.setItem(mainKey,JSON.stringify(s))
   },{ids,mainKey})
-  await p.reload();await tap(/Start/);await vault()
+  await p.reload();await vault()
   const full=await read()
   await click('[data-box="0"]');await click('#return')
   assert.deepEqual(await read(),full)

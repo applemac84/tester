@@ -42,8 +42,8 @@ const old={v:2,bank:137,earned:2010,owned:['walls','walls_wood','roof','roof_red
   const tap=s=>frame.locator(s).first().tap()
   const part=id=>tap('[data-i="'+id+'"]')
   const start=async()=>{
-   await page.getByRole('button',{name:/Start/}).first().tap()
-   await page.locator('.house-btn').filter({hasText:'My House'}).first().tap()
+   if(upgrading)await page.getByRole('button',{name:/Start/}).first().tap()
+   await page.locator('.house-btn,.sky-link').filter({hasText:'My House'}).first().tap()
   }
   const enter=async()=>{
    const before=await saved()
@@ -70,11 +70,11 @@ const old={v:2,bank:137,earned:2010,owned:['walls','walls_wood','roof','roof_red
    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
    upgrading=false
    await page.evaluate(async()=>{const registration=await navigator.serviceWorker.getRegistration();await registration.update()})
-   await page.waitForFunction(async()=> (await caches.keys()).includes('word-forge-v21')&&!(await caches.keys()).includes('word-forge-v20'))
+   await page.waitForFunction(async()=> (await caches.keys()).includes('word-forge-v25')&&!(await caches.keys()).includes('word-forge-v20'))
    await page.reload()
    await enter()
    assert.deepEqual(await saved(),prior)
-   console.log('PASS exact save after a v20 purchase and v21 service worker upgrade')
+   console.log('PASS exact save after a v20 purchase and v25 service worker upgrade')
   }
   await seed(old)
   const initial=await saved()
@@ -98,7 +98,7 @@ const old={v:2,bank:137,earned:2010,owned:['walls','walls_wood','roof','roof_red
   assert.equal((await saved()).pet,initial.pet)
   assert.equal(await page.evaluate(k=>localStorage.getItem(k),demoKey),demo)
   await tap('#menu')
-  await page.locator('.house-btn').first().waitFor()
+  await page.locator('.house-btn,.sky-link').first().waitFor()
   assert.equal(await page.locator('.bank-n').first().textContent(),'129')
   await page.reload();await enter()
   assert.equal((await saved()).bank,129)

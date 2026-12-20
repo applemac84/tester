@@ -1,11 +1,13 @@
 // Offline support. Bump VERSION whenever you edit any file (e.g. words.js)
 // so the iPad downloads the new copy next time it is online.
-const VERSION = 'word-forge-v24';
+const VERSION = 'word-forge-v25';
 const FILES = [
   './',
   'index.html',
   'style.css',
   'game.js',
+  'sky/lobby.css', 'sky/hero.js', 'sky/nunito.woff2',
+  'sky/back.webp', 'sky/logo.webp', 'sky/icons.webp',
   'words.js',
   'audio/manifest.js',
   'audio/story-timings.js',

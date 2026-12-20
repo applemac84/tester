@@ -1,0 +1,6 @@
+const fs=require('node:fs'),path=require('node:path')
+const deps=path.resolve(__dirname,'../fortress/node_modules')
+const dest=path.resolve(__dirname,'../docs/sky')
+require(deps+'/esbuild').buildSync({entryPoints:[path.join(__dirname,'hero.js')],bundle:true,minify:true,target:'safari16',nodePaths:[deps],outfile:path.join(dest,'hero.js')})
+fs.copyFileSync(deps+'/@fontsource/nunito/files/nunito-latin-900-normal.woff2',dest+'/nunito.woff2')
+fs.writeFileSync(dest+'/licenses.txt',['three','@fontsource/nunito'].map(n=>fs.readFileSync(deps+'/'+n+'/LICENSE','utf8')).join('\n'))

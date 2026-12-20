@@ -190,7 +190,7 @@
     activeWord.source?.stop();
     activeWord = null;
   }
-  async function say(text, rate) {
+  async function speakWord(text, rate) {
     stopWord();
     const word = String(text).trim().toLowerCase();
     const wordKey = 'word.' + word;
@@ -208,31 +208,44 @@
     }
     return speakTTS(text, rate);
   }
+  let finishSpeech;
   function speakTTS(text, rate) {
     return new Promise((resolve) => {
       if (!('speechSynthesis' in window)) return resolve();
       try {
+        finishSpeech?.();
         speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         if (voice) u.voice = voice;
         u.lang = (voice && voice.lang) || 'en-US';
         u.rate = rate || 0.85;
-        let done = false;
-        const finish = () => { if (!done) { done = true; resolve(); } };
-        u.onend = finish; u.onerror = finish;
-        setTimeout(finish, 2500 + text.length * 120);
+        const finish = () => {
+          if (finishSpeech === finish) finishSpeech = null;
+          clearTimeout(timeout);
+          resolve();
+        };
+        const timeout = setTimeout(() => {
+          if (finishSpeech === finish) speechSynthesis.cancel();
+          finish();
+        }, 3500 + text.length * 180);
+        finishSpeech = u.onend = u.onerror = finish;
         speechSynthesis.speak(u);
       } catch (e) { resolve(); }
     });
   }
   const clipBad = {};
   function playPatternSound(level, pattern) {
-    if (pattern && hasAudio('sound.' + pattern)) return playLine('sound.' + pattern, level.sound);
-    if (level.sounds && pattern && level.sounds[pattern]) return say(level.sounds[pattern], 0.75);
-    const fallback = () => speakTTS(level.sound || '', 0.7);
+    if (!hasAudio('sound.'+pattern) && level.sounds?.[pattern]) return say(level.sounds[pattern], 0.75);
+    return runPrompt(() => playPattern(level, pattern));
+  }
+  function playPattern(level, pattern) {
+    const session = speaking = wordHighlighter([], () => null);
+    if (pattern && hasAudio('sound.' + pattern)) return playLine('sound.' + pattern, level.sound, undefined, session);
+    const fallback = () => session.cancelled ? Promise.resolve() : speakTTS(level.sound || '', 0.7);
     if (!level.soundClip || clipBad[level.soundClip]) return fallback();
     return new Promise((resolve) => {
       const a = new Audio(level.soundClip);
+      session.stop = () => { session.cancelled = true; a.pause(); resolve(); };
       a.onended = resolve;
       a.onerror = () => { clipBad[level.soundClip] = true; fallback().then(resolve); };
       a.play().catch(() => { clipBad[level.soundClip] = true; fallback().then(resolve); });
@@ -360,7 +373,65 @@
     return false;
   }
   // Announcer lines that only play when a recording or studio file exists (no robot voice mid-game).
-  function announce(key) { if (hasAudio(key)) playLine(key, null); }
+  // Narration is scoped to the current activity. Timers never start a second
+  // voice over a recording, and changing screens invalidates pending decodes.
+  const VOICE_GAP = 1500;
+  let narration = Promise.resolve(), voiceEpoch = 0, speaking = null;
+  let lastLine = -Infinity, lastPrompt = -Infinity, promptPlayback = Promise.resolve();
+  function interruptSpeech() {
+    voiceEpoch++;
+    narration = Promise.resolve();
+    speaking?.stop();
+    speaking = null;
+    stopWord();
+    promptPlayback = Promise.resolve();
+    lastLine = lastPrompt = -Infinity;
+    finishSpeech?.();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+  }
+  function narrate(keys, fallback, valid = () => true) {
+    const epoch = voiceEpoch;
+    const run = async () => {
+      if (epoch !== voiceEpoch) return;
+      await promptPlayback;
+      if (epoch !== voiceEpoch) return;
+      const delay = Math.max(lastPrompt,lastLine) + VOICE_GAP - performance.now();
+      if (delay > 0) await wait(delay);
+      if (epoch !== voiceEpoch || !valid()) return;
+      const session = speaking = wordHighlighter([], () => null);
+      try {
+        await playLine(keys, fallback, undefined, session);
+      } finally {
+        if (speaking === session) {
+          speaking = null;
+          lastLine = performance.now();
+        }
+      }
+    };
+    narration = narration.then(run).catch(e => console.warn('Voice unavailable', e));
+    return narration;
+  }
+  function announce(key) { if (hasAudio(key)) return narrate(key, null); }
+  async function afterNarration(valid, run) {
+    const epoch = voiceEpoch;
+    const pending = narration;
+    await pending;
+    const delay = lastLine + VOICE_GAP - performance.now();
+    if (delay > 0) await wait(delay);
+    if (epoch === voiceEpoch && pending === narration && valid()) return run();
+  }
+  function say(text, rate) {
+    return runPrompt(() => speakWord(text,rate));
+  }
+  function runPrompt(play) {
+    interruptSpeech();
+    const epoch = voiceEpoch;
+    promptPlayback = play().finally(() => {
+      if (epoch === voiceEpoch) lastPrompt = performance.now();
+    });
+    return promptPlayback;
+  }
+
 
   // Every sound a parent can record, grouped for the recording screen.
   function recordableLines() {
@@ -492,6 +563,7 @@
   const sameSound = (a, b) => a === b || HOMOPHONES.some((g) => g.includes(a) && g.includes(b));
 
   function listenOnce(maxMs) {
+    interruptSpeech();
     return new Promise((resolve) => {
       if (!speechSupported) return resolve({ error: 'unsupported' });
       let settled = false, rec;
@@ -520,6 +592,7 @@
   const recordSupported = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   let micStream = null;
   async function recordClip(ms, onStopper) {
+    interruptSpeech();
     if (!micStream) micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     return new Promise((resolve) => {
       const chunks = [];
@@ -534,12 +607,18 @@
     });
   }
   function playBlob(blob) {
-    return new Promise((resolve) => {
+    return runPrompt(() => new Promise(resolve => {
       if (!blob) return resolve();
-      const a = new Audio(URL.createObjectURL(blob));
-      a.onended = resolve; a.onerror = resolve;
-      a.play().catch(resolve);
-    });
+      const url = URL.createObjectURL(blob);
+      const player = new Audio(url);
+      const finish = () => {
+        URL.revokeObjectURL(url);
+        resolve();
+      };
+      speaking = {stop() { player.pause(); finish(); }};
+      player.onended = player.onerror = finish;
+      player.play().catch(finish);
+    }));
   }
 
   // ------------------------------------------------------------------
@@ -629,11 +708,12 @@
   // Screens
   // ------------------------------------------------------------------
   let signalPlayback = null;
-  function clear() {
+  function clear(keepNarration = false) {
+    if (keepNarration !== true) interruptSpeech();
+    disposeLobby?.();
+    disposeLobby = null;
     signalPlayback?.stop();
     signalPlayback = null;
-    stopWord();
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
     stopBossTimer();
     app.innerHTML = '';
   }
@@ -648,24 +728,54 @@
     return !!state.completed[prev.id] || !!prev.locked;
   }
 
-  function showStart() {
-    clear();
-    app.appendChild(h('div', { class: 'home', style: 'justify-content:center' },
-      botSVG('hero-bot'),
-      h('h1', { class: 'title' }, 'Word Forge'),
-      h('button', { class: 'btn', onclick: () => { beep('pop'); say(' '); showHome(); } }, '▶ Start')
-    ));
-  }
-
+  let disposeLobby = null;
   function showHome() {
     clear();
-    const gear = h('button', { class: 'icon-btn gear', 'aria-label': 'Parent settings (hold)' }, h('span', { class: 'gear-fill' }), '⚙️');
+    const levels = DATA.levels;
+    const available = (lv,i) => !lv.locked && levelUnlocked(i);
+    const resume = levels.findIndex((lv,i) => available(lv,i) && state.battles[lv.id]);
+    const next = levels.findIndex((lv,i) => available(lv,i) && !state.completed[lv.id]);
+    const completed = levels.filter(lv => !lv.locked && state.completed[lv.id]).length;
+    const total = levels.filter(lv => !lv.locked).length;
+    const icon = id => h('span', {class:'sky-icon sky-'+id,'aria-hidden':true});
+    const gear = h('button', {class:'sky-panel sky-gear', 'aria-label':'Parent settings (hold)'}, h('span', { class: 'gear-fill' }), '⚙');
     holdToOpen(gear, showParent);
+    const go = fn => () => {
+      beep('pop');
+      if (actx?.state === 'suspended') actx.resume().catch(() => {});
+      fn();
+    };
+    const counter = (symbol,n,label,fn) => h('button', {class:'sky-panel sky-counter','aria-label':n+' '+label, onclick:go(fn)},h('span',null,symbol),n);
+    const dock = (id,name,fn) => h('button',{class:'sky-link',onclick:go(fn)},icon(id),name);
+    const side = (id,name,n,fn) => h('button',{class:'sky-panel sky-side '+id,onclick:go(fn)},icon(id),name,n?h('b',null,n):'');
+    const hero = h('div',{class:'sky-stage'},botSVG('hero-bot'));
+    const title = h('img',{class:'sky-logo',src:'sky/logo.webp',alt:'Word Forge · Sky Kingdom'});
+    const profile = h('button',{class:'sky-profile sky-panel',onclick:go(showAdventure),'aria-label':'Anders, '+completed+' of '+total+' levels complete'},
+      icon('robot'),h('span',null,'Anders',h('small',null,'Lv '+(next>=0?next+1:total),
+        h('i',null,h('b',{style:'width:'+(100*completed/total)+'%'})))));
+    const lobby = h('main',{class:'sky-home'},title,hero,
+      h('div',{class:'sky-head'},profile,counter('🔥',streakNow(),'day streak',showQuests),counter('🧱',state.bank,'blocks',showHouse),
+        counter('⭐',forgeProgress().stars,'Forge stars',showLoot),gear),
+      side('scroll','Quests',questBadge(),showQuests),side('chest','Loot',chestCount(),showLoot),
+      h('button',{class:'sky-play',onclick:go(()=>{
+        if (resume>=0) showCamp(resume);
+        else if (next>=0) playLevel(next);
+        else showAdventure();
+      })}, h('span',{'aria-hidden':true},'▶'), 'PLAY'),
+      h('nav',{class:'sky-panel sky-dock'},dock('mountain','Adventure',showAdventure),dock('books','Speed Reads',showReads),
+        dock('chest','The Vault',showLoot),dock('house','My House',showHouse)));
+    app.appendChild(lobby);
+    try {
+      disposeLobby = window.skyHero?.(hero,{skin:SKIN_BY_ID[state.skin] || SKIN_BY_ID.classic,pet:PET_BY_ID[state.pet],aura:ITEM_BY_ID['aura:'+state.aura]});
+    } catch (e) { console.warn('Using simple Rivet', e); }
+  }
 
+  function showAdventure() {
+    clear();
     const together = state.settings.mode === 'together';
     const modeBtn = h('button', {
       class: 'mode-chip',
-      onclick: () => { state.settings.mode = together ? 'solo' : 'together'; save(); beep('pop'); showHome(); }
+      onclick: () => { state.settings.mode = together ? 'solo' : 'together'; save(); beep('pop'); showAdventure(); }
     }, together ? '👥 Playing with a grown-up' : '🙋 Playing solo');
 
     const levels = h('div', { class: 'levels' }, DATA.levels.map((lv, i) => {
@@ -684,14 +794,8 @@
     }));
 
     app.appendChild(h('div', { class: 'home' },
-      h('div', { class: 'home-top' }, bankPill(), h('div', { class: 'streak-chip' + (state.streak.last === dayKey() ? ' lit' : '') }, `🔥 ${streakNow()}`), modeBtn, gear),
-      botSVG('hero-bot small-bot'),
-      h('h1', { class: 'title' }, 'Word Forge'),
-      h('div', { class: 'home-btns' },
-        h('button', { class: 'btn house-btn', onclick: () => { beep('pop'); showHouse(); } }, '🏠 My House'),
-        h('button', { class: 'btn house-btn', onclick: () => { beep('pop'); showReads(); } }, '⏱ Speed Reads'),
-        h('button', { class: 'btn house-btn has-badge', onclick: () => { beep('pop'); showQuests(); } }, '📜 Quests', badge(questBadge())),
-        h('button', { class: 'btn house-btn has-badge', onclick: () => { beep('pop'); showLoot(); } }, '🎁 The Vault', badge(chestCount()))),
+      h('div', { class: 'home-top' },h('button',{class:'icon-btn','aria-label':'Home',onclick:showHome},'⬅️'),modeBtn,bankPill()),
+      h('h1',{class:'title'},'Adventure'),
       DATA.levels.map((lv, i) => state.battles[lv.id] && levelUnlocked(i)
         ? h('button', { class: 'btn secondary small', onclick: () => showCamp(i) }, '⚔️ Resume ' + lv.boss.name)
         : null),
@@ -851,7 +955,7 @@
       if (isBest && prevBest) state.chests.wood++;
       track(isBest && prevBest ? ['speedRead', 'speedBest'] : 'speedRead');
       beep(isBest ? 'win' : 'good');
-      if (isBest && prevBest) setTimeout(() => announce('announce.new_best'), 400);
+      if (isBest && prevBest) announce('announce.new_best');
       const cmp = !prevBest ? 'That is your first score. Now try to beat it!' : isBest ? '🎉 New best! You beat ' + prevBest + '.' : 'Your best is ' + prevBest + '. Try again!';
       const bank = bankPill();
       app.appendChild(h('div', { class: 'read-screen' },
@@ -1046,7 +1150,7 @@
       state.chests.gold++;
       setTimeout(() => notify(`🔥 ${s.count}-day streak! You got a Gold Chest!`), 300);
     } else if (s.count > 1) setTimeout(() => notify(`🔥 ${s.count} days in a row!`), 300);
-    if (s.count >= 3) setTimeout(() => announce('announce.unstoppable'), 500);
+    if (s.count >= 3) announce('announce.unstoppable');
   }
   // Record something he did (one event name or a list) for quests and the streak.
   function track(evs) {
@@ -1061,7 +1165,8 @@
       });
     });
     save();
-    done.forEach((t, i) => setTimeout(() => { beep('coin'); notify('📜 Quest done: ' + t); if (i === 0) announce('announce.quest_complete'); }, 700 + i * 2500));
+    if (done.length) announce('announce.quest_complete');
+    done.forEach((t, i) => setTimeout(() => { beep('coin'); notify('📜 Quest done: ' + t); }, 700 + i * 2500));
   }
   function questBadge() {
     ensureQuests();
@@ -1251,7 +1356,7 @@
     const box = h('div', { class: 'modal loot-modal' }, h('div', { class: 'modal-title' }, CHESTS[type].name), stagebox, msg);
     const overlay = h('div', { class: 'overlay loot-overlay' }, fx, box);
     app.appendChild(overlay);
-    const close = () => { overlay.remove(); if (after) after(); };
+    const close = () => { interruptSpeech(); overlay.remove(); if (after) after(); };
 
     const glow = (r) => {
       const c = RARITY[RARITY_ORDER[r]].color;
@@ -1331,7 +1436,8 @@
       const [notes, step] = FANFARE[r.item.rarity];
       sfx(notes, step, 'square', 0.07, 0.22);
       if (rank >= 2) setTimeout(() => sfx(notes.map((n) => n / 2), step, 'triangle', 0.06, 0.25), 40);
-      playLine('announce.' + r.item.rarity, rank === 3 ? 'LEGENDARY!' : rar.name + '!').then(() => say(r.item.name + '!'));
+      narrate('announce.' + r.item.rarity, rar.name + '!', () => overlay.isConnected);
+      narrate([], r.item.name + '!', () => overlay.isConnected);
       burstParticles(fx, rar.color, 30 + rank * 20, rank === 3);
       flash(rar.color);
       if (rank === 3) {
@@ -1370,11 +1476,8 @@
     const waiting = h('div', { class: 'home', style: 'justify-content:center' },
       h('h2', null, 'Opening the Vault…'),
       h('button', { class: 'btn secondary', onclick: fallback }, 'Open simple loot'));
-    let ready = false, audio;
-    function stop() {
-      audio?.stop();
-      if ('speechSynthesis' in window) speechSynthesis.cancel();
-    }
+    let ready = false;
+    const stop = interruptSpeech;
     function fallback() {
       if (!view.isConnected) return;
       stop();
@@ -1398,9 +1501,8 @@
         const item = ITEM_BY_ID[id];
         if (!view.isConnected || !item || !has(id)) return;
         stop();
-        const session = audio = wordHighlighter([], () => null);
-        await playLine('announce.' + item.rarity, RARITY[item.rarity].name + '!', 1, session);
-        if (!session.cancelled && view.isConnected) say(item.name + '!');
+        narrate('announce.' + item.rarity, RARITY[item.rarity].name + '!', () => view.isConnected);
+        await narrate([], item.name + '!', () => view.isConnected);
       },
       stop,
       ready() { ready = true; waiting.remove(); view.style.visibility = 'visible'; },
@@ -1574,8 +1676,8 @@
       slot.style.background = level.boss ? level.boss.color : '#ff9b3d';
       done++;
       placeBot();
-      if (done >= total) setTimeout(() => finishLevel(index, earnedRun), 700);
-      else setTimeout(() => runTask(tasks[done]), 650);
+      if (done >= total) setTimeout(() => { if (stage.isConnected) finishLevel(index, earnedRun); }, 700);
+      else setTimeout(() => { if (stage.isConnected) runTask(tasks[done]); }, 650);
     };
 
     const runTask = (t) => {
@@ -1583,7 +1685,7 @@
       stage.innerHTML = '';
       let used = false; // a task can only count once, even if a button is tapped twice
       const once = () => {
-        if (used) return;
+        if (used || !stage.isConnected) return;
         used = true;
         track([{ forge: 'build', chain: 'build', read: 'read', creature: 'creature', signal: 'signal' }[t.type]].concat(taskHinted ? [] : ['clean']));
         advance();
@@ -1607,13 +1709,12 @@
     state.completed[level.id] = (state.completed[level.id] || 0) + 1;
     save();
     track('level');
-    clear();
+    clear(true);
     beep('win');
     if (state.battles[level.id]) return showCamp(index, earnedRun);
     const boss = level.boss || { name: 'Boss', color: '#ff5d6c' };
-    if (hasAudio('announce.level_complete') || hasAudio('boss.' + level.id) || hasAudio('announce.boss_incoming')) {
-      playLine('announce.level_complete', null).then(() => playLine(['boss.' + level.id, 'announce.boss_incoming'], `${boss.name} is here!`));
-    } else say(`Level done! But wait... ${boss.name} is here!`);
+    narrate('announce.level_complete', 'Level done!');
+    narrate(['boss.' + level.id, 'announce.boss_incoming'], boss.name + ' is here!');
     app.appendChild(h('div', { class: 'stage' },
       h('div', { class: 'prompt big' }, 'Level done! ', h('b', null, `+${earnedRun} 🧱`)),
       h('div', { class: 'boss-pic warn-in', html: bossSVG(boss.color) }),
@@ -1637,7 +1738,7 @@
     return [rounds >= 2 ? LIGHTNING : SHIELD, LIGHTNING, rounds >= 3 ? LIGHTNING : CRYSTAL];
   }
   function showCamp(index, gain = 0, retreat = false) {
-    clear();
+    clear(true);
     const level = DATA.levels[index];
     const battle = state.battles[level.id];
     const { rounds, hp, trained } = battle;
@@ -1645,7 +1746,7 @@
     const help = rounds >= 3 ? 'Take your time. Tap Hint for help.'
       : rounds >= 2 ? 'Try as many letters as you like!'
       : 'Every word you build counts.';
-    say(headline + ' ' + help);
+    narrate([], headline + ' ' + help);
     app.appendChild(h('div', { class: 'stage' },
       botSVG('hero-bot small-bot'),
       h('h1', { class: 'title' }, headline),
@@ -1880,9 +1981,10 @@
       track(['bossFight', 'bossWin']);
       pic.classList.add('defeated');
       beep('win');
-      playLine('announce.boss_defeated', 'You beat ' + boss.name + '!').then(() => { if (loot.some((l) => l.includes('Comeback'))) announce('announce.comeback'); });
+      narrate('announce.boss_defeated', 'You beat ' + boss.name + '!');
+      if (loot.some(l => l.includes('Comeback'))) announce('announce.comeback');
       setTimeout(() => {
-        clear();
+        clear(true);
         app.appendChild(h('div', { class: 'stage' },
           h('div', { class: 'reward-icon' }, '👑'),
           h('h1', { class: 'title' }, 'You beat ' + boss.name + '!'),
@@ -2001,7 +2103,10 @@
 
     render();
     stage.append(prompt, fromNote || '', slotRow, poolRow, h('div', { class: 'row' }, hintBtn), fb);
-    setTimeout(() => { if (speakBtn.isConnected && !locked) say(o.word); }, 300);
+    const epoch = voiceEpoch;
+    setTimeout(() => {
+      if (epoch === voiceEpoch) afterNarration(() => speakBtn.isConnected && !locked, () => say(o.word));
+    }, 300);
   }
 
   // ---------- Task: read a real word aloud ----------
@@ -2116,6 +2221,7 @@
     async function step2() {
       controls.innerHTML = '';
       if (myClip) { fb.className = 'feedback'; fb.textContent = 'You said…'; await playBlob(myClip); await wait(250); }
+      if (!fb.isConnected) return;
       fb.textContent = 'It sounds like…';
       await say(word);
       fb.textContent = 'Did they match?';
@@ -2161,8 +2267,7 @@
           locked = true;
           b.classList.add('right');
           spans[gap].textContent = tokens[gap].replace('___', opt);
-          stopWord();
-          if ('speechSynthesis' in window) speechSynthesis.cancel();
+          interruptSpeech();
           beep('good');
           fb.className = 'feedback good'; fb.textContent = 'Signal fixed!';
           // Match the complete sentence so a later wording change cannot
@@ -2178,6 +2283,7 @@
           if (!played && !session.cancelled) await speakTTS(text);
           if (session.cancelled || !sentence.isConnected) return;
           session.stop();
+          lastPrompt = performance.now();
           signalPlayback = null;
           advance();
         } else {
@@ -2512,5 +2618,5 @@
 
   initLoot();
   loadClips();
-  showStart();
+  showHome();
 })();
