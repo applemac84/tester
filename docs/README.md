@@ -203,11 +203,15 @@ The three take turns:
 A 4-second "Action break!" card comes before, and a 3-second "Back to reading"
 card after. No losing: mistakes only slow the game down, and speed adapts to
 him. Up to 15 blocks a round, +5 for a perfect one. The parent screen has an
-on/off switch and buttons to try each game. Placeholder graphics for now:
-Codex can add chapter art (runways, grid tiles, platforms, Rivet running)
-without changing the rules. Keep the words on solid, high-contrast signs.
+on/off switch and buttons to try each game.
 
-**For the graphics upgrade:** the rules live in `action.js` (word choice,
+All three games share one background per chapter, two sprite sheets and
+two SVG icons in `action/` (about 1 MB in total). The service worker caches
+these for offline play. Words are live text on solid, high-contrast signs.
+Run `node addons/action-art.cjs` from the repository root with Playwright
+Core and Edge installed to check all 18 combinations in both orientations.
+
+**For future changes** the rules live in `action.js` (word choice,
 sound-alike guard, timing, adaptive speed, rewards). Art can wrap or restyle the
 elements, but keep these class names, which the tests and the reading-time
 counter use: `.act-game`, `.act-field`, `.act-prompt`, `.act-results`,

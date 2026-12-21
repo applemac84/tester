@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 120">
+<defs>
+ <pattern id="checks" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="white"/><path fill="#13173c" d="M0 0h12v12H0zM12 12h12v12H12z"/></pattern>
+ <linearGradient id="light" x2="0" y2="1"><stop stop-color="#142795"/><stop offset="1" stop-color="#26edff"/></linearGradient>
+ <g id="side" stroke-linejoin="round">
+  <path d="M78 94L65 13" stroke="#311438" stroke-width="9"/>
+  <path d="M78 94L65 13" stroke="#ffbf31" stroke-width="5"/>
+  <circle cx="65" cy="11" r="6" fill="#ffd532" stroke="#9f4927" stroke-width="2"/>
+  <path d="M62 16Q35 2 5 22l6 41q31-20 58-5z" fill="url(#checks)" stroke="#261744" stroke-width="3"/>
+  <path fill="#493189" stroke="#040d4b" stroke-width="4" d="M33 95l13-24h64v26z"/>
+  <path stroke="#ff7fee" stroke-width="6" d="M46 88h67"/>
+ </g>
+</defs>
+<use href="#side"/><use href="#side" transform="translate(360) scale(-1 1)"/>
+<path d="M103 100V36L132 9h96l29 27v64" stroke="#101444" stroke-width="11" fill="url(#checks)"/>
+<path d="M122 97V45l20-16h76l20 16v52" stroke="#32f2ff" stroke-width="5" fill="url(#light)"/>
+<path d="M158 60l22-13 22 13m-44 18 22-13 22 13" stroke="white" fill="none" stroke-width="7"/>
+<path d="M39 91h282l27 13-21 12H33l-21-12z" fill="#273689" stroke="#0c1353" stroke-width="5"/>
+<path d="M21 104h318" stroke="#65ffff" stroke-width="6"/>
+<ellipse cx="180" cy="97" rx="61" ry="6" fill="#fff" stroke="#58dfff" stroke-width="3"/>
+</svg>

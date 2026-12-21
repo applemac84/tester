@@ -66,18 +66,44 @@
   }
 
   // ---------- shared frame: timer, score, speed ----------
+  // Keep the text independent of the animation. Measure once per word, not per frame.
+  const measure = document.createElement('canvas').getContext('2d');
+  const widths = new Map();
+  function fitWord(el, word) {
+    if (!widths.has(word)) {
+      if (measure) measure.font = '900 100px Sky, system-ui';
+      widths.set(word, measure ? measure.measureText(word).width / 100 : word.length * .8);
+    }
+    el.style.setProperty('--word-width', Math.max(1, widths.get(word)));
+    return el;
+  }
+  // Leave the original icons in place if a sprite sheet can't be loaded.
+  function loadArt(stage) {
+    for (const name of ['actors', 'run']) {
+      const img = new Image();
+      img.onload = () => stage.classList.add('act-ready-' + name);
+      img.src = 'action/' + name + '.webp';
+    }
+  }
+  function replayButton(g, onclick) {
+    const b = h('button', { class: 'speak-btn act-hear', 'aria-label': 'Hear the word', onclick });
+    b.innerHTML = '<svg aria-hidden="true" viewBox="0 0 32 32" fill="white"><path d="M2 12h6l7-7v22l-7-7H2Z"/><path d="M20 10q5 6 0 12M24 5q10 11 0 22" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>';
+    g.prompt.after(b);
+    return b;
+  }
   function frame(stage, type, game) {
     const timeFill = h('div', { class: 'act-time-fill' });
     const scoreEl = h('div', { class: 'act-score' }, '0');
     const prompt = h('div', { class: 'act-prompt' });
     const field = h('div', { class: 'act-field act-' + type });
     const box = h('div', { class: 'act-game' },
-      h('div', { class: 'act-head' }, h('div', { class: 'act-name' }, GAMES[type].icon + ' ' + GAMES[type].name), h('div', { class: 'act-time' }, timeFill), scoreEl),
-      prompt, field);
+      h('div', { class: 'act-head' }, h('div', { class: 'act-name' }, GAMES[type].name), h('div', { class: 'act-time' }, timeFill), scoreEl),
+      h('div', { class: 'act-instruction' }, prompt), field);
     stage.appendChild(box);
     const g = { field, prompt, score: 0, miss: 0, sp: 1, over: false, timers: [], raf: 0,
       alive: () => !g.over && box.isConnected,
-      right() { g.score++; scoreEl.textContent = String(g.score); g.sp = clamp(g.sp + 0.06, 0.6, 1.6); WF.sfx([700, 940], 0.01, 'square', 0.06, 0.07); },
+      showScore() { scoreEl.textContent = String(g.score); },
+      right() { g.score++; g.showScore(); g.sp = clamp(g.sp + 0.06, 0.6, 1.6); WF.sfx([700, 940], 0.01, 'square', 0.06, 0.07); },
       wrong() { g.miss++; g.sp = clamp(g.sp - 0.12, 0.6, 1.6); WF.beep('bad'); },
       later(fn, ms) { g.timers.push(setTimeout(() => { if (g.alive()) fn(); }, ms)); },
       loop(fn) { let last = performance.now(); const step = (t) => { if (!g.alive()) return; fn(Math.min(0.05, (t - last) / 1000)); last = t; g.raf = requestAnimationFrame(step); }; g.raf = requestAnimationFrame(step); },
@@ -99,8 +125,8 @@
     const lanes = [0, 1, 2];
     let lane = 1, wave = null;
     const rivet = h('div', { class: 'act-rivet' }, '🤖');
-    const hear = h('button', { class: 'speak-btn act-hear', 'aria-label': 'Hear the word', onclick: (e) => { e.stopPropagation(); if (wave) WF.say(wave.target); } }, '🔊');
-    g.field.append(...lanes.map((i) => h('div', { class: 'act-lane', style: `top:${i * 33.33}%` })), rivet, hear);
+    replayButton(g, () => { if (wave) WF.say(wave.target); });
+    g.field.append(...lanes.map((i) => h('div', { class: 'act-lane', style: `top:${i * 33.33}%` })), rivet);
     const place = () => { rivet.style.top = (lane * 33.33 + 16.66) + '%'; };
     place();
     const move = (to) => { lane = clamp(to, 0, 2); place(); };
@@ -117,7 +143,7 @@
       const ws = shuffle([target, ...W.decoys(target)]);
       const signs = ws.map((w, i) => {
         const el = h('div', { class: 'act-sign', style: `top:${i * 33.33 + 16.66}%` }, w);
-        g.field.appendChild(el);
+        g.field.appendChild(fitWord(el, w));
         return { w, el, lane: i };
       });
       wave = { target, signs, x: 104 };
@@ -126,7 +152,7 @@
     g.loop((dt) => {
       if (!wave) return;
       wave.x -= dt * 28 * g.sp;   // % of the field per second
-      wave.signs.forEach((s) => { s.el.style.left = wave.x + '%'; });
+      wave.signs.forEach((s) => { s.el.style.left = Math.max(16, wave.x) + '%'; });
       if (wave.x <= 16 && !wave.hit) {
         wave.hit = true;
         const s = wave.signs.find((x) => x.lane === lane);
@@ -148,7 +174,7 @@
     const rule = W.rule && Math.random() < 0.7 ? W.rule : W.real;
     g.prompt.textContent = rule.label === 'real' ? 'Chomp every REAL word! Made-up words are traps.' : `Chomp every word with ${rule.label}!`;
     const grid = h('div', { class: 'act-cells' });
-    const chomp = h('button', { class: 'btn act-chomp', onclick: () => eat() }, '😋 Chomp!');
+    const chomp = h('button', { class: 'btn act-chomp', onclick: () => eat() }, 'Chomp!');
     g.field.append(grid, chomp);
     let cells = [], me = 0, bots = [], zapUntil = 0;
     const rc = (i) => [Math.floor(i / COLS), i % COLS];
@@ -171,7 +197,7 @@
           onclick: () => tap(i) }, c.eaten ? '' : c.w);
         if (i === me) t.appendChild(h('span', { class: 'act-me' }, '🤖'));
         if (bots.includes(i)) t.appendChild(h('span', { class: 'act-bot' }, '👾'));
-        grid.appendChild(t);
+        grid.appendChild(fitWord(t, c.w));
       });
     }
     function tap(i) {
@@ -188,7 +214,7 @@
         c.eaten = true; g.right(); draw();
         if (cells.every((x) => !x.ok || x.eaten)) {
           g.prompt.textContent = 'Grid cleared! 🎉';
-          g.score += 2; g.later(() => { g.prompt.textContent = rule.label === 'real' ? 'Chomp every REAL word!' : `Chomp every word with ${rule.label}!`; newGrid(); }, 900);
+          g.score += 2; g.showScore(); g.later(() => { g.prompt.textContent = rule.label === 'real' ? 'Chomp every REAL word!' : `Chomp every word with ${rule.label}!`; newGrid(); }, 900);
         }
       } else {
         g.wrong(); WF.say(c.w);
@@ -220,10 +246,10 @@
     const LANES = 3;
     let row = 0, on = null, lanes = [];
     const rivet = h('div', { class: 'act-rivet act-rider' }, '🤖');
-    const hear = h('button', { class: 'speak-btn act-hear', 'aria-label': 'Hear the word', onclick: () => { const l = lanes[row]; if (l?.kind === 'hear') WF.say(l.target); } }, '🔊');
+    const hear = replayButton(g, () => { const l = lanes[row]; if (l?.kind === 'hear') WF.say(l.target); });
     const goal = h('div', { class: 'act-bank act-goal' }, '🏁');
     const start = h('div', { class: 'act-bank act-start' });
-    g.field.append(goal, start, rivet, hear);
+    g.field.append(goal, start, rivet);
     const top = (r) => 100 - (r + 1) * (100 / (LANES + 2));   // row 0 = start bank, LANES + 1 = goal
     function kinds() {
       const k = ['hear', 'real'].concat(W.rule ? ['pattern'] : ['hear']);
@@ -242,7 +268,7 @@
           const el = h('button', { class: 'act-plat', style: `top:${top(i + 1) + 2}%` }, w);
           const p = { w, el, x: j * 36 + Math.random() * 6 };
           el.onclick = () => hop(i + 1, p);
-          g.field.appendChild(el);
+          g.field.appendChild(fitWord(el, w));
           return p;
         });
         return { kind, target, dir, els };
@@ -253,8 +279,8 @@
     function ask() {
       const l = lanes[row];
       if (!l) return;
-      g.prompt.textContent = l.kind === 'hear' ? 'Hop onto the word you hear! 🔊' : l.kind === 'real' ? 'Hop onto the REAL word!' : `Hop onto the word with ${W.rule.label}!`;
-      hear.style.visibility = l.kind === 'hear' ? 'visible' : 'hidden';
+      g.prompt.textContent = l.kind === 'hear' ? 'Hop onto the word you hear!' : l.kind === 'real' ? 'Hop onto the REAL word!' : `Hop onto the word with ${W.rule.label}!`;
+      hear.hidden = l.kind !== 'hear';
       lanes.forEach((x, i) => x.els.forEach((p) => p.el.classList.toggle('next', i === row)));
       if (l.kind === 'hear') WF.say(l.target);
     }
@@ -263,10 +289,11 @@
       const l = lanes[row];
       if (p.w === l.target) {
         g.right(); on = { r, p }; row++;
+        rivet.classList.remove('hop'); void rivet.offsetWidth; rivet.classList.add('hop');
         p.el.classList.add('good');
         if (row === LANES) {
           lanes.forEach((x) => x.els.forEach((q) => q.el.classList.remove('next')));
-          g.later(() => { on = null; row = LANES + 1; place(); g.score += 2; g.prompt.textContent = 'Made it across! 🎉'; WF.beep('win'); }, 500);
+          g.later(() => { on = null; row = LANES + 1; place(); g.score += 2; g.showScore(); hear.hidden = true; g.prompt.textContent = 'Made it across! 🎉'; WF.beep('win'); }, 500);
           g.later(newCrossing, 1700);
         } else ask();
       } else {
@@ -276,8 +303,11 @@
       }
       place();
     }
+    // Project the full 108-unit drift onto the usable width. A raft stays
+    // readable to the edge, then wraps on the same tick as before.
+    const raftLeft = x => 1.5 + (x + 8) * 77 / 108;
     function place() {
-      const x = on ? on.p.x + 12 : 50;
+      const x = on ? raftLeft(on.p.x) + 10 : 50;
       rivet.style.left = x + '%';
       rivet.style.top = (top(on ? on.r : row) + 100 / (LANES + 2) / 2) + '%';
     }
@@ -285,7 +315,7 @@
       lanes.forEach((l) => l.els.forEach((p) => {
         p.x += l.dir * dt * 7 * g.sp;
         if (p.x > 100) p.x -= 108; if (p.x < -8) p.x += 108;
-        p.el.style.left = p.x + '%';
+        p.el.style.left = raftLeft(p.x) + '%';
       }));
       if (on) place();
     });
@@ -294,6 +324,7 @@
 
   // ---------- cards around the game ----------
   function countdown(stage, title, sub, n, then) {
+    loadArt(stage);
     const num = h('div', { class: 'act-count' }, String(n));
     const card = h('div', { class: 'act-card' }, h('div', { class: 'act-card-title' }, title), h('div', { class: 'prompt big' }, sub), num);
     stage.appendChild(card);
@@ -345,6 +376,10 @@
     const stage = h('div', { class: 'stage', 'data-kind': 'action' });
     app.appendChild(h('div', { class: 'topbar' }, h('button', { class: 'icon-btn', 'aria-label': 'Home', onclick: () => WF.showHome() }, '🏠'), h('div'), WF.bankPill()));
     app.appendChild(stage);
+    if (window.ChapterPlay) {
+      window.ChapterPlay.theme(app, lvIndex, 'action');
+      window.ChapterPlay.bar(app);
+    }
     countdown(stage, `${GAMES[type].icon} ${GAMES[type].name}`, GAMES[type].how, 3, () => {
       play(stage, type, lvIndex < 0 ? WF.levels.length - 1 : lvIndex, (g) => {
         const best = record(type, g);

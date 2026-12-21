@@ -1,6 +1,6 @@
 // Offline support. Bump VERSION whenever you edit any file (e.g. words.js)
 // so the iPad downloads the new copy next time it is online.
-const VERSION = 'word-forge-v48';
+const VERSION = 'word-forge-v49';
 const FILES = [
   './',
   'index.html',
@@ -16,6 +16,8 @@ const FILES = [
   'chapter5.js', 'audio/chapter5-audio.js', 'adventure/neon-map.webp', 'adventure/neon-bosses.webp', 'adventure/kart.webp', 'play/neon.webp',
   'chapter6.js', 'audio/chapter6-audio.js', 'adventure/wilds-map.webp', 'adventure/wilds-bosses.webp', 'adventure/jeep.webp', 'play/wilds.webp',
   'extras.js', 'extras.css', 'silly.js', 'dash.js', 'dash.css', 'action.js', 'action.css', 'reads.js', 'reads.css', 'report.js', 'report.css', 'stories2.js', 'variety.js',
+  'action/run.webp', 'action/actors.webp', 'action/finish.svg', 'action/chomp.svg',
+  'action/sky.webp', 'action/space.webp', 'action/forge.webp', 'action/depths.webp', 'action/neon.webp', 'action/wilds.webp',
   'sky/lobby.css', 'sky/hero.js', 'sky/nunito.woff2',
   'sky/back.webp', 'sky/logo.webp', 'sky/icons.webp',
   'words.js',
