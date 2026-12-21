@@ -23,15 +23,15 @@ window.GAME_DATA.levels.push(
     creatures: ["bl-y", "gr-y", "kr-y", "z-u-n|n-y", "f-l-i-m|p-y", "b-o-n|d-y"],
     signals: [
       { text: "The little bird flapped its wings and began to ___.", options: ["fly", "flip", "fry"] },
-      { text: "It rained all day, so the grass was not ___.", options: ["dry", "dye", "dirty"] },
-      { text: "The clown told a joke that was really ___.", options: ["funny", "fun", "funnel"] },
+      { text: "It rained all day, so the grass was not ___.", options: ["dry", "dye", "drip"] },
+      { text: "Everyone laughed because the clown was really ___.", options: ["funny", "funnel", "fungus"] },
       { text: "The baby was tired, so she started to ___.", options: ["cry", "cray", "crab"] }
     ],
     boss: { name: "Nimbus", color: "#7cc6ff" }
   },
   {
     id: "ue", title: "Blue Lagoon", label: "ue ui", pattern: ["ue", "ui"], sound: "oo",
-    sounds: { ue: "ue says oo, like in blue.", ui: "ui says oo, like in fruit." },
+    sounds: { ue: "ue says oo, like in blue. Sometimes it says you, like in rescue.", ui: "ui says oo, like in fruit." },
     forge: ["b-l-ue", "g-l-ue", "c-l-ue", "t-r-ue", "d-ue", "r-e-s|c-ue", "v-a-l|ue", "t-i-s|s-ue",
             "f-r-ui-t", "s-ui-t", "j-ui-ce", "c-r-ui-s-e", "b-r-ui-s-e", "f-ue-l", "c-r-ue-l", "s-ui-t|c-a-s-e"],
     extraTiles: ["oo", "ew", "u", "oa", "ou"],
@@ -47,17 +47,17 @@ window.GAME_DATA.levels.push(
   },
   {
     id: "unre", title: "Rewind Rapids", label: "un- re-", pattern: ["un", "re"], sound: "un",
-    sounds: { un: "un at the front means not, like unhappy.", re: "re at the front means again, like replay." },
+    sounds: { un: "un at the front means not, like unhappy, or undo it, like unlock.", re: "re at the front means again, like replay." },
     forge: ["un|l-o-ck", "un|p-a-ck", "un|f-air", "un|z-i-p", "un|k-i-n-d", "un|d-o", "un|t-ie", "un|h-a-p|p-y",
             "re|d-o", "re|p-l-ay", "re|f-i-ll", "re|r-ea-d", "re|u-s-e", "re|wr-i-t-e", "re|p-ai-n-t", "re|t-e-ll"],
     extraTiles: ["in", "ra", "ru", "on", "an"],
     chains: [["un|d-o", "re|d-o"], ["un|p-a-ck", "re|p-a-ck"]],
     creatures: ["un|b-l-o-p", "re|z-i-ck", "un|gr-ee-n-t", "re|s-n-a-p-e", "un|f-l-i-v", "re|v-oo-m"],
     signals: [
-      { text: "I lost my key, so I could not ___ the door.", options: ["unlock", "relock", "lock"] },
-      { text: "The game was so much fun that we wanted to ___ it.", options: ["replay", "unplay", "play"] },
-      { text: "It is ___ to cut in front of everyone in line.", options: ["unfair", "refair", "fair"] },
-      { text: "My water bottle was empty, so I had to ___ it.", options: ["refill", "unfill", "fill"] }
+      { text: "I took my bag off the bus and started to ___ it.", options: ["unpack", "repack", "unpacked"] },
+      { text: "That level was so much fun that I want to ___ it again.", options: ["replay", "unplay", "replayed"] },
+      { text: "Cutting in front of everyone in line is ___.", options: ["unfair", "refair", "unfairly"] },
+      { text: "My water bottle was empty, so I had to ___ it.", options: ["refill", "unfill", "refilled"] }
     ],
     boss: { name: "Rewind", color: "#ff8a3d" }
   },
@@ -70,9 +70,9 @@ window.GAME_DATA.levels.push(
     creatures: ["z-o-p|ful", "gr-i-m-p|less", "bl-ee-k|ful", "sn-a-r-p|less", "v-oo-m|ful", "pl-i-n-t|less"],
     signals: [
       { text: "Thank you for helping me carry the bags. You are so ___.", options: ["helpful", "helpless", "help"] },
-      { text: "Hold the glass with both hands and be ___.", options: ["careful", "careless", "caring"] },
-      { text: "The brave knight was not afraid of anything. She was ___.", options: ["fearless", "fearful", "feared"] },
-      { text: "The broken pen does not write, so it is ___.", options: ["useless", "useful", "used"] }
+      { text: "The glass might break, so hold it with both hands and be ___.", options: ["careful", "careless", "carefully"] },
+      { text: "The brave knight was not afraid of anything. She was ___.", options: ["fearless", "fearful", "fearing"] },
+      { text: "The broken pen does not write, so it is ___.", options: ["useless", "useful", "uses"] }
     ],
     boss: { name: "Gloomgrim", color: "#6b7fd6" }
   },
@@ -87,7 +87,7 @@ window.GAME_DATA.levels.push(
       { text: "We waited on the platform for the train to pull into the ___.", options: ["station", "statue", "stitch"] },
       { text: "After swimming, Mom rubbed some sun ___ on my arms.", options: ["lotion", "motion", "lotto"] },
       { text: "This summer, our family is going on a long ___.", options: ["vacation", "location", "vacuum"] },
-      { text: "The witch stirred the pot and made a magic ___.", options: ["potion", "portion", "motion"] }
+      { text: "The wizard stirred the bubbling pot and made a magic ___.", options: ["potion", "lotion", "motion"] }
     ],
     boss: { name: "Static", color: "#f2c230" }
   },
@@ -99,10 +99,10 @@ window.GAME_DATA.levels.push(
     extraTiles: ["cher", "chur", "tur", "tuer", "ter"],
     creatures: ["z-i-p|ture", "b-l-o|ture", "gr-u-n|ture", "pl-a-m|ture", "sn-e|ture", "v-o-x|ture"],
     signals: [
-      { text: "I used my crayons to draw a ___.", options: ["picture", "pitcher", "pinch"] },
+      { text: "I used my crayons to draw a ___ of my house.", options: ["picture", "pictured", "pitch"] },
       { text: "We went for a walk in the woods to look at ___.", options: ["nature", "natural", "nation"] },
       { text: "A strange little ___ was hiding under the rock.", options: ["creature", "create", "cream"] },
-      { text: "The pirates went on a wild ___ to find the treasure.", options: ["adventure", "advent", "venture"] }
+      { text: "The pirates sailed off on a wild ___ to find the treasure.", options: ["adventure", "advent", "adverb"] }
     ],
     boss: { name: "Creaturo", color: "#4cbf6a" }
   },
