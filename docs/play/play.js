@@ -10,7 +10,7 @@ window.ChapterPlay=(()=>{
     return '<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">'+paths[name]+'</svg>';
   }
   function theme(app,index,screen){
-    app.dataset.theme=index<8?'sky':index<15?'space':'forge';
+    app.dataset.theme=index<8?'sky':index<15?'space':index<23?'forge':'depths';
     app.dataset.screen=screen;
   }
   const creatures=new Image();

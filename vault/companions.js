@@ -72,6 +72,19 @@ function card(parent,x,y,z,it,s){
  for(const [size,dye,z] of [[3.5,foil,-.36],[2.8,c,-.42],[1.5,foil,-.49]])b(0,4,z,size,size,.08,dye,true,turn(PI/4))
  b(0,4,0,6,8,.46,foil);b(0,4,.25,5.54,7.53,.13,ink)
  for(let j=0;j<7;j++)b(0,j+1,.35,5.23,.98,.12,shade(c,.2+.1*j))
+ if(it.portrait){
+  const rim=it.kind==='card'?0x75e6ff:foil
+  for(const a of sides){
+   b(2.59*a,4,.47,.10,7.4,.14,rim,true)
+   for(const j of [1,7])b(2.05*a,j,.54,.5,.5,.15,rim,true,turn(PI/4))
+  }
+  if(it.kind!=='card')for(const j of [-1,0,1]){
+   b(j*.8,7.24,.52,.48,.48,.15,gold,true,turn(PI/4))
+  }
+  b(0,.97,.52,1.04,1.04,.12,rim,true,turn(PI/4))
+  b(0,.97,.61,.65,.65,.12,c,true,turn(PI/4))
+  return o
+ }
  cubeAt(0,4.31,.51,3.87,c)
  for(let a of sides){
   beam([1.35*a,5.81,1],[a*2.16,7.24,1],.81,steel)

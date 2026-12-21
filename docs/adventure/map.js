@@ -8,16 +8,25 @@ window.ForgeAdventure = (() => {
     { name:'Star Quest', art:'space', start:8, vehicle:1, line:'Blast off to the stars', prize:'Nova • Alien • Solar Crown',
       loot:['skin:nova','pet:alien','aura:solar'], points:[[204,581],[436,290],[709,585],[966,275],[1196,573],[1467,291],[1710,578]] },
     { name:'Wild Rail Run', art:'rail', start:15, vehicle:2, line:'All aboard for Triple Tower', prize:'Sunset • Wolf • Fireworks',
-      loot:['skin:sunset','pet:wolf','aura:sparks'], points:[[150,540],[368,369],[609,542],[830,355],[1076,549],[1307,375],[1550,541],[1785,331]] }
-  ];
-  const chapter = i => i < 8 ? 0 : i < 15 ? 1 : 2;
+      loot:['skin:sunset','pet:wolf','aura:sparks'], points:[[150,540],[368,369],[609,542],[830,355],[1076,549],[1307,375],[1550,541],[1785,331]] },
+    { name:'Crystal Depths', art:'depths', start:23, vehicle:3, line:'Dive into the Sunken Sky Kingdom', prize:'Ocean • Moon Jelly • Tidal Wave',
+      loot:['skin:ocean','pet:jelly','aura:splash'], points:[[143,598],[252,273],[491,501],[757,281],[1030,494],[1250,288],[1558,524],[1720,253]] }
+  ].filter(w=>w.start+w.points.length<=window.GAME_DATA.levels.length);
+  const chapter = i => worlds.findIndex(w=>i>=w.start && i<w.start+w.points.length);
   const range = w => w.points.map((_,j) => w.start+j);
   const count = (w,s,levels) => range(w).filter(i=>s.bossWins[levels[i].id]).length;
   const position = (x,y) => 'left:'+x/19.42+'%;top:'+y/8.09+'%';
-  const sprite = i => 'background-position:'+(i%6)*20+'% '+Math.floor(i/6)*100/3+'%';
+  // The last cell of the original sheet is the crown, not level 24.
+  function sprite(i) {
+    if(i>=23) return 'background-image:url(adventure/depths-bosses.webp);background-size:400% 200%;background-position:'+((i-23)%4)*100/3+'% '+Math.floor((i-23)/4)*100+'%';
+    const cell=i===null?23:i;
+    return 'background-position:'+(cell%6)*20+'% '+Math.floor(cell/6)*100/3+'%';
+  }
   const bosses = new Image();
   bosses.src='adventure/monsters.webp';
-  const picture = i => i<23 && bosses.naturalWidth && getComputedStyle(document.documentElement).getPropertyValue('--adventure-ready')
+  const depths=new Image();
+  if(worlds.some(w=>w.art==='depths'))depths.src='adventure/depths-bosses.webp';
+  const picture = i => chapter(i)>=0 && (i>=23?depths:bosses).naturalWidth && getComputedStyle(document.documentElement).getPropertyValue('--adventure-ready')
     ? '<div class="am-monster" style="'+sprite(i)+'"></div>' : '';
   // Derive trophies from the same level IDs as the Vault. Never replace owned
   // copies or keep a separate unlock list. This also credits pre-map wins.
@@ -30,12 +39,14 @@ window.ForgeAdventure = (() => {
   }
   function won(i,s,levels,loot) {
     const w=worlds[chapter(i)];
+    if(!w)return;
     if (s.bossWins[levels[i].id]===1 && count(w,s,levels)===w.points.length) {
       credit(s,levels);
       loot.push('🏆 '+w.name+' • '+w.prize);
     }
   }
   function mount({app,h,state:s,levels,patternLabel,unlocked,sound,home,fallback,changeMode,silly,dash,play,camp,fight,loot,house,focus,victory}) {
+    if(chapter(levels.length-1)<0)return fallback();
     const el=(cls,...kids)=>h('div',{class:'am-'+cls},...kids);
     const btn=(cls,label,fn,...kids)=>h('button',{class:'am-'+cls,'aria-label':label,
       onclick:()=>{sound();fn()}},...kids);
@@ -72,7 +83,7 @@ window.ForgeAdventure = (() => {
     const bottom=el('footer',btn('dash','Word Dash',dash,h('span',null,'⚡'),'Word Dash'),btn('silly','Silly or Sensible',silly,h('span',null,'🤪'),' Silly or Sensible'),mode,launch);
     root.append(viewport,top,left,right,bottom,replay);
     if(!silly || !dash) throw Error('Missing reading modes');
-    const images=['monsters','rivet',...worlds.map(w=>w.art+'-map')].map(name=>{
+    const images=['monsters','rivet',...(depths.src?['depths-bosses','sub']:[]),...worlds.map(w=>w.art+'-map')].map(name=>{
       const img=new Image();
       img.onerror=()=>{if(root.isConnected)fallback()};
       img.src='adventure/'+name+'.webp';
@@ -146,12 +157,12 @@ window.ForgeAdventure = (() => {
     function draw(transition){
       const token=++version, c=worlds.indexOf(world);
       root.dataset.art=world.art;
-      title.replaceChildren(h('small',null,'CHAPTER '+(c+1)+'  /  3'),world.name);
-      counter.replaceChildren(monster(23),levels.filter(l=>s.bossWins[l.id]).length+' / 23');
+      title.replaceChildren(h('small',null,'CHAPTER '+(c+1)+'  /  '+worlds.length),world.name);
+      counter.replaceChildren(monster(null),levels.filter(l=>s.bossWins[l.id]).length+' / '+levels.length);
       scene=el('scene');
       scene.style.backgroundImage='url(adventure/'+world.art+'-map.webp)';
       viewport.replaceChildren(scene);
-      if(c===1){
+      if(c===1||world.art==='depths'){
         route=document.createElementNS('http://www.w3.org/2000/svg','svg');
         route.setAttribute('viewBox','0 0 1942 809');
         route.setAttribute('preserveAspectRatio','none');
@@ -175,7 +186,7 @@ window.ForgeAdventure = (() => {
         const open=available(i);
         const node=btn('stop',(open?'':'Locked • ')+l.title+' • '+l.boss.name+(won?' • Crown earned':''),()=>{
           if(selected===i)start();else select(i,true);
-        }, el('ring'),monster(won?23:i),
+        }, el('ring'),monster(won?null:i),
            h('span',{class:'am-label'},h('b',null,open?String(i+1):'🔒'),l.title,pending?h('em',null,'⚔'):won?h('em',null,'✓'):null));
         node.style.cssText=position(...world.points[j]);
         node.classList.toggle('won',won);
@@ -198,7 +209,7 @@ window.ForgeAdventure = (() => {
       const dialog=h('dialog',{class:'am-dialog','aria-label':'Chapters'});
       const close=()=>{dialog.close();dialog.remove()};
       dialog.addEventListener('cancel',close);
-      dialog.append(el('menuhead',el('menutitle','Adventure',h('small',null,'🧱 '+s.bank+' blocks   •   '+levels.filter(l=>s.completed[l.id]).length+' / 23 levels')),
+      dialog.append(el('menuhead',el('menutitle','Adventure',h('small',null,'🧱 '+s.bank+' blocks   •   '+levels.filter(l=>s.completed[l.id]).length+' / '+levels.length+' levels')),
         btn('close','Close chapters',close,'×')));
       const cards=worlds.map((w,i)=>{
         const n=count(w,s,levels), finish=levels[w.start+w.points.length-1];

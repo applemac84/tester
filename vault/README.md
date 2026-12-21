@@ -4,7 +4,7 @@ The Word Forge parent page owns the save and awards every live prize. The iframe
 
 ## Collection
 
-- There are 32 skins, 42 base pets, 42 armoured forms, 15 auras and 69 boss cards.
+- There are 32 skins, 42 base pets, 42 armoured forms, 15 auras and 93 boss cards. The Vault and Block Fortress share the Crystal Depths portraits in `../fortress/portraits.js`.
 - Chest odds by rarity and duplicate blocks stay the same. Chests contain base pets, non-starter skins and shiny cards. Only a boss win gives a regular card.
 - Three copies unlock a free evolution. Keep every original. One or two missing copies can be covered with stars after the first pet is found.
 - Each three extra copies and each five boss victories earn a star independently. Forge a missing chest item for one star. Spending requires a second tap. The available balance is derived from lifetime counts minus starsUsed.
