@@ -1,7 +1,6 @@
 /*
-  CHAPTER 5 (DRAFT) · Neon Overdrive: eight levels after Chapter 4.
-  Not loaded by the game yet (needs a fifth map chapter, theme, boss art,
-  Vault cards and recordings). Load after chapter4.js.
+  CHAPTER 5 · Neon Overdrive: levels 32-39 (live since v43). Loads after chapter4.js.
+  Audio: audio/chapter5-audio.js. After changing words or sentences, run the audio checkers.
   Skills: ea says e · silent b/l/t · ou says u or oo · dis-/mis- ·
           -ment/-ness · -sion · -able/-ible · sound-alike words
 */

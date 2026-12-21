@@ -1,8 +1,7 @@
 # Audio for Chapters 4–6
 
-Michael (Kokoro `am_michael`) recordings for Chapters 4–6 are in the repo.
-**Chapter 4 (Crystal Depths) is switched on** in v42, together with Codex's
-Chapter 4 launch. Chapters 5 and 6 are staged: nothing loads them yet. Each chapter's audio is registered by one
+Michael (Kokoro `am_michael`) recordings for Chapters 4–6. All three are
+switched on: Chapter 4 in v42, Chapters 5 and 6 in v43. Each chapter's audio is registered by one
 file, `audio/chapterN-audio.js`, which adds to the same three tables the live
 game already uses:
 
@@ -12,7 +11,7 @@ game already uses:
 | `SENTENCES` | fill-in-the-blank sentences with word-start timings (`audio/sentence/<level>-<n>.mp3`) |
 | `AUDIO_FILES` | boss intros (`boss.<levelId>`) and sound hints (`sound.<levelId>.<pattern>`) |
 
-## Switching a chapter on
+## Adding a future chapter (7 and up) the same way
 
 Do this in the same update that adds the chapter's map, theme and boss art.
 Chapters go live in order (4, then 5, then 6): a word shared by two chapters

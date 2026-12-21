@@ -1,9 +1,7 @@
 /*
-  CHAPTER 4 (DRAFT): eight new levels after Triple Tower.
-  Not loaded by the game yet: the Adventure map, chapter themes and boss art
-  are built for three chapters and 23 levels, so these go live together with a
-  fourth map chapter. To load: add <script src="chapter4.js"></script> after
-  words.js (before variety.js) in index.html, and add it to sw.js.
+  CHAPTER 4 · Crystal Depths: levels 24-31 (live since v41).
+  Audio: audio/chapter4-audio.js. If you change a word or sentence here, run
+  check-word-audio.cjs and check-sentence-audio.cjs: they list what needs recording.
 
   Same format as words.js: blocks split with "-", word parts with "|".
   Skills, in order:

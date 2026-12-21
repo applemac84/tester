@@ -1,7 +1,6 @@
 /*
-  CHAPTER 6 (DRAFT) · The Forgotten Wilds: eight levels after Chapter 5.
-  Not loaded by the game yet (needs a sixth map chapter, theme, boss art,
-  Vault cards and recordings). Load after chapter5.js.
+  CHAPTER 6 · The Forgotten Wilds: levels 40-47 (live since v43). Loads after chapter5.js.
+  Audio: audio/chapter6-audio.js. After changing words or sentences, run the audio checkers.
   Skills: open syllables · -or/-ar say er · stacked endings · pre-/sub-/over- ·
           word roots (tele, graph, port, auto) · -ous · ough/augh · five-part words
 */
