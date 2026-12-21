@@ -168,3 +168,21 @@ Finish Mirror Mile to drive from Raptor Ridge to Titan Peak. Eight crowns earn t
   and sound hints. Keep the order since later chapters reuse earlier packs.
 - `check-word-audio.cjs` and `check-sentence-audio.cjs` read the chapter scripts
   from `index.html` and cover all six chapters.
+
+## Tests for the add-ons (`addons/integration.cjs`)
+
+Secret codes, Silly or Sensible, streak shields, the reading-session bonus, Word
+Dash, Speed Reads (ghost, still text, too-fast guard, charts), Word Dash quests,
+the teacher report, Michael for word-part hints and Silly or Sensible words, and
+the session timer finding the reading screens in every chapter. From `addons/`:
+`node integration.cjs` (add `BROWSER_CHANNEL=chromium` where Edge is not
+installed). Takes about five minutes. Run it, and the three `check-*-audio.cjs`
+scripts, before pushing changes to game.js, the reading screens or Speed Reads.
+
+## More Michael audio and Chapter 4-6 Speed Reads (v46)
+
+- Hint step 2 on long words ("end... less") and tapping a word in Silly or
+  Sensible now use Michael: `audio/word-extras.js`.
+- Eight new Speed Reads for Chapters 4-6 are written and narrated (`stories3.js`,
+  `audio/stories3-audio.js`) but wait for a fourth story world; see
+  `audio/STAGED-AUDIO.md`.

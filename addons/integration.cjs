@@ -1,0 +1,259 @@
+// Add-on checks: secret codes, Silly or Sensible, streak shields, the reading-session
+// bonus, Word Dash, Speed Reads (ghost, too-fast guard, charts) and the teacher report.
+// Run from this folder: node integration.cjs   (BROWSER_CHANNEL=chromium where Edge is missing)
+// Takes about four minutes; the Word Dash round runs its full 90 seconds.
+const { chromium } = require('playwright-core')
+const assert = require('node:assert/strict')
+const fs = require('node:fs'), path = require('node:path'), http = require('node:http')
+const docs = path.resolve(__dirname, '../docs')
+const KEY = 'wordforge.v1'
+const types = { js: 'text/javascript', html: 'text/html', css: 'text/css', png: 'image/png', webp: 'image/webp', mp3: 'audio/mpeg', woff2: 'font/woff2', json: 'application/json' }
+const server = http.createServer((req, res) => {
+  const relative = decodeURIComponent(req.url.split('?')[0].slice(1)) || 'index.html'
+  const f = path.resolve(docs, relative)
+  if (!f.startsWith(docs + path.sep) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { res.writeHead(404); res.end(); return }
+  res.setHeader('content-type', types[path.extname(f).slice(1)] || 'application/octet-stream')
+  res.end(fs.readFileSync(f))
+})
+const pad = n => String(n).padStart(2, '0')
+const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const daysAgo = (n, h = 16) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(h, 0, 0, 0); return d }
+const weekKey = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d) }
+const LEVELS = ['a_e', 'i_e', 'o_e', 'ai', 'ee', 'oa', 'igh', 'kn', 'two1', 'ar', 'er', 'oo', 'ou', 'oi', 'two2', 'aw', 'air', 'soft', 'le', 'ed', 'ing', 'ly', 'three']
+function save(extra = {}, finished = 8) {
+  const completed = {}, bossWins = {}
+  LEVELS.slice(0, finished).forEach(id => { completed[id] = 1; bossWins[id] = 1 })
+  return { v: 2, completed, bossWins, bank: 100, earned: 500, owned: [], equipped: {}, bossBest: {}, reads: {}, hints: {}, log: [], micTest: [],
+    lootIntro: true, nextLegend: false, opened: 5, chests: { wood: 0, silver: 0, gold: 0 }, collection: { 'skin:classic': 1 },
+    settings: { mode: 'together', sessionMinutes: 0 }, ...extra }
+}
+
+;(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  const url = 'http://127.0.0.1:' + server.address().port + '/'
+  const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge', headless: true,
+    args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--autoplay-policy=no-user-gesture-required'] })
+  async function open(data) {
+    const context = await browser.newContext({ hasTouch: true, viewport: { width: 1024, height: 768 }, serviceWorkers: 'block' })
+    const p = await context.newPage()
+    p.errors = []; p.on('pageerror', e => p.errors.push(e.message))
+    await p.addInitScript(([k, s]) => {
+      Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { speak(u) { setTimeout(() => u.onend && u.onend(), 10) }, cancel() {}, getVoices() { return [] } } })
+      window.SpeechSynthesisUtterance = function (t) { this.text = t }
+      if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify(s))
+    }, [KEY, data])
+    await p.goto(url)
+    await p.waitForFunction(() => window.WordForge && document.querySelector('.sky-home'))
+    p.read = async () => JSON.parse(await p.evaluate(k => localStorage.getItem(k), KEY))
+    p.done = async () => { assert.deepEqual(p.errors, []); await context.close() }
+    return p
+  }
+  try {
+    // ---- Secret codes: near miss, unknown code, punctuation-proof unlock, single use ----
+    {
+      const p = await open(save())
+      await p.evaluate(() => window.WordForge.showParent())
+      await p.fill('input[placeholder="e.g. GOLD COIN"]', 'Gold Coin')
+      for (const s of await p.$$('select')) if ((await s.innerText()).includes('Gold Chest')) await s.selectOption('gold')
+      await p.click('text=Add code')
+      assert.match(await p.innerText('.code-item'), /GOLD COIN/)
+      await p.evaluate(() => window.WordForge.showQuests())
+      const attempt = async c => {
+        await p.fill('.code-input', c); await p.click('.code-card .claim-btn', { force: true }); await p.waitForTimeout(300)
+        return (await p.$('.code-modal')) ? 'UNLOCKED' : (await p.innerText('.code-feedback')).trim()
+      }
+      assert.match(await attempt('gold kOIN'), /One letter is different/)
+      assert.match(await attempt('bananas'), /isn't working/)
+      const before = (await p.read()).chests.gold
+      assert.equal(await attempt('gold-coin!'), 'UNLOCKED')
+      const after = await p.read()
+      assert.equal(after.chests.gold, before + 1)
+      assert(after.codes.find(c => c.code === 'GOLD COIN').used)
+      await p.evaluate(() => { document.querySelector('.code-modal')?.remove(); window.WordForge.showQuests() })
+      assert.match(await attempt('GOLD COIN'), /already used/)
+      await p.done()
+      console.log('Secret codes passed')
+    }
+
+    // ---- Silly or Sensible: a full round, including "which word makes it silly?" ----
+    {
+      const p = await open(save())
+      await p.evaluate(() => window.WordForge.showAdventure())
+      await p.click('text=Silly or Sensible')
+      for (let n = 0; n < 60 && !(await p.$('.silly-results')); n++) {
+        if (await p.$('.silly-btn')) {
+          const text = (await p.innerText('.silly-sentence')).replace(/\s+/g, ' ').trim()
+          const silly = await p.evaluate(t => window.SILLY.find(x => x.t === t)?.s, text)
+          assert.notEqual(silly, undefined, 'Sentence not found: ' + text)
+          await p.click(silly ? '.silly-btn.silly' : '.silly-btn.sense')
+        } else if ((await p.innerText('.silly-prompt').catch(() => '')).includes('Which word')) {
+          const text = (await p.innerText('.silly-sentence')).replace(/\s+/g, ' ').trim()
+          const words = await p.evaluate(t => [].concat(window.SILLY.find(x => x.t === t).w), text)
+          for (const s of await p.$$('.silly-sentence .w')) {
+            if (words.includes((await s.innerText()).toLowerCase().replace(/[^a-z0-9]/g, ''))) { await s.click(); break }
+          }
+          await p.waitForTimeout(1800)
+        } else await p.click('.silly-buttons .btn')
+        await p.waitForTimeout(150)
+      }
+      assert(await p.$('.silly-results'), 'Silly or Sensible round did not finish')
+      const s = await p.read()
+      assert.equal(s.silly.played, 1)
+      assert(s.silly.best >= 8, 'All 8 answers were right')
+      await p.done()
+      console.log('Silly or Sensible passed')
+    }
+
+    // ---- Streak shields: one missed day is covered; a long break restarts but keeps the best ----
+    for (const [last, count, shields, best] of [[dayKey(daysAgo(2)), 6, 0, 6], [dayKey(daysAgo(4)), 1, 1, 5]]) {
+      const p = await open(save({ streak: { count: 5, best: 5, last }, shields: 1, shieldWeek: weekKey() }))
+      await p.evaluate(() => window.WordForge.track('build'))
+      await p.waitForTimeout(500)
+      const s = await p.read()
+      assert.equal(s.streak.count, count); assert.equal(s.shields, shields); assert.equal(s.streak.best, best)
+      await p.done()
+    }
+    console.log('Streak shields passed')
+
+    // ---- Reading-session bonus (target shortened to 4 seconds): a Silver Chest at the next break ----
+    {
+      const p = await open(save({ settings: { mode: 'together', sessionMinutes: 4 / 60 } }))
+      await p.click('.sky-play', { force: true })
+      for (let n = 0; n < 8; n++) { await p.mouse.click(30, 700); await p.waitForTimeout(800) }
+      assert.equal(await p.$('.code-modal'), null, 'The bonus must wait for a break')
+      await p.click('[aria-label="Home"]', { force: true })
+      await p.waitForSelector('.code-modal')
+      const s = await p.read()
+      assert.equal(s.chests.silver, 1)
+      assert(s.session.awarded)
+      await p.done()
+      console.log('Reading-session bonus passed')
+    }
+
+    // ---- Word Dash: a full 90-second round, a wrong tap, the stuck-for-6-seconds glow, blocks capped ----
+    {
+      const p = await open(save({}, 9))
+      await p.evaluate(() => { const say = window.WordForge.say; window.asked = []; window.WordForge.say = (t, r) => { window.asked.push(t); return say(t, r) } })
+      await p.evaluate(() => window.WordForge.showAdventure())
+      await p.click('.am-dash, .dash-btn')
+      await p.click('.dash-go')
+      await p.waitForTimeout(2500)
+      const started = Date.now()
+      let built = 0, wrongTapped = false, glowed = false
+      while (!(await p.$('.dash-results')) && Date.now() - started < 100000) {
+        const chunks = await p.evaluate(() => {
+          const w = window.asked.at(-1)
+          for (const lv of window.GAME_DATA.levels) for (const f of lv.forge) if (f.replace(/[-|]/g, '') === w) return f.split(/[-|]/)
+          return null
+        })
+        if (!chunks || built >= 12) { await p.waitForTimeout(500); continue }
+        if (built === 3 && !wrongTapped) {
+          wrongTapped = await p.evaluate(need => { const t = [...document.querySelectorAll('.dash-tiles .tile:not(.used)')].find(x => x.textContent !== need); t?.click(); return !!t }, chunks[0])
+          assert.equal((await p.innerText('.dash-combo').catch(() => '')).includes('COMBO'), false)
+        }
+        if (built === 5 && !glowed) { await p.waitForTimeout(6500); glowed = !!(await p.$('.dash-tiles .tile.glow')); assert(glowed, 'No help glow after 6 seconds') }
+        for (const c of chunks) {
+          await p.evaluate(c => [...document.querySelectorAll('.dash-tiles .tile:not(.used)')].find(x => x.textContent === c)?.click(), c)
+          await p.waitForTimeout(60)
+        }
+        built++
+        await p.waitForTimeout(520)
+      }
+      assert(await p.$('.dash-results'), 'Word Dash round did not finish')
+      const s = await p.read()
+      assert.equal(s.dash.played, 1)
+      assert(s.dash.best > 0)
+      assert(s.bank - 100 <= 25, 'Word Dash pays at most 20 blocks (+5 for a best)')
+      await p.done()
+      console.log('Word Dash passed (' + built + ' words built)')
+    }
+
+    // ---- Speed Reads, charts and the teacher report ----
+    {
+      const reads = {}, sessionLog = {}
+      const ids = ['lake', 'rain', 'snow', 'picnic', 'knight', 'farm']
+      let k = 0
+      for (let day = 20; day >= 1; day -= 2) {
+        const id = ids[k++ % ids.length], base = 55 + (20 - day)
+        reads[id] ||= { best: 0, runs: [] }
+        for (let r = 0; r < 3; r++) {
+          const wpm = base + r * 4
+          reads[id].runs.unshift({ t: +daysAgo(day, 16 + r), wpm, sec: Math.round(50 * 60 / wpm), miss: r ? 0 : 1 })
+          reads[id].best = Math.max(reads[id].best, wpm)
+        }
+        sessionLog[dayKey(daysAgo(day))] = 12 + (day % 5)
+      }
+      const p = await open(save({ reads, sessionLog, hints: { night: 3, knight: 2 }, silly: { best: 9, played: 4 }, dash: { best: 22, bestWords: 15, played: 3 },
+        streak: { count: 4, best: 9, last: dayKey(daysAgo(1)) } }, 23))
+      await p.click('.sky-link:has-text("Speed Reads")', { force: true })
+      // A story read before: the ghost races above the text, which stays still
+      await p.click('.story-card:has-text("Lake Day")')
+      await p.click('text=▶ Go!')
+      await p.waitForTimeout(1500)
+      assert(await p.$('.ghost-bar'), 'No ghost bar on a repeat read')
+      const before = await p.$eval('.passage', e => [getComputedStyle(e).fontSize, e.getBoundingClientRect().top])
+      await p.waitForTimeout(2000)
+      assert.deepEqual(await p.$eval('.passage', e => [getComputedStyle(e).fontSize, e.getBoundingClientRect().top]), before, 'Text moved while reading')
+      // A read that is impossibly fast is not saved
+      await p.click('text=✅ Done!')
+      await p.click('text=Show my score')
+      assert.match(await p.innerText('#app'), /super fast/i)
+      assert.equal(JSON.stringify((await p.read()).reads.lake), JSON.stringify(reads.lake))
+      // Charts dialog
+      await p.evaluate(() => window.WordForge.showHome())
+      await p.click('.sky-link:has-text("Speed Reads")', { force: true })
+      await p.click('[aria-label="My stars and charts"], button:has-text("My stars and charts")')
+      await p.waitForTimeout(400)
+      assert.match(await p.innerText('body'), /You went from \d+ to \d+ words a minute/)
+      // Word Dash quests count
+      const quests = await p.evaluate(() => {
+        const st = window.WordForge.state
+        st.daily.quests = [{ ev: 'dash', goal: 1, prog: 0, claimed: false, text: 'Play a round of Word Dash' }, { ev: 'dash15', goal: 1, prog: 0, claimed: false, text: 'Score 15+' }]
+        window.WordForge.track(['dash', 'dash15'])
+        return st.daily.quests.map(q => q.prog)
+      })
+      assert.deepEqual(quests, [1, 1])
+      // Teacher report
+      await p.evaluate(() => window.WordForge.showParent())
+      await p.click('text=📄 Open report')
+      await p.waitForSelector('.rp-tiles')
+      const levels = await p.evaluate(() => window.WordForge.levels.length)
+      assert.match((await p.innerText('.rp-tiles')).replace(/\s+/g, ' '), new RegExp('23 / ' + levels + ' phonics levels'))
+      assert.match(await p.innerText('.rp-words'), /night/)
+      await p.done()
+      console.log('Speed Reads, charts, quests and teacher report passed')
+    }
+
+    // ---- Michael, not the iPad voice, for word-part hints and Silly or Sensible words ----
+    {
+      const p = await open(save())
+      await p.evaluate(() => { window.spoken = []; const s = window.speechSynthesis; const speak = s.speak; s.speak = u => { window.spoken.push(u.text); speak(u) } })
+      const samples = await p.evaluate(() => {
+        const raws = window.GAME_DATA.levels.flatMap(l => l.forge).filter(w => w.includes('|'))
+        const parts = raws.filter((_, i) => i % 97 === 0).map(w => w.split('|').map(x => x.replace(/-/g, '')).join('... '))
+        return parts.concat(['fridge', 'frogs', 'carries'])
+      })
+      await p.waitForFunction(list => list.every(w => window.wordAudio?.get(w.toLowerCase())), samples, { timeout: 60000 })
+      for (const w of samples) { await p.evaluate(w => window.WordForge.say(w, 0.6), w); await p.waitForTimeout(150) }
+      assert.deepEqual(await p.evaluate(() => window.spoken), [], 'The iPad voice spoke instead of Michael')
+      await p.done()
+      console.log('Word-part hints and Silly or Sensible words use Michael (' + samples.length + ' samples)')
+    }
+
+    // ---- Session timer sees the reading screens of every chapter theme ----
+    {
+      const p = await open(save({}, 23))
+      const levels = await p.evaluate(() => window.WordForge.levels.length)
+      for (const i of [0, 9, 17, 25, 33, levels - 1]) {
+        await p.evaluate(i => window.WordForge.playLevel(i), i)
+        await p.waitForTimeout(800)
+        assert(await p.$('.slots, .big-word, .sentence'), 'No reading screen found for level ' + (i + 1))
+      }
+      await p.done()
+      console.log('Reading screens found in every chapter')
+    }
+  } finally {
+    await browser.close()
+    server.close()
+  }
+})().catch(e => { console.error(e); process.exit(1) })

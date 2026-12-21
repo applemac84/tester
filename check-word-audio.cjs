@@ -19,6 +19,8 @@ require('./docs/words.js');
 loadChapters('levels');
 require('./docs/variety.js');
 require('./docs/audio/word-index.js');
+require('./docs/audio/word-extras.js');
+require('./docs/silly.js');
 loadChapters('audio');
 
 const expected = new Set();
@@ -26,11 +28,18 @@ for (const level of window.GAME_DATA.levels) {
   for (const word of [...level.forge, ...(level.chain || []), ...(level.chains || []).flat(), ...level.creatures]) {
     expected.add(word.replace(/[-|]/g, '').toLowerCase());
   }
+  // Hint step 2 for long words says the parts: "end... less" (word-extras.js)
+  for (const word of [...level.forge, ...(level.chain || []), ...(level.chains || []).flat(), ...level.creatures]) {
+    if (word.includes('|')) expected.add(word.split('|').map(p => p.replace(/-/g, '')).join('... ').toLowerCase());
+  }
   for (const signal of level.signals) {
     for (const word of signal.options) expected.add(word.toLowerCase());
     for (const word of signal.text.toLowerCase().match(/[a-z']+/g)) expected.add(word);
   }
 }
+
+// Silly or Sensible: any word can be tapped to hear it
+for (const { t } of window.SILLY) for (const word of t.toLowerCase().match(/[a-z']+/g)) expected.add(word);
 
 const found = new Set();
 for (const pack of window.WORD_PACKS) {
