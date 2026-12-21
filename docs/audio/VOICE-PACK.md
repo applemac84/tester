@@ -206,3 +206,7 @@ Run `node check-story-audio.cjs` to check all 24 tracks and `node gameplay/story
 ## 5. Single words (optional)
 
 Any word the game says can have a file: key `word.<word>` (lower case), e.g. `word.night` → `audio/word/night.mp3`. Usually not needed if the iPad has a Premium voice.
+
+## Prize names and boss-camp lines (v40)
+
+228 Kokoro Michael clips (`am_michael`, speed 0.95, 24 kHz mono MP3 at 64 kbps, silence trimmed, loudness matched to the announcer clips): the 200 Vault prize names in `audio/item/` and the boss-camp lines in `audio/camp/`, all listed in `audio/manifest.js`. The keys, files and lines are in `audio/lines-to-record.txt`. They were made with `kokoro-onnx` and the `kokoro-v1.0.onnx` / `voices-v1.0.bin` model files from the kokoro-onnx GitHub releases; same voice as the other Michael recordings.

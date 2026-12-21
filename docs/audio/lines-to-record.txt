@@ -1,5 +1,5 @@
-# Word Forge: lines that are silent until recorded
-# (they used to fall back to the iPad voice).
+# Word Forge: prize names and boss-camp lines (recorded in v40 with Kokoro Michael, speed 0.95).
+# They used to fall back to the iPad voice. Re-record any line by replacing its file.
 # Format: key | file | line. Add each file to audio/manifest.js under its key, then bump VERSION in sw.js.
 # Nothing needs a code change: a key with a recording simply starts playing.
 
