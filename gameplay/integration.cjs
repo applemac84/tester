@@ -24,6 +24,8 @@ const base=path.resolve(__dirname,'../docs')
  await p.waitForSelector('.sky-home')
  await p.evaluate(()=>document.fonts.ready)
  assert.equal(await p.evaluate(()=>GAME_DATA.levels.length),47)
+ // This walk-through plays the reading tasks in order; addons/integration.cjs covers the mid-level action break.
+ await p.evaluate(()=>{WordForge.state.settings.actionBreaks=false})
  for(let index=0;index<47;index++){
    const theme=index<8?'sky':index<15?'space':index<23?'forge':index<31?'depths':index<39?'neon':'wilds'
    await p.evaluate(i=>{

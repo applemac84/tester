@@ -186,3 +186,23 @@ scripts, before pushing changes to game.js, the reading screens or Speed Reads.
 - Eight new Speed Reads for Chapters 4-6 are written and narrated (`stories3.js`,
   `audio/stories3-audio.js`) but wait for a fourth story world; see
   `audio/STAGED-AUDIO.md`.
+
+## Action breaks (`action.js`, `action.css`, v47)
+
+Halfway through every level, a one-minute action game that is still reading.
+The three take turns:
+
+- **Word Run**: three lanes of word signs rush at Rivet. Michael says a word;
+  tap a lane to grab it. Decoys look alike (same first letter, similar length).
+- **Glitch Grid**: a 5×4 grid. Chomp every word that fits the rule ("with ai",
+  or "every REAL word" on long-word levels, where made-up words are the traps),
+  dodging two slow glitch-bots that zap Rivet back to the corner.
+- **Sky Crossing**: three lanes of drifting platforms. In each lane hop onto the
+  word you hear, the real word, or the word with the pattern.
+
+A 4-second "Action break!" card comes before, and a 3-second "Back to reading"
+card after. No losing: mistakes only slow the game down, and speed adapts to
+him. Up to 15 blocks a round, +5 for a perfect one. The parent screen has an
+on/off switch and buttons to try each game. Placeholder graphics for now:
+Codex can add chapter art (runways, grid tiles, platforms, Rivet running)
+without changing the rules. Keep the words on solid, high-contrast signs.

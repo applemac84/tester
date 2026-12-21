@@ -1801,7 +1801,7 @@
     const tasks = [first].concat(rest);
 
     const total = tasks.length;
-    let done = 0, earnedRun = 0;
+    let done = 0, earnedRun = 0, actionDone = false;
 
     clear();
     const home = h('button', { class: 'icon-btn', 'aria-label': 'Home', onclick: () => showHome() }, '🏠');
@@ -1835,6 +1835,18 @@
       done++;
       placeBot();
       if (done >= total) setTimeout(() => { if (stage.isConnected) finishLevel(index, earnedRun); }, 700);
+      else if (!actionDone && done === Math.floor(total / 2) && extras().actionBreak && state.settings.actionBreaks !== false) {
+        // A one-minute action game halfway through (action.js), then back to reading.
+        actionDone = true;
+        setTimeout(() => {
+          if (!stage.isConnected) return;
+          stage.dataset.kind = 'action';
+          stage.innerHTML = '';
+          extras().actionBreak({ stage, level, index,
+            gain: (n) => { earn(n); earnedRun += n; popGain(bank, n); },
+            resume: () => { if (stage.isConnected) runTask(tasks[done]); } });
+        }, 650);
+      }
       else setTimeout(() => { if (stage.isConnected) runTask(tasks[done]); }, 650);
     };
 

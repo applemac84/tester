@@ -1,5 +1,5 @@
 // Add-on checks: secret codes, Silly or Sensible, streak shields, the reading-session
-// bonus, Word Dash, Speed Reads (ghost, too-fast guard, charts) and the teacher report.
+// bonus, Word Dash, Speed Reads (ghost, too-fast guard, charts), the teacher report and action breaks.
 // Run from this folder: node integration.cjs   (BROWSER_CHANNEL=chromium where Edge is missing)
 // Takes about four minutes; the Word Dash round runs its full 90 seconds.
 const { chromium } = require('playwright-core')
@@ -238,6 +238,38 @@ function save(extra = {}, finished = 8) {
       assert.deepEqual(await p.evaluate(() => window.spoken), [], 'The iPad voice spoke instead of Michael')
       await p.done()
       console.log('Word-part hints and Silly or Sensible words use Michael (' + samples.length + ' samples)')
+    }
+
+    // ---- Action breaks: each game on its own, then one inside a level ----
+    {
+      const p = await open(save({}, 5))
+      await p.evaluate(() => { window.WordForgeExtras.actionSeconds = 6 })
+      for (const type of ['run', 'grid', 'cross']) {
+        await p.evaluate(t => window.WordForgeExtras.playAction(t), type)
+        await p.waitForSelector('.act-game', { timeout: 6000 })
+        // the instructions sit above the game area, not underneath it
+        const field = await p.$eval('.act-field', e => e.getBoundingClientRect().top)
+        const head = await p.$eval('.act-prompt', e => e.getBoundingClientRect().bottom)
+        assert(head <= field + 1, type + ': instructions overlap the game area')
+        await p.waitForSelector('.act-results', { timeout: 15000 })
+      }
+      assert.deepEqual(Object.keys((await p.read()).action).sort(), ['cross', 'grid', 'run'])
+      // In a level: halfway through, a get-ready card, the game, back to reading, then on to the boss
+      await p.evaluate(() => { window.WordForge.state.settings.actionBreaks = true; window.WordForge.playLevel(0) })
+      let sawCard = false, sawGame = false, steps = 0
+      for (; steps < 200 && !(await p.$('.boss-go')); steps++) {
+        if (await p.$('.act-card-title')) { sawCard ||= /Action break/.test(await p.innerText('.act-card-title').catch(() => '')); await p.waitForTimeout(300); continue }
+        if (await p.$('.act-game')) { sawGame = true; await p.waitForTimeout(500); continue }
+        if (await p.$('.slots')) await p.click('button:has-text("Hint")', { timeout: 1500 }).catch(() => {})
+        else if (await p.$('text=✓ Got it')) await p.click('text=✓ Got it', { timeout: 1500 }).catch(() => {})
+        else if (await p.$('.option')) { for (const o of await p.$$('.option')) { await o.click().catch(() => {}); await p.waitForTimeout(120); if (await p.$('.option.right')) break } }
+        await p.waitForTimeout(200)
+      }
+      assert(sawCard && sawGame, 'No action break in the level')
+      assert(await p.$('.boss-go'), 'The level did not continue to the boss after the action break')
+      assert.equal((await p.read()).actionNext, 1)
+      await p.done()
+      console.log('Action breaks passed (three games on their own, and one inside a level)')
     }
 
     // ---- Session timer sees the reading screens of every chapter theme ----
