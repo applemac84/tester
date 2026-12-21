@@ -28,6 +28,10 @@ function save(extra = {}, finished = 8) {
     settings: { mode: 'together', sessionMinutes: 0 }, ...extra }
 }
 
+// Name sections to run only those, e.g. node integration.cjs dash,reads (they can run side by side)
+const only = process.argv[2]?.split(',')
+const want = name => !only || only.includes(name)
+
 ;(async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   const url = 'http://127.0.0.1:' + server.address().port + '/'
@@ -50,7 +54,7 @@ function save(extra = {}, finished = 8) {
   }
   try {
     // ---- Secret codes: near miss, unknown code, punctuation-proof unlock, single use ----
-    {
+    if (want('codes')) {
       const p = await open(save())
       await p.evaluate(() => window.WordForge.showParent())
       await p.fill('input[placeholder="e.g. GOLD COIN"]', 'Gold Coin')
@@ -76,7 +80,7 @@ function save(extra = {}, finished = 8) {
     }
 
     // ---- Silly or Sensible: a full round, including "which word makes it silly?" ----
-    {
+    if (want('silly')) {
       const p = await open(save())
       await p.evaluate(() => window.WordForge.showAdventure())
       await p.click('text=Silly or Sensible')
@@ -105,7 +109,7 @@ function save(extra = {}, finished = 8) {
     }
 
     // ---- Streak shields: one missed day is covered; a long break restarts but keeps the best ----
-    for (const [last, count, shields, best] of [[dayKey(daysAgo(2)), 6, 0, 6], [dayKey(daysAgo(4)), 1, 1, 5]]) {
+    if (want('shields')) for (const [last, count, shields, best] of [[dayKey(daysAgo(2)), 6, 0, 6], [dayKey(daysAgo(4)), 1, 1, 5]]) {
       const p = await open(save({ streak: { count: 5, best: 5, last }, shields: 1, shieldWeek: weekKey() }))
       await p.evaluate(() => window.WordForge.track('build'))
       await p.waitForTimeout(500)
@@ -113,10 +117,10 @@ function save(extra = {}, finished = 8) {
       assert.equal(s.streak.count, count); assert.equal(s.shields, shields); assert.equal(s.streak.best, best)
       await p.done()
     }
-    console.log('Streak shields passed')
+    if (want('shields')) console.log('Streak shields passed')
 
     // ---- Reading-session bonus (target shortened to 4 seconds): a Silver Chest at the next break ----
-    {
+    if (want('session')) {
       const p = await open(save({ settings: { mode: 'together', sessionMinutes: 4 / 60 } }))
       await p.click('.sky-play', { force: true })
       for (let n = 0; n < 8; n++) { await p.mouse.click(30, 700); await p.waitForTimeout(800) }
@@ -131,7 +135,7 @@ function save(extra = {}, finished = 8) {
     }
 
     // ---- Word Dash: a full 90-second round, a wrong tap, the stuck-for-6-seconds glow, blocks capped ----
-    {
+    if (want('dash')) {
       const p = await open(save({}, 9))
       await p.evaluate(() => { const say = window.WordForge.say; window.asked = []; window.WordForge.say = (t, r) => { window.asked.push(t); return say(t, r) } })
       await p.evaluate(() => window.WordForge.showAdventure())
@@ -169,7 +173,7 @@ function save(extra = {}, finished = 8) {
     }
 
     // ---- Speed Reads, charts and the teacher report ----
-    {
+    if (want('reads')) {
       const reads = {}, sessionLog = {}
       const ids = ['lake', 'rain', 'snow', 'picnic', 'knight', 'farm']
       let k = 0
@@ -225,7 +229,7 @@ function save(extra = {}, finished = 8) {
     }
 
     // ---- Michael, not the iPad voice, for word-part hints and Silly or Sensible words ----
-    {
+    if (want('voice')) {
       const p = await open(save())
       await p.evaluate(() => { window.spoken = []; const s = window.speechSynthesis; const speak = s.speak; s.speak = u => { window.spoken.push(u.text); speak(u) } })
       const samples = await p.evaluate(() => {
@@ -241,7 +245,7 @@ function save(extra = {}, finished = 8) {
     }
 
     // ---- Action breaks: each game on its own, then one inside a level ----
-    {
+    if (want('action')) {
       const p = await open(save({}, 5))
       await p.evaluate(() => { window.WordForgeExtras.actionSeconds = 6 })
       for (const type of ['run', 'grid', 'cross']) {
@@ -267,6 +271,13 @@ function save(extra = {}, finished = 8) {
         return problems
       })
       assert.deepEqual(fair, [])
+      // Glitch-bot moves must not replace the tiles, or a tap in progress is lost
+      await p.evaluate(() => window.WordForgeExtras.playAction('grid'))
+      const tile = await p.waitForSelector('.act-cell >> nth=7', { timeout: 6000 })
+      const botsAt = () => p.$$eval('.act-cell', cs => cs.map((c, i) => c.querySelector('.act-bot') ? i : -1).filter(i => i >= 0).join())
+      const first = await botsAt()
+      await p.waitForFunction(was => [...document.querySelectorAll('.act-cell')].map((c, i) => c.querySelector('.act-bot') ? i : -1).filter(i => i >= 0).join() !== was, first, { timeout: 5500 })
+      assert(await tile.evaluate(e => e.isConnected), 'Tiles were rebuilt when a glitch-bot moved')
       // In a level: halfway through, a get-ready card, the game, back to reading, then on to the boss
       await p.evaluate(() => { window.WordForge.state.settings.actionBreaks = true; window.WordForge.playLevel(0) })
       let sawCard = false, sawGame = false, steps = 0
@@ -286,7 +297,7 @@ function save(extra = {}, finished = 8) {
     }
 
     // ---- Session timer sees the reading screens of every chapter theme ----
-    {
+    if (want('screens')) {
       const p = await open(save({}, 23))
       const levels = await p.evaluate(() => window.WordForge.levels.length)
       for (const i of [0, 9, 17, 25, 33, levels - 1]) {

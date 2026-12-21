@@ -41,19 +41,21 @@
     const lv = WF.levels[index];
     const current = [...new Set(lv.forge.map(plain))];
     const review = [...new Set(WF.levels.slice(0, index).flatMap((l) => l.forge.map(plain)))].filter((w) => !current.includes(w));
-    const all = [...new Set(WF.levels.flatMap((l) => l.forge.map(plain)))];
-    const fake = [...new Set(WF.levels.flatMap((l) => l.creatures.map(plain)))];
+    // Wrong choices come only from levels up to this one (at least the first eight, for enough choice)
+    const reach = WF.levels.slice(0, Math.max(index + 1, 8));
+    const all = [...new Set(reach.flatMap((l) => l.forge.map(plain)))];
+    const fake = [...new Set(reach.flatMap((l) => l.creatures.map(plain)))];
     const pats = (Array.isArray(lv.pattern) ? lv.pattern : [lv.pattern]).filter(Boolean);
     let rule = null;
     if (!MULTI.has(lv.id) && pats.length && pats.every((p) => !p.includes('_'))) {
-      const others = WF.levels.filter((l) => l !== lv).flatMap((l) => l.forge)
+      const others = reach.filter((l) => l !== lv).flatMap((l) => l.forge)
         .filter((raw) => !chunks(raw).some((c) => pats.includes(c)) && !pats.some((p) => plain(raw).includes(p)))
         .map(plain).filter((w) => !current.includes(w));
       // level lists also hold review words, so check each word's own blocks
       const yes = [...new Set(lv.forge.filter((raw) => chunks(raw).some((c) => pats.includes(c))).map(plain))];
-      if (others.length >= 12 && yes.length >= 8) rule = { label: pats.join(' or '), yes, no: [...new Set(others)] };
+      if (others.length >= 12 && yes.length >= 8) rule = { label: pats.map((x) => `“${x}”`).join(' or '), yes, no: [...new Set(others)] };
     }
-    const real = { label: 'real', yes: current.concat(review.slice(0, 30)), no: fake };
+    const real = { label: 'real', yes: current.concat(shuffle(review).slice(0, 30)), no: fake };
     // mostly this level's words, sometimes a review word
     const next = () => (review.length && Math.random() < 0.25 ? pick(review) : pick(current));
     // two decoys that look alike: same first letter, similar length
@@ -188,17 +190,27 @@
       const yes = shuffle(rule.yes).slice(0, 8), no = shuffle(rule.no).slice(0, 12);
       cells = shuffle(yes.map((w) => ({ w, ok: true })).concat(no.map((w) => ({ w, ok: false }))));
       me = 0; bots = [COLS - 1, COLS * ROWS - 1];
+      build();
+    }
+    // Tiles are built once per grid and then only updated: rebuilding them on every
+    // bot step swallowed any tap that was in progress.
+    const rivet = h('span', { class: 'act-me' }, '🤖');
+    const glitches = [0, 1].map(() => h('span', { class: 'act-bot' }, '👾'));
+    function build() {
+      grid.replaceChildren(...cells.map((c, i) => fitWord(h('button', { class: 'act-cell', onclick: () => tap(i) }, c.w), c.w)));
       draw();
     }
     function draw() {
-      grid.innerHTML = '';
       cells.forEach((c, i) => {
-        const t = h('button', { class: 'act-cell' + (c.eaten ? ' eaten' : '') + (i === me ? ' me' : '') + (bots.includes(i) ? ' bot' : ''),
-          onclick: () => tap(i) }, c.eaten ? '' : c.w);
-        if (i === me) t.appendChild(h('span', { class: 'act-me' }, '🤖'));
-        if (bots.includes(i)) t.appendChild(h('span', { class: 'act-bot' }, '👾'));
-        grid.appendChild(fitWord(t, c.w));
+        const t = grid.children[i];
+        if (c.eaten) t.firstChild.data = '';
+        t.classList.toggle('eaten', !!c.eaten);
+        t.classList.toggle('me', i === me);
+        t.classList.toggle('bot', bots.includes(i));
       });
+      const put = (el, i) => { if (el.parentNode !== grid.children[i]) grid.children[i].appendChild(el); };
+      put(rivet, me);
+      glitches.forEach((el, k) => put(el, bots[k]));
     }
     function tap(i) {
       if (!g.alive()) return;
@@ -267,6 +279,7 @@
         const els = shuffle([target, ...others]).map((w, j) => {
           const el = h('button', { class: 'act-plat', style: `top:${top(i + 1) + 2}%` }, w);
           const p = { w, el, x: j * 36 + Math.random() * 6 };
+          el.style.left = raftLeft(p.x) + '%';   // in place before the first animation frame
           el.onclick = () => hop(i + 1, p);
           g.field.appendChild(fitWord(el, w));
           return p;
@@ -372,7 +385,8 @@
   // From the parent screen: play any of the three on its own.
   function playAction(type) {
     WF.clear();
-    const lvIndex = Math.max(0, WF.levels.findIndex((l) => !S().completed[l.id]) - 1);
+    const next = WF.levels.findIndex((l) => !S().completed[l.id]);
+    const lvIndex = next < 0 ? WF.levels.length - 1 : Math.max(0, next - 1);   // his latest finished level
     const stage = h('div', { class: 'stage', 'data-kind': 'action' });
     app.appendChild(h('div', { class: 'topbar' }, h('button', { class: 'icon-btn', 'aria-label': 'Home', onclick: () => WF.showHome() }, '🏠'), h('div'), WF.bankPill()));
     app.appendChild(stage);
@@ -381,7 +395,7 @@
       window.ChapterPlay.bar(app);
     }
     countdown(stage, `${GAMES[type].icon} ${GAMES[type].name}`, GAMES[type].how, 3, () => {
-      play(stage, type, lvIndex < 0 ? WF.levels.length - 1 : lvIndex, (g) => {
+      play(stage, type, lvIndex, (g) => {
         const best = record(type, g);
         const n = blocksFor(g);
         if (n) WF.earn(n);

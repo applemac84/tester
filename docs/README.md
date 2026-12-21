@@ -219,3 +219,9 @@ counter use: `.act-game`, `.act-field`, `.act-prompt`, `.act-results`,
 `.act-plat`/`.act-plat.next`. `WordForgeExtras.actionSeconds` shortens rounds
 for tests. Words move with their sign or platform but never change size or
 spin while readable.
+
+Action-game word choice (v50): wrong choices and made-up traps come only from
+levels up to the current one (at least the first eight); real-word rounds draw
+review words from every earlier level. Glitch Grid updates its tiles in place;
+rebuilding them on each bot move lost about 1 tap in 18. `addons/integration.cjs`
+takes section names (`node integration.cjs dash,reads`), so parts can run side by side.
