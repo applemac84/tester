@@ -92,11 +92,12 @@
     if (!runs.length) return h('div', { class: 'reads-panel' }, h('div', { class: 'reads-note' }, '📈 Do a Speed Read and your reading speed will show up here!'));
     const days = dailyBest(runs);
     const best = Math.max(...runs.map((r) => r.wpm));
+    const total = Object.values(S().reads).reduce((n, rec) => n + Math.max(rec.readCount || 0, (rec.runs || []).length), 0);
     const first = days[0].value, latest = days[days.length - 1].value;
     const tiles = h('div', { class: 'reads-tiles' },
       h('div', { class: 'reads-tile' }, h('b', null, String(best)), h('span', null, 'best words/min')),
       h('div', { class: 'reads-tile' }, h('b', null, String(latest)), h('span', null, 'latest day')),
-      h('div', { class: 'reads-tile' }, h('b', null, String(runs.length)), h('span', null, 'reads done')));
+      h('div', { class: 'reads-tile' }, h('b', null, String(total)), h('span', null, 'reads done')));
     const chart = days.length >= 2
       ? h('div', { class: 'reads-chart', html: lineChart(days.slice(-20), { label: 'Best words per minute each day' }) })
       : h('div', { class: 'reads-note' }, 'Read on another day to start your speed chart!');

@@ -1,11 +1,14 @@
 // Offline support. Bump VERSION whenever you edit any file (e.g. words.js)
 // so the iPad downloads the new copy next time it is online.
-const VERSION = 'word-forge-v37';
+const VERSION = 'word-forge-v38';
 const FILES = [
   './',
   'index.html',
   'style.css',
   'game.js',
+  'reading/worlds.js', 'reading/worlds.css',
+  'reading/sky.webp', 'reading/race.webp', 'reading/dragon.webp',
+  'reading/books0.webp', 'reading/books1.webp', 'reading/books2.webp',
   'play/play.css', 'play/play.js', 'play/sky.webp', 'play/space.webp', 'play/forge.webp', 'play/creatures.webp',
   'adventure/map.css', 'adventure/map.js', 'adventure/monsters.webp', 'adventure/rivet.webp',
   'adventure/sky-map.webp', 'adventure/space-map.webp', 'adventure/rail-map.webp',
@@ -77,6 +80,14 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(event.request).then((r) => r || caches.match('index.html')))
+      // An in-flight fetch in an older tab may have reopened a retired cache.
+      // Never mix pages or resources from different releases when offline.
+      .catch(async () => {
+        const cache = await caches.open(VERSION);
+        const saved = await cache.match(event.request);
+        if (saved) return saved;
+        if (event.request.mode === 'navigate') return cache.match('index.html');
+        return Response.error();
+      })
   );
 });

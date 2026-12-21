@@ -9,6 +9,8 @@
   const REWARD = Object.assign({ perTask: 1, noHintBonus: 1, bossWin: 15, bossTry: 3 }, DATA.rewards || {});
   const app = document.getElementById('app');
   const STORE_KEY = 'wordforge.v1';
+  const readWorlds = window.ReadWorlds?.supports(DATA.stories) && getComputedStyle(document.documentElement).getPropertyValue('--read-worlds')
+    ? window.ReadWorlds : null;
   // Mixed-version or partial downloads can still use the original layout.
   const chapterPlay = window.ChapterPlay && getComputedStyle(document.documentElement).getPropertyValue('--chapter-play')
     ? window.ChapterPlay : null;
@@ -714,6 +716,7 @@
   // ------------------------------------------------------------------
   let signalPlayback = null;
   function clear(keepNarration = false) {
+    readWorlds?.detach();
     if (keepNarration !== true) interruptSpeech();
     disposeLobby?.();
     disposeLobby = null;
@@ -723,6 +726,8 @@
     app.innerHTML = '';
     delete app.dataset.theme;
     delete app.dataset.screen;
+    delete app.dataset.read;
+    delete app.dataset.page;
   }
   const bankPill = () => h('div', { class: 'bank' }, '🧱 ', h('span', { class: 'bank-n' }, String(state.bank)));
 
@@ -849,6 +854,10 @@
   function showReads() {
     clear();
     const stories = DATA.stories || [];
+    if (readWorlds) {
+      return readWorlds.library({ app, h, state, data: DATA, unlocked: levelUnlocked,
+        play: story => playRead(story, 1), home: showHome, adventure: showAdventure, header: extras().readsHeader });
+    }
     const cards = stories.map((s) => {
       const open = levelUnlocked(s.minLevel);
       const r = state.reads[s.id];
@@ -893,7 +902,12 @@
             session.index = i;
             spans[i].classList.add('speaking');
             const rect = spans[i].getBoundingClientRect();
-            if (rect.top < 0 || rect.bottom > (bar ? bar.getBoundingClientRect().top : innerHeight)) {
+            const pane = bar && app.dataset.page === 'story' && spans[i].parentElement.getBoundingClientRect();
+            if (pane) {
+              if (rect.top < pane.top || rect.bottom > pane.bottom) {
+                spans[i].parentElement.scrollTop += rect.top - pane.top - pane.height / 3;
+              }
+            } else if (rect.top < 0 || rect.bottom > (bar ? bar.getBoundingClientRect().top : innerHeight)) {
               spans[i].scrollIntoView({ block: 'center' });
             }
           }
@@ -925,6 +939,8 @@
       h('div', { class: 'home-top' }, back, bankPill()),
       h('h2', null, story.title + ' · Read ' + round + ' of ' + total),
       clock, passage, bar));
+    const worlds = readWorlds;
+    worlds?.reading(app, h, story, round, back, clock, passage, state.reads[story.id]);
 
     let t0 = 0, timer = null, ghost = null;
     let preview = null;
@@ -956,6 +972,7 @@
         if (passage.getBoundingClientRect().top < 0) passage.scrollIntoView({ block: 'start' });
         t0 = Date.now(); beep('pop');
         ghost = extras().readStart?.(story, passage) || null;
+        worlds?.race(passage);
         hear.remove(); go.textContent = '✅ Done!'; go.classList.add('good-btn');
         timer = setInterval(() => { clock.textContent = fmt((Date.now() - t0) / 1000); }, 250);
       } else {
@@ -967,6 +984,7 @@
 
     function markMisses(seconds) {
       clear();
+      if (worlds) worlds.theme(app, worlds.world(story), 'mark');
       const missed = new Set();
       const mspans = words.map((w, i) => h('span', {
         class: 'rw tap', onclick: (e) => {
@@ -979,6 +997,7 @@
         h('p', { class: 'lead' }, 'Great reading! Time: ' + fmt(seconds)),
         h('div', { class: 'passage' }, mspans.flatMap((s) => [s, ' '])),
         h('button', { class: 'btn', onclick: () => result(seconds, missed) }, 'Show my score')));
+      worlds?.fit(app.querySelector('.passage'));
     }
 
     function result(seconds, missed) {
@@ -988,6 +1007,7 @@
       // Nobody reads aloud faster than about 250 words a minute: a tap on Done
       // before the story was read is not saved (it would spoil the best and the charts).
       if (wpm > 250) {
+        if (worlds) worlds.theme(app, worlds.world(story), 'retry');
         app.appendChild(h('div', { class: 'read-screen' },
           h('h2', null, 'Whoa, super fast! ⚡'),
           h('p', { class: 'lead' }, 'Read the whole story out loud, then tap Done.'),
@@ -999,6 +1019,8 @@
       const rec = state.reads[story.id] || { best: 0, runs: [] };
       const prevBest = rec.best;
       const isBest = wpm > prevBest;
+      const prior = worlds?.catalog(DATA, state, levelUnlocked);
+      window.ReadWorlds?.remember(rec, words.length, wpm, missed.size);
       rec.runs.unshift({ t: Date.now(), wpm, sec: Math.round(seconds), miss: missed.size });
       rec.runs = rec.runs.slice(0, 20);
       rec.best = Math.max(prevBest, wpm);
@@ -1010,6 +1032,16 @@
       track(isBest && prevBest ? ['speedRead', 'speedBest'] : 'speedRead');
       beep(isBest ? 'win' : 'good');
       if (isBest && prevBest) announce('announce.new_best');
+      if (worlds) {
+        const info = worlds.catalog(DATA, state, levelUnlocked);
+        const w = worlds.world(story);
+        worlds.finish({app, h, info, story, wpm, miss: missed.size, words: words.length, gain,
+          bonus: isBest && prevBest, isBest, prevBest, ghost: ghost?.verdict(seconds),
+          chart: extras().storyChart?.(story), newCup: prior.read[w] < 8 && info.read[w] === 8,
+          again: round < total && h('button', {class:'btn', onclick:()=>playRead(story,round+1)}, 'Read again ('+(round+1)+' of 3)'),
+          done: h('button', {class:'btn secondary', onclick:showReads}, 'Stories')});
+        return;
+      }
       const cmp = !prevBest ? 'That is your first score. Now try to beat it!' : isBest ? '🎉 New best! You beat ' + prevBest + '.' : 'Your best is ' + prevBest + '. Try again!';
       const bank = bankPill();
       app.appendChild(h('div', { class: 'read-screen' },

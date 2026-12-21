@@ -118,12 +118,16 @@ These live in `extras.js`, `extras.css` and `silly.js` (separate from `game.js`)
 
 Adventure → ⚡ Word Dash (`dash.js`, `dash.css`). 90 seconds to build as many words as possible from levels he has finished. No losing: a wrong block wiggles and resets the combo; if he's stuck for 6 seconds the next block glows. Combos: 3 clean words in a row = 2 points a word, 6 = 3 points. Up to 20 blocks a round (+5 for a new best). Each word counts toward "build" and "no hints" quests.
 
-## Speed Reads progress, ghost racer, more stories
+## Speed Reads
 
-- **Ghost racer** (`reads.js`): from the second read of a story, a 👻 bar above the story moves at his previous pace. The words themselves never move. After the read: "You beat your ghost by N seconds!" or "The ghost won this time".
-- **Progress**: the Speed Reads screen shows best / latest / number of reads and a chart of his best words-per-minute each day; each result screen charts that story's reads.
-- **8 longer stories** (`stories2.js`, 82–87 words) unlock with levels 12–22. Tap **Hear it first** for Michael’s narration with synchronized highlighting.
-- A read faster than 250 words a minute (Done tapped before reading) isn't saved.
+Sky Library, Ghost Grand Prix and Dragon Quest each have eight illustrated stories. Tap the star counter to see progress, charts, cups and badges. Finish all eight stories in a world to earn its cup and badge.
+
+- Earn one star for a timed read and a second for three reads on any days. The third requires three reads and a new personal best with at least 95% of words correct. The first score sets the baseline.
+- Adventure unlocks still work. Every two story stars can open another story early. Stars stay with the reader and are separate from Vault rewards.
+- **Hear it first** highlights the words as Michael reads. During a timed read the words stay still. On repeat reads the ghost above the passage follows the previous time. The grown-up marks missed words before scoring. Scores over 250 correct words per minute are discarded.
+- Existing scores count toward stars. Older saves retain up to 20 scores per story. From v38, each new valid read updates the count and records whether the reader has beaten a previous best with the required accuracy, even as older scores leave the chart.
+
+Run `node gameplay/worlds-test.cjs` for star and unlock rules. With Playwright Core and Edge available, run `node gameplay/worlds-upgrade.cjs` for the v37 upgrade and tablet layouts, and `node gameplay/story-playback.cjs` for offline narration.
 
 ## Teacher report
 

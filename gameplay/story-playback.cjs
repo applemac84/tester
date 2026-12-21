@@ -32,6 +32,7 @@ async function menu(p){
  await p.goto(url+'/index.html');await p.locator('.sky-link').filter({hasText:'Speed Reads'}).click();await p.locator('.story-card').first().waitFor()
 }
 await menu(p);
+await p.locator('.sr-tab').last().click()
 await p.locator('.story-card').last().click();
 const hear=p.locator('.read-actions button').first();
 await hear.click();await p.waitForSelector('.speaking');await hear.click();await p.waitForFunction(()=>clips[0][0].didEnd&&!document.querySelector('.speaking'));
@@ -54,7 +55,8 @@ async function run(start){
 
  await menu(page);
  for(let i=start;i<stories.length;i+=4){
- await page.locator('.story-card').nth(i).click();
+ await page.locator('.sr-tab').nth(Math.floor(i/8)).click()
+ await page.locator('.story-card[data-index="'+i+'"]').click()
  await page.evaluate(i=>{
  const story=GAME_DATA.stories[i],spans=[...document.querySelectorAll('.rw')];
  const marks=STORY_TIMINGS['audio/story/'+story.id+'.mp3'];
@@ -65,7 +67,8 @@ async function run(start){
  const [src,begin]=clips.at(-1);
  result.indices.push(j);result.delta.push(Math.round((src.context.currentTime-begin)*1000-marks[j]));
  const rect=spans[j].getBoundingClientRect();
- if(rect.top<0||rect.bottom>document.querySelector('.read-actions').getBoundingClientRect().top+1)result.hidden++;
+ const pane=document.querySelector('.passage').getBoundingClientRect()
+ if(rect.top<pane.top-1||rect.bottom>pane.bottom+1)result.hidden++;
  });
  obs.observe(document.querySelector('.passage'),{subtree:true,attributeFilter:['class']})
  },i);
