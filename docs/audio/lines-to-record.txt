@@ -1,0 +1,238 @@
+# Word Forge: lines that are silent until recorded
+# (they used to fall back to the iPad voice).
+# Format: key | file | line. Add each file to audio/manifest.js under its key, then bump VERSION in sw.js.
+# Nothing needs a code change: a key with a recording simply starts playing.
+
+## Boss camp (5 general lines, needed)
+camp.ready | audio/camp/ready.mp3 | Ready when you are!
+camp.break | audio/camp/break.mp3 | The boss took a break!
+camp.hint | audio/camp/hint.mp3 | Take your time. Tap Hint for help.
+camp.letters | audio/camp/letters.mp3 | Try as many letters as you like!
+camp.counts | audio/camp/counts.mp3 | Every word you build counts.
+
+## Boss camp, per boss (optional: plays instead of camp.break / camp.ready for that boss)
+camp.a_e_break | audio/camp/a_e_break.mp3 | Gloop took a break!
+camp.i_e_break | audio/camp/i_e_break.mp3 | Spike took a break!
+camp.o_e_break | audio/camp/o_e_break.mp3 | Rumble took a break!
+camp.ai_break | audio/camp/ai_break.mp3 | Drizzle took a break!
+camp.ee_break | audio/camp/ee_break.mp3 | Thorn took a break!
+camp.oa_break | audio/camp/oa_break.mp3 | Frost took a break!
+camp.igh_break | audio/camp/igh_break.mp3 | Shade took a break!
+camp.kn_break | audio/camp/kn_break.mp3 | Sir Clank took a break!
+camp.two1_break | audio/camp/two1_break.mp3 | Twin Fang took a break!
+camp.ar_break | audio/camp/ar_break.mp3 | Blaze took a break!
+camp.er_break | audio/camp/er_break.mp3 | Squawk took a break!
+camp.oo_break | audio/camp/oo_break.mp3 | Orbit took a break!
+camp.ou_break | audio/camp/ou_break.mp3 | Thunder took a break!
+camp.oi_break | audio/camp/oi_break.mp3 | Goldtooth took a break!
+camp.two2_break | audio/camp/two2_break.mp3 | Storm King took a break!
+camp.aw_break | audio/camp/aw_break.mp3 | Hawkeye took a break!
+camp.air_break | audio/camp/air_break.mp3 | Grizzle took a break!
+camp.soft_break | audio/camp/soft_break.mp3 | Jewel took a break!
+camp.le_break | audio/camp/le_break.mp3 | Puddle took a break!
+camp.ed_break | audio/camp/ed_break.mp3 | Echo took a break!
+camp.ing_break | audio/camp/ing_break.mp3 | Springer took a break!
+camp.ly_break | audio/camp/ly_break.mp3 | Quickfoot took a break!
+camp.three_break | audio/camp/three_break.mp3 | Tripod took a break!
+
+## Chest and Vault prize names (200; said after the rarity clip, e.g. "Legendary!" then "Dragon!")
+item.skin:classic | audio/item/skin-classic.mp3 | Classic Rivet skin!
+item.skin:mint | audio/item/skin-mint.mp3 | Mint skin!
+item.skin:berry | audio/item/skin-berry.mp3 | Berry skin!
+item.skin:ocean | audio/item/skin-ocean.mp3 | Ocean skin!
+item.skin:lime | audio/item/skin-lime.mp3 | Lime skin!
+item.skin:slate | audio/item/skin-slate.mp3 | Slate skin!
+item.skin:lava | audio/item/skin-lava.mp3 | Lava skin!
+item.skin:ice | audio/item/skin-ice.mp3 | Ice skin!
+item.skin:grape | audio/item/skin-grape.mp3 | Grape skin!
+item.skin:sunset | audio/item/skin-sunset.mp3 | Sunset skin!
+item.skin:shadow | audio/item/skin-shadow.mp3 | Shadow skin!
+item.skin:ghost | audio/item/skin-ghost.mp3 | Ghost skin!
+item.skin:camo | audio/item/skin-camo.mp3 | Camo skin!
+item.skin:gold | audio/item/skin-gold.mp3 | Gold skin!
+item.skin:diamond | audio/item/skin-diamond.mp3 | Diamond skin!
+item.skin:rainbow | audio/item/skin-rainbow.mp3 | Rainbow skin!
+item.skin:bolt | audio/item/skin-bolt.mp3 | Bolt skin!
+item.skin:comet | audio/item/skin-comet.mp3 | Comet skin!
+item.skin:cinder | audio/item/skin-cinder.mp3 | Cinder skin!
+item.skin:obsidian | audio/item/skin-obsidian.mp3 | Obsidian skin!
+item.skin:nova | audio/item/skin-nova.mp3 | Nova skin!
+item.skin:orbit | audio/item/skin-orbit.mp3 | Orbit skin!
+item.skin:fossil | audio/item/skin-fossil.mp3 | Fossil skin!
+item.skin:raptor | audio/item/skin-raptor.mp3 | Raptor skin!
+item.skin:nightfall | audio/item/skin-nightfall.mp3 | Nightfall skin!
+item.skin:smoke | audio/item/skin-smoke.mp3 | Smoke skin!
+item.skin:circuit | audio/item/skin-circuit.mp3 | Circuit skin!
+item.skin:pixel | audio/item/skin-pixel.mp3 | Pixel skin!
+item.skin:drake | audio/item/skin-drake.mp3 | Drake skin!
+item.skin:knight | audio/item/skin-knight.mp3 | Knight skin!
+item.skin:prism | audio/item/skin-prism.mp3 | Prism skin!
+item.skin:eclipse | audio/item/skin-eclipse.mp3 | Eclipse skin!
+item.pet:puppy | audio/item/pet-puppy.mp3 | Puppy!
+item.pet:kitten | audio/item/pet-kitten.mp3 | Kitten!
+item.pet:frog | audio/item/pet-frog.mp3 | Frog!
+item.pet:turtle | audio/item/pet-turtle.mp3 | Turtle!
+item.pet:chick | audio/item/pet-chick.mp3 | Chick!
+item.pet:mouse | audio/item/pet-mouse.mp3 | Mouse!
+item.pet:bunny | audio/item/pet-bunny.mp3 | Bunny!
+item.pet:bee | audio/item/pet-bee.mp3 | Bee!
+item.pet:fox | audio/item/pet-fox.mp3 | Fox!
+item.pet:panda | audio/item/pet-panda.mp3 | Panda!
+item.pet:owl | audio/item/pet-owl.mp3 | Owl!
+item.pet:penguin | audio/item/pet-penguin.mp3 | Penguin!
+item.pet:octopus | audio/item/pet-octopus.mp3 | Octopus!
+item.pet:parrot | audio/item/pet-parrot.mp3 | Parrot!
+item.pet:unicorn | audio/item/pet-unicorn.mp3 | Unicorn!
+item.pet:shark | audio/item/pet-shark.mp3 | Shark!
+item.pet:wolf | audio/item/pet-wolf.mp3 | Wolf!
+item.pet:trex | audio/item/pet-trex.mp3 | T-Rex!
+item.pet:dragon | audio/item/pet-dragon.mp3 | Dragon!
+item.pet:alien | audio/item/pet-alien.mp3 | Alien!
+item.pet:star | audio/item/pet-star.mp3 | Star Buddy!
+item.pet:falcon | audio/item/pet-falcon.mp3 | Falcon!
+item.pet:lion | audio/item/pet-lion.mp3 | Lion!
+item.pet:rhino | audio/item/pet-rhino.mp3 | Rhino!
+item.pet:salamander | audio/item/pet-salamander.mp3 | Salamander!
+item.pet:scorpion | audio/item/pet-scorpion.mp3 | Scorpion!
+item.pet:phoenix | audio/item/pet-phoenix.mp3 | Phoenix!
+item.pet:jelly | audio/item/pet-jelly.mp3 | Moon Jelly!
+item.pet:whale | audio/item/pet-whale.mp3 | Whale!
+item.pet:cometcat | audio/item/pet-cometcat.mp3 | Comet Cat!
+item.pet:trike | audio/item/pet-trike.mp3 | Triceratops!
+item.pet:raptor | audio/item/pet-raptor.mp3 | Raptor!
+item.pet:ptero | audio/item/pet-ptero.mp3 | Pterodactyl!
+item.pet:bat | audio/item/pet-bat.mp3 | Bat!
+item.pet:panther | audio/item/pet-panther.mp3 | Panther!
+item.pet:cobra | audio/item/pet-cobra.mp3 | Cobra!
+item.pet:drone | audio/item/pet-drone.mp3 | Drone!
+item.pet:crab | audio/item/pet-crab.mp3 | Crab!
+item.pet:mech | audio/item/pet-mech.mp3 | Mini Mech!
+item.pet:wyvern | audio/item/pet-wyvern.mp3 | Wyvern!
+item.pet:hydra | audio/item/pet-hydra.mp3 | Hydra!
+item.pet:griffin | audio/item/pet-griffin.mp3 | Griffin!
+item.pet:evo_puppy | audio/item/pet-evo_puppy.mp3 | Armoured Puppy!
+item.pet:evo_kitten | audio/item/pet-evo_kitten.mp3 | Armoured Kitten!
+item.pet:evo_frog | audio/item/pet-evo_frog.mp3 | Armoured Frog!
+item.pet:evo_turtle | audio/item/pet-evo_turtle.mp3 | Armoured Turtle!
+item.pet:evo_chick | audio/item/pet-evo_chick.mp3 | Armoured Chick!
+item.pet:evo_mouse | audio/item/pet-evo_mouse.mp3 | Armoured Mouse!
+item.pet:evo_bunny | audio/item/pet-evo_bunny.mp3 | Armoured Bunny!
+item.pet:evo_bee | audio/item/pet-evo_bee.mp3 | Armoured Bee!
+item.pet:evo_fox | audio/item/pet-evo_fox.mp3 | Armoured Fox!
+item.pet:evo_panda | audio/item/pet-evo_panda.mp3 | Armoured Panda!
+item.pet:evo_owl | audio/item/pet-evo_owl.mp3 | Armoured Owl!
+item.pet:evo_penguin | audio/item/pet-evo_penguin.mp3 | Armoured Penguin!
+item.pet:evo_octopus | audio/item/pet-evo_octopus.mp3 | Armoured Octopus!
+item.pet:evo_parrot | audio/item/pet-evo_parrot.mp3 | Armoured Parrot!
+item.pet:evo_unicorn | audio/item/pet-evo_unicorn.mp3 | Armoured Unicorn!
+item.pet:evo_shark | audio/item/pet-evo_shark.mp3 | Armoured Shark!
+item.pet:evo_wolf | audio/item/pet-evo_wolf.mp3 | Armoured Wolf!
+item.pet:evo_trex | audio/item/pet-evo_trex.mp3 | Armoured T-Rex!
+item.pet:evo_dragon | audio/item/pet-evo_dragon.mp3 | Armoured Dragon!
+item.pet:evo_alien | audio/item/pet-evo_alien.mp3 | Armoured Alien!
+item.pet:evo_star | audio/item/pet-evo_star.mp3 | Armoured Star Buddy!
+item.pet:evo_falcon | audio/item/pet-evo_falcon.mp3 | Armoured Falcon!
+item.pet:evo_lion | audio/item/pet-evo_lion.mp3 | Armoured Lion!
+item.pet:evo_rhino | audio/item/pet-evo_rhino.mp3 | Armoured Rhino!
+item.pet:evo_salamander | audio/item/pet-evo_salamander.mp3 | Armoured Salamander!
+item.pet:evo_scorpion | audio/item/pet-evo_scorpion.mp3 | Armoured Scorpion!
+item.pet:evo_phoenix | audio/item/pet-evo_phoenix.mp3 | Armoured Phoenix!
+item.pet:evo_jelly | audio/item/pet-evo_jelly.mp3 | Armoured Moon Jelly!
+item.pet:evo_whale | audio/item/pet-evo_whale.mp3 | Armoured Whale!
+item.pet:evo_cometcat | audio/item/pet-evo_cometcat.mp3 | Armoured Comet Cat!
+item.pet:evo_trike | audio/item/pet-evo_trike.mp3 | Armoured Triceratops!
+item.pet:evo_raptor | audio/item/pet-evo_raptor.mp3 | Armoured Raptor!
+item.pet:evo_ptero | audio/item/pet-evo_ptero.mp3 | Armoured Pterodactyl!
+item.pet:evo_bat | audio/item/pet-evo_bat.mp3 | Armoured Bat!
+item.pet:evo_panther | audio/item/pet-evo_panther.mp3 | Armoured Panther!
+item.pet:evo_cobra | audio/item/pet-evo_cobra.mp3 | Armoured Cobra!
+item.pet:evo_drone | audio/item/pet-evo_drone.mp3 | Armoured Drone!
+item.pet:evo_crab | audio/item/pet-evo_crab.mp3 | Armoured Crab!
+item.pet:evo_mech | audio/item/pet-evo_mech.mp3 | Armoured Mini Mech!
+item.pet:evo_wyvern | audio/item/pet-evo_wyvern.mp3 | Armoured Wyvern!
+item.pet:evo_hydra | audio/item/pet-evo_hydra.mp3 | Armoured Hydra!
+item.pet:evo_griffin | audio/item/pet-evo_griffin.mp3 | Armoured Griffin!
+item.aura:glow | audio/item/aura-glow.mp3 | Glow Bugs!
+item.aura:bubbles | audio/item/aura-bubbles.mp3 | Bubbles!
+item.aura:bloom | audio/item/aura-bloom.mp3 | Bloom!
+item.aura:frost | audio/item/aura-frost.mp3 | Ice Storm!
+item.aura:splash | audio/item/aura-splash.mp3 | Tidal Wave!
+item.aura:sparks | audio/item/aura-sparks.mp3 | Fireworks!
+item.aura:lucky | audio/item/aura-lucky.mp3 | Lucky Leaves!
+item.aura:solar | audio/item/aura-solar.mp3 | Solar Crown!
+item.aura:set_bolt | audio/item/aura-set_bolt.mp3 | Thunder Run!
+item.aura:set_cinder | audio/item/aura-set_cinder.mp3 | Lava Orbit!
+item.aura:set_nova | audio/item/aura-set_nova.mp3 | Star Dust!
+item.aura:set_fossil | audio/item/aura-set_fossil.mp3 | Amber Sparks!
+item.aura:set_nightfall | audio/item/aura-set_nightfall.mp3 | Shadow Mist!
+item.aura:set_circuit | audio/item/aura-set_circuit.mp3 | Pixel Trail!
+item.aura:set_drake | audio/item/aura-set_drake.mp3 | Dragon Fire!
+item.card:a_e | audio/item/card-a_e.mp3 | Gloop!
+item.mythic:a_e | audio/item/mythic-a_e.mp3 | Mythic Gloop!
+item.shiny:a_e | audio/item/shiny-a_e.mp3 | Shiny Gloop!
+item.card:i_e | audio/item/card-i_e.mp3 | Spike!
+item.mythic:i_e | audio/item/mythic-i_e.mp3 | Mythic Spike!
+item.shiny:i_e | audio/item/shiny-i_e.mp3 | Shiny Spike!
+item.card:o_e | audio/item/card-o_e.mp3 | Rumble!
+item.mythic:o_e | audio/item/mythic-o_e.mp3 | Mythic Rumble!
+item.shiny:o_e | audio/item/shiny-o_e.mp3 | Shiny Rumble!
+item.card:ai | audio/item/card-ai.mp3 | Drizzle!
+item.mythic:ai | audio/item/mythic-ai.mp3 | Mythic Drizzle!
+item.shiny:ai | audio/item/shiny-ai.mp3 | Shiny Drizzle!
+item.card:ee | audio/item/card-ee.mp3 | Thorn!
+item.mythic:ee | audio/item/mythic-ee.mp3 | Mythic Thorn!
+item.shiny:ee | audio/item/shiny-ee.mp3 | Shiny Thorn!
+item.card:oa | audio/item/card-oa.mp3 | Frost!
+item.mythic:oa | audio/item/mythic-oa.mp3 | Mythic Frost!
+item.shiny:oa | audio/item/shiny-oa.mp3 | Shiny Frost!
+item.card:igh | audio/item/card-igh.mp3 | Shade!
+item.mythic:igh | audio/item/mythic-igh.mp3 | Mythic Shade!
+item.shiny:igh | audio/item/shiny-igh.mp3 | Shiny Shade!
+item.card:kn | audio/item/card-kn.mp3 | Sir Clank!
+item.mythic:kn | audio/item/mythic-kn.mp3 | Mythic Sir Clank!
+item.shiny:kn | audio/item/shiny-kn.mp3 | Shiny Sir Clank!
+item.card:two1 | audio/item/card-two1.mp3 | Twin Fang!
+item.mythic:two1 | audio/item/mythic-two1.mp3 | Mythic Twin Fang!
+item.shiny:two1 | audio/item/shiny-two1.mp3 | Shiny Twin Fang!
+item.card:ar | audio/item/card-ar.mp3 | Blaze!
+item.mythic:ar | audio/item/mythic-ar.mp3 | Mythic Blaze!
+item.shiny:ar | audio/item/shiny-ar.mp3 | Shiny Blaze!
+item.card:er | audio/item/card-er.mp3 | Squawk!
+item.mythic:er | audio/item/mythic-er.mp3 | Mythic Squawk!
+item.shiny:er | audio/item/shiny-er.mp3 | Shiny Squawk!
+item.card:oo | audio/item/card-oo.mp3 | Orbit!
+item.mythic:oo | audio/item/mythic-oo.mp3 | Mythic Orbit!
+item.shiny:oo | audio/item/shiny-oo.mp3 | Shiny Orbit!
+item.card:ou | audio/item/card-ou.mp3 | Thunder!
+item.mythic:ou | audio/item/mythic-ou.mp3 | Mythic Thunder!
+item.shiny:ou | audio/item/shiny-ou.mp3 | Shiny Thunder!
+item.card:oi | audio/item/card-oi.mp3 | Goldtooth!
+item.mythic:oi | audio/item/mythic-oi.mp3 | Mythic Goldtooth!
+item.shiny:oi | audio/item/shiny-oi.mp3 | Shiny Goldtooth!
+item.card:two2 | audio/item/card-two2.mp3 | Storm King!
+item.mythic:two2 | audio/item/mythic-two2.mp3 | Mythic Storm King!
+item.shiny:two2 | audio/item/shiny-two2.mp3 | Shiny Storm King!
+item.card:aw | audio/item/card-aw.mp3 | Hawkeye!
+item.mythic:aw | audio/item/mythic-aw.mp3 | Mythic Hawkeye!
+item.shiny:aw | audio/item/shiny-aw.mp3 | Shiny Hawkeye!
+item.card:air | audio/item/card-air.mp3 | Grizzle!
+item.mythic:air | audio/item/mythic-air.mp3 | Mythic Grizzle!
+item.shiny:air | audio/item/shiny-air.mp3 | Shiny Grizzle!
+item.card:soft | audio/item/card-soft.mp3 | Jewel!
+item.mythic:soft | audio/item/mythic-soft.mp3 | Mythic Jewel!
+item.shiny:soft | audio/item/shiny-soft.mp3 | Shiny Jewel!
+item.card:le | audio/item/card-le.mp3 | Puddle!
+item.mythic:le | audio/item/mythic-le.mp3 | Mythic Puddle!
+item.shiny:le | audio/item/shiny-le.mp3 | Shiny Puddle!
+item.card:ed | audio/item/card-ed.mp3 | Echo!
+item.mythic:ed | audio/item/mythic-ed.mp3 | Mythic Echo!
+item.shiny:ed | audio/item/shiny-ed.mp3 | Shiny Echo!
+item.card:ing | audio/item/card-ing.mp3 | Springer!
+item.mythic:ing | audio/item/mythic-ing.mp3 | Mythic Springer!
+item.shiny:ing | audio/item/shiny-ing.mp3 | Shiny Springer!
+item.card:ly | audio/item/card-ly.mp3 | Quickfoot!
+item.mythic:ly | audio/item/mythic-ly.mp3 | Mythic Quickfoot!
+item.shiny:ly | audio/item/shiny-ly.mp3 | Shiny Quickfoot!
+item.card:three | audio/item/card-three.mp3 | Tripod!
+item.mythic:three | audio/item/mythic-three.mp3 | Mythic Tripod!
+item.shiny:three | audio/item/shiny-three.mp3 | Shiny Tripod!

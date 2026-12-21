@@ -415,6 +415,8 @@
     return narration;
   }
   function announce(key) { if (hasAudio(key)) return narrate(key, null); }
+  // Play the first recorded line among keys; say nothing (and add no pause) if none is recorded.
+  function narrateRecorded(keys, valid) { const k = [].concat(keys).filter(hasAudio); return k.length ? narrate(k, null, valid) : Promise.resolve(); }
   async function afterNarration(valid, run) {
     const epoch = voiceEpoch;
     const pending = narration;
@@ -1518,7 +1520,7 @@
       sfx(notes, step, 'square', 0.07, 0.22);
       if (rank >= 2) setTimeout(() => sfx(notes.map((n) => n / 2), step, 'triangle', 0.06, 0.25), 40);
       narrate('announce.' + r.item.rarity, rar.name + '!', () => overlay.isConnected);
-      narrate([], r.item.name + '!', () => overlay.isConnected);
+      narrateRecorded('item.' + r.item.id, () => overlay.isConnected);   // silent until recorded: no robot voice
       burstParticles(fx, rar.color, 30 + rank * 20, rank === 3);
       flash(rar.color);
       if (rank === 3) {
@@ -1583,7 +1585,7 @@
         if (!view.isConnected || !item || !has(id)) return;
         stop();
         narrate('announce.' + item.rarity, RARITY[item.rarity].name + '!', () => view.isConnected);
-        await narrate([], item.name + '!', () => view.isConnected);
+        await narrateRecorded('item.' + item.id, () => view.isConnected);   // silent until recorded
       },
       stop,
       ready() { ready = true; waiting.remove(); view.style.visibility = 'visible'; },
@@ -1869,7 +1871,9 @@
     const help = rounds >= 3 ? 'Take your time. Tap Hint for help.'
       : rounds >= 2 ? 'Try as many letters as you like!'
       : 'Every word you build counts.';
-    narrate([], headline + ' ' + help);
+    // Recorded lines only; the words stay on screen, so no robot voice is needed.
+    narrateRecorded(['camp.' + level.id + (retreat ? '_break' : '_ready'), retreat ? 'camp.break' : 'camp.ready']);
+    narrateRecorded(rounds >= 3 ? 'camp.hint' : rounds >= 2 ? 'camp.letters' : 'camp.counts');
     app.appendChild(h('div', { class: 'stage' },
       botSVG('hero-bot small-bot'),
       h('h1', { class: 'title' }, headline),
@@ -2760,7 +2764,7 @@
     save, commit: commitLoot, h, clear, say, beep, sfx, notify, earn, track, bankPill,
     showHome, showQuests, showAdventure, showParent, playLevel,
     openChest: (type, exit) => showVault(type, exit || showHome),
-    dayKey, weekKey, levels: DATA.levels, chests: CHESTS
+    dayKey, weekKey, levels: DATA.levels, chests: CHESTS, items: () => ALL_ITEMS.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity }))
   };
 
   initLoot();
