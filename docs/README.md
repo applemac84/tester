@@ -150,3 +150,9 @@ Daily: "Play a round of Word Dash", "Score 15+ points in one Word Dash". Weekly:
 - Vault art for the 24 new boss cards (normal, shiny, Mythic);
 - Michael recordings: `audio/chapter4-words-to-record.txt` (159 words), plus the 32 sentences, 8 boss intros and the new phonics sounds.
 To switch it on: add `<script src="chapter4.js"></script>` after `words.js` in `index.html` and list it in `sw.js`.
+
+## Chapters 5 and 6 (drafts, not live)
+
+`docs/chapter5.js` (Neon Overdrive, levels 32–39): ea says e, silent b/l/t, ou says u/oo, dis-/mis-, -ment/-ness, -sion, -able/-ible, and sound-alike words (there/their, two/too, hear/here).
+`docs/chapter6.js` (The Forgotten Wilds, levels 40–47): open syllables (ti·ger), -or/-ar saying er, stacked endings (care·ful·ly), pre-/sub-/over-, word roots (tele, graph, port, auto), -ous, ough/augh, and five-part words.
+Load after chapter4.js once the map, themes, boss art, Vault cards and recordings exist for those chapters. Words to record: `audio/chapter5-6-words-to-record.txt` (323), plus sentence words, boss intros and phonics sounds.
