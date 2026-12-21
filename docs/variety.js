@@ -56,7 +56,7 @@
       creatures: ["pl-air", "gr-are", "z-ear"] },
     soft: { forge: ["ce-ll", "n-i-ce", "d-i-ce", "r-a-ce", "sp-a-ce", "c-a-ge", "st-a-ge", "ge-r-m"],
       chains: [["c-a-ge", "p-a-ge", "w-a-ge", "r-a-ge"]],
-      creatures: ["ce-b", "gi-p", "cy-n"] },
+      creatures: ["ce-b", "cy-n"] },   // "gip" removed: with a soft g it sounds like a slur
     le: { forge: ["b-u-b|b-le", "p-u-r|p-le", "n-ee|d-le", "t-i-c|k-le", "w-o-b|b-le", "h-a-n|d-le", "r-i-d|d-le", "s-a-d|d-le"],
       creatures: ["m-u-b|b-le", "f-i-n|g-le", "z-o-t|t-le"] },
     ed: { forge: ["r-e-s-t-ed", "l-oo-k-ed", "p-l-a-n-t-ed", "f-i-x-ed", "y-e-ll-ed", "s-p-i-ll-ed", "p-u-ll-ed", "h-u-n-t-ed"],
