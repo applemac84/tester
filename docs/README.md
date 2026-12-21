@@ -128,3 +128,9 @@ Parent screen → 📄 Teacher report (`report.js`, `report.css`). Reading speed
 ## Word Dash quests
 
 Daily: "Play a round of Word Dash", "Score 15+ points in one Word Dash". Weekly: "Play Word Dash 4–5 times".
+
+## Variety between runs
+
+- `variety.js` adds about 8 words, 1–2 word chains and 3 made-up creatures to every level (words.js is unchanged). Levels now have 16–20 words.
+- Each run of a level: words, chain, creatures and sentences used last time go to the back of the queue (kept in the save under `recent`); one word he has needed 2+ hints on comes back; the review word comes from any earlier level (nearer levels more likely); the task order is mixed, always starting with a word to build and keeping chain steps together.
+- New words without a studio recording use the iPad voice until recorded. The list is in `docs/audio/words-to-record.txt`.

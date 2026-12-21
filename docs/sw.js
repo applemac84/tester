@@ -1,6 +1,6 @@
 // Offline support. Bump VERSION whenever you edit any file (e.g. words.js)
 // so the iPad downloads the new copy next time it is online.
-const VERSION = 'word-forge-v31';
+const VERSION = 'word-forge-v32';
 const FILES = [
   './',
   'index.html',
@@ -8,7 +8,7 @@ const FILES = [
   'game.js',
   'adventure/map.css', 'adventure/map.js', 'adventure/monsters.webp', 'adventure/rivet.webp',
   'adventure/sky-map.webp', 'adventure/space-map.webp', 'adventure/rail-map.webp',
-  'extras.js', 'extras.css', 'silly.js', 'dash.js', 'dash.css', 'reads.js', 'reads.css', 'report.js', 'report.css', 'stories2.js',
+  'extras.js', 'extras.css', 'silly.js', 'dash.js', 'dash.css', 'reads.js', 'reads.css', 'report.js', 'report.css', 'stories2.js', 'variety.js',
   'sky/lobby.css', 'sky/hero.js', 'sky/nunito.woff2',
   'sky/back.webp', 'sky/logo.webp', 'sky/icons.webp',
   'words.js',

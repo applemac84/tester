@@ -1713,20 +1713,48 @@
     const level = DATA.levels[index];
     const prev = index > 0 ? DATA.levels[index - 1] : null;
 
-    const pool = shuffle(level.forge);
-    const hasChain = level.chain && level.chain.length >= 2;
-    let buildWords = pool.slice(0, hasChain ? 3 : 5);
-    const readWords = pool.slice(hasChain ? 3 : 5, hasChain ? 6 : 8);
-    if (prev && !prev.locked) buildWords.push(pick(prev.forge, 1)[0]);
-    else buildWords.push(pool[8] || pool[0]);
-    buildWords = shuffle(buildWords);
+    // Variety between runs: words, chain, creatures and sentences from his last run
+    // of this level go to the back of the queue; a word he has needed help with
+    // comes back; the review word can come from any earlier level; and the task
+    // order is mixed (chain steps stay together). More words live in variety.js.
+    const memo = state.recent || (state.recent = {});
+    const last = memo[level.id] || {};
+    const freshFirst = (list, seenList, key = (x) => x) => {
+      const seen = new Set(seenList || []);
+      return shuffle(list.filter((x) => !seen.has(key(x)))).concat(shuffle(list.filter((x) => seen.has(key(x)))));
+    };
+    const chains = (level.chains || (level.chain ? [level.chain] : [])).filter((c) => c.length >= 2);
+    const chain = chains.length ? freshFirst(chains, [last.chain], (c) => c.join())[0] : null;
+    const nBuild = chain ? 3 : 5, nRead = 3;
+    let pool = freshFirst(level.forge, last.words);
+    const helped = (w) => state.hints[wordOf(w)] || 0;
+    const tricky = level.forge.filter((w) => helped(w) >= 2).sort((a, b) => helped(b) - helped(a))[0];
+    if (tricky) pool = [tricky].concat(pool.filter((w) => w !== tricky));
+    const buildWords = pool.slice(0, nBuild);
+    const readWords = pool.slice(nBuild, nBuild + nRead);
+    const earlier = DATA.levels.slice(0, index).filter((l) => !l.locked);
+    if (earlier.length) {
+      // closer levels are more likely; words he needed help with are preferred half the time
+      const lv = earlier[earlier.length - 1 - Math.floor(Math.random() ** 2 * earlier.length)];
+      const hard = lv.forge.filter(helped);
+      buildWords.push(hard.length && Math.random() < 0.5 ? pick(hard, 1)[0] : pick(lv.forge, 1)[0]);
+    } else buildWords.push(pool[nBuild + nRead] || pool[0]);
+    const creatures = freshFirst(level.creatures, last.creatures).slice(0, 2);
+    const signals = freshFirst(level.signals, last.signals, (s) => s.text).slice(0, 2);
+    memo[level.id] = { words: buildWords.concat(readWords), chain: chain ? chain.join() : null, creatures, signals: signals.map((s) => s.text) };
+    save();
 
-    const tasks = [];
-    buildWords.forEach((w) => tasks.push({ type: 'forge', word: w, level }));
-    readWords.forEach((w) => tasks.push({ type: 'read', word: w, level }));
-    if (hasChain) for (let i = 1; i < level.chain.length; i++) tasks.push({ type: 'chain', from: level.chain[i - 1], word: level.chain[i], level });
-    pick(level.creatures, 2).forEach((w, i) => tasks.push({ type: 'creature', word: w, level, seed: Math.floor(Math.random() * 100) + i }));
-    pick(level.signals, 2).forEach((s) => tasks.push({ type: 'signal', signal: s, level }));
+    const first = { type: 'forge', word: buildWords[0], level };
+    const rest = shuffle([].concat(
+      buildWords.slice(1).map((w) => ({ type: 'forge', word: w, level })),
+      readWords.map((w) => ({ type: 'read', word: w, level })),
+      creatures.map((w, i) => ({ type: 'creature', word: w, level, seed: Math.floor(Math.random() * 100) + i })),
+      signals.map((s) => ({ type: 'signal', signal: s, level }))));
+    if (chain) {
+      const steps = chain.slice(1).map((w, i) => ({ type: 'chain', from: chain[i], word: w, level }));
+      rest.splice(1 + Math.floor(Math.random() * (rest.length - 1)), 0, ...steps);
+    }
+    const tasks = [first].concat(rest);
 
     const total = tasks.length;
     let done = 0, earnedRun = 0;
@@ -2708,7 +2736,7 @@
   window.WordForge = {
     get state() { return state; },
     save, commit: commitLoot, h, clear, say, beep, sfx, notify, earn, track, bankPill,
-    showHome, showQuests, showAdventure, showParent,
+    showHome, showQuests, showAdventure, showParent, playLevel,
     openChest: (type, exit) => showVault(type, exit || showHome),
     dayKey, weekKey, levels: DATA.levels, chests: CHESTS
   };
