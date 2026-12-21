@@ -1,9 +1,23 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+// Chapters 4-6 load from index.html once they are switched on. STAGED_CHAPTERS=4,5,6
+// also loads drafts (and their staged audio) to check them before they go live.
+const chapterScripts = (() => {
+  const html = require('node:fs').readFileSync(__dirname + '/docs/index.html', 'utf8');
+  const live = [...html.matchAll(/<script src="((?:audio\/)?chapter\d+(?:-audio)?\.js)"/g)].map(m => m[1]);
+  const staged = (process.env.STAGED_CHAPTERS || '').split(',').filter(Boolean)
+    .flatMap(n => ['chapter' + n + '.js', 'audio/chapter' + n + '-audio.js']);
+  return [...new Set([...live, ...staged])];
+})();
+const loadChapters = (kind) => chapterScripts
+  .filter(f => kind === 'audio' ? f.startsWith('audio/') : !f.startsWith('audio/'))
+  .forEach(f => require('./docs/' + f));
 global.window = global.self = {};
 require('./docs/words.js');
+loadChapters('levels');
 require('./docs/audio/sentences.js');
+loadChapters('audio');
 
 const sentences = new Set();
 const files = new Set();

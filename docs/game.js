@@ -239,13 +239,20 @@
     });
   }
   const clipBad = {};
+  // A parent recording of sound.<pattern> wins; otherwise the studio hint for this level's pattern.
+  function patternKey(level, pattern) {
+    if (!pattern) return null;
+    if (hasAudio('sound.' + pattern)) return 'sound.' + pattern;
+    return hasAudio('sound.' + level.id + '.' + pattern) ? 'sound.' + level.id + '.' + pattern : null;
+  }
   function playPatternSound(level, pattern) {
-    if (!hasAudio('sound.'+pattern) && level.sounds?.[pattern]) return say(level.sounds[pattern], 0.75);
+    if (!patternKey(level, pattern) && level.sounds?.[pattern]) return say(level.sounds[pattern], 0.75);
     return runPrompt(() => playPattern(level, pattern));
   }
   function playPattern(level, pattern) {
     const session = speaking = wordHighlighter([], () => null);
-    if (pattern && hasAudio('sound.' + pattern)) return playLine('sound.' + pattern, level.sound, undefined, session);
+    const key = patternKey(level, pattern);
+    if (key) return playLine(key, level.sounds?.[pattern] || level.sound, undefined, session);
     const fallback = () => session.cancelled ? Promise.resolve() : speakTTS(level.sound || '', 0.7);
     if (!level.soundClip || clipBad[level.soundClip]) return fallback();
     return new Promise((resolve) => {
