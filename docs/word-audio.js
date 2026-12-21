@@ -46,6 +46,10 @@
       if (!cache) return;
       await cache.put(pack.file, new Response(bytes));
     }
+    // Retire the previous download only after its replacement is safe offline.
+    if (pack.file.endsWith('-v2.bin')) {
+      await cache.delete(pack.file.replace('-v2.bin', '-v1.bin')).catch(() => {});
+    }
     saved.add(pack.file);
     count += pack.words.length;
     update();

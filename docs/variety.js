@@ -39,7 +39,7 @@
       creatures: ["pl-ir-b", "gr-ur-t", "z-er-k"] },
     oo: { forge: ["b-oo-t", "r-oo-f", "p-oo-l", "t-oo-l", "f-l-ew", "b-l-ew", "d-r-ew", "s-t-ew"],
       chains: [["p-oo-l", "t-oo-l", "t-oo-th", "b-oo-th", "b-oo-t"], ["f-l-ew", "b-l-ew", "b-r-ew", "d-r-ew", "c-r-ew"]],
-      creatures: ["sn-oo-k", "z-oo-b", "gr-ew-t"] },
+      creatures: ["sn-oo-f", "z-oo-b", "gr-ew-t"] },
     ou: { forge: ["m-ou-s-e", "c-ou-ch", "p-ou-ch", "s-ou-th", "g-r-ow-l", "f-r-ow-n", "c-l-ow-n", "h-ow"],
       chains: [["c-ou-ch", "p-ou-ch", "p-ou-t", "sh-ou-t"], ["h-ow", "n-ow", "c-ow", "w-ow"]],
       creatures: ["m-ou-b", "pl-ou-m", "gr-ow-b"] },
@@ -56,7 +56,7 @@
       creatures: ["pl-air", "gr-are", "z-ear"] },
     soft: { forge: ["ce-ll", "n-i-ce", "d-i-ce", "r-a-ce", "sp-a-ce", "c-a-ge", "st-a-ge", "ge-r-m"],
       chains: [["c-a-ge", "p-a-ge", "w-a-ge", "r-a-ge"]],
-      creatures: ["ce-b", "cy-n"] },   // "gip" removed: with a soft g it sounds like a slur
+      creatures: ["ce-b", "cy-n"] },
     le: { forge: ["b-u-b|b-le", "p-u-r|p-le", "n-ee|d-le", "t-i-c|k-le", "w-o-b|b-le", "h-a-n|d-le", "r-i-d|d-le", "s-a-d|d-le"],
       creatures: ["m-u-b|b-le", "f-i-n|g-le", "z-o-t|t-le"] },
     ed: { forge: ["r-e-s-t-ed", "l-oo-k-ed", "p-l-a-n-t-ed", "f-i-x-ed", "y-e-ll-ed", "s-p-i-ll-ed", "p-u-ll-ed", "h-u-n-t-ed"],

@@ -75,13 +75,13 @@ No accounts, no tracking, no server. Speech-to-text uses Apple's speech recognit
 
 ## Speed Reads (timed read-aloud)
 
-Tap **⏱ Speed Reads** on the home screen. Each short story (about 45–55 words, made from words he has practised) unlocks with its level.
+Tap **⏱ Speed Reads** on the home screen. The 16 short stories and 8 longer stories unlock as you progress through the levels.
 
 1. He reads the story aloud and taps **Done!** (the timer runs while he reads; **Hear it first** plays Michael’s AI narration with word highlighting. **Stop**, **Go!** and Back end playback. Parent recordings and device voice fallbacks play without highlighting).
 2. A grown-up taps any words he missed.
 3. The score is words correct per minute. He reads each story up to 3 times and tries to beat his best. Blocks: 4 per read, +6 for a new personal best.
 
-Scores show in the parent screen. Add or change stories in the `stories` list at the bottom of `words.js`.
+Scores show in the parent screen. Edit the short stories in `words.js` and the longer ones in `stories2.js`. Keep their recordings and word timings in sync. Run `node check-story-audio.cjs` to check coverage and cue counts.
 
 ## Fill-in-the-blank sentences
 
@@ -97,7 +97,7 @@ The game picks two of the level’s sentences each time. Tap a word to hear it. 
 
 ## Voices and sounds
 
-Michael reads 1,041 vocabulary words, including creature names and words tapped in sentences. Open the game online and leave it open until **Parent screen → Michael’s word recordings** says **Ready offline**. You can play during the download. If the download stalls, reconnect and tap **Retry download**. Saved groups are reused. The 107 completed sentences are cached with the game. The iPad voice covers missing recordings without highlighting.
+Michael reads 1,040 vocabulary words, including creature names and words tapped in sentences. Open the game online and leave it open until **Parent screen → Michael’s word recordings** says **Ready offline**. You can play during the download. If the download stalls, reconnect and tap **Retry download**. Saved groups are reused. The game caches 107 completed sentences and all 24 Speed Reads separately from the word packs. The iPad voice covers missing recordings without highlighting.
 
 Parent screen → **🎙 Voices & sounds**:
 - **Reading voice:** pick any English voice on the iPad and tap ▶ Test. Download a better one first in Settings → Accessibility → Read & Speak (Spoken Content) → Voices → English (choose one marked Premium or Enhanced). "Automatic" prefers Premium/Enhanced voices when the iPad lists them.
@@ -122,7 +122,7 @@ Adventure → ⚡ Word Dash (`dash.js`, `dash.css`). 90 seconds to build as many
 
 - **Ghost racer** (`reads.js`): from the second read of a story, a 👻 bar above the story moves at his previous pace. The words themselves never move. After the read: "You beat your ghost by N seconds!" or "The ghost won this time".
 - **Progress**: the Speed Reads screen shows best / latest / number of reads and a chart of his best words-per-minute each day; each result screen charts that story's reads.
-- **8 longer stories** (`stories2.js`, 82–87 words) unlock with levels 12–22. They have no studio narration yet, so "Hear it first" uses the iPad voice.
+- **8 longer stories** (`stories2.js`, 82–87 words) unlock with levels 12–22. Tap **Hear it first** for Michael’s narration with synchronized highlighting.
 - A read faster than 250 words a minute (Done tapped before reading) isn't saved.
 
 ## Teacher report
@@ -135,6 +135,6 @@ Daily: "Play a round of Word Dash", "Score 15+ points in one Word Dash". Weekly:
 
 ## Variety between runs
 
-- `variety.js` adds about 8 words, 1–2 word chains and 3 made-up creatures to every level (words.js is unchanged). Levels now have 16–20 words.
+- `variety.js` adds about 8 words, up to 2 word chains and 2–3 creature names per level. Levels now have 16–20 words.
 - Each run of a level: words, chain, creatures and sentences used last time go to the back of the queue (kept in the save under `recent`); one word he has needed 2+ hints on comes back; the review word comes from any earlier level (nearer levels more likely); the task order is mixed, always starting with a word to build and keeping chain steps together.
 - Michael covers all the current words, including alternate chains and creature names. Run `node check-word-audio.cjs` after editing either list to identify missing recordings. The iPad voice covers any unavailable clips.

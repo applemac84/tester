@@ -57,5 +57,13 @@ self.AUDIO_FILES = {
   'story.jump': ['audio/story/jump.mp3'],
   'story.quick': ['audio/story/quick.mp3'],
   'story.butterfly': ['audio/story/butterfly.mp3'],
+  'story.chef': ['audio/story/chef.mp3'],
+  'story.egg': ['audio/story/egg.mp3'],
+  'story.kite2': ['audio/story/kite2.mp3'],
+  'story.space': ['audio/story/space.mp3'],
+  'story.puzzle': ['audio/story/puzzle.mp3'],
+  'story.snowday': ['audio/story/snowday.mp3'],
+  'story.gamenight': ['audio/story/gamenight.mp3'],
+  'story.turtle': ['audio/story/turtle.mp3'],
   // 'word.night': ['audio/word/night.mp3'],
 };

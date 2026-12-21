@@ -91,7 +91,7 @@ window.GAME_DATA = {
       forge: ["r-ai-n", "t-ai-l", "p-l-ay", "d-ay", "c-a-k-e", "g-a-m-e", "k-i-t-e", "h-o-m-e", "p-l-a-n-e"],
       extraTiles: ["a", "i", "ay", "ee", "e"],
       chain: ["r-ai-n", "m-ai-n", "m-ai-d", "p-ai-d", "p-ai-l"],
-      creatures: ["v-ai-n", "pl-ay-k", "z-a-k-e"],
+      creatures: ["v-ai-m", "pl-ay-k", "z-a-k-e"],
       signals: [
         { text: "The sky turned dark, and soon we could hear the ___ on the roof.", options: ["rain", "rail", "ram"] },
         { text: "After lunch, my friends and I went outside to ___.", options: ["play", "plan", "pay"] },
@@ -203,7 +203,7 @@ window.GAME_DATA = {
       forge: ["m-oo-n", "f-oo-d", "s-p-oo-n", "r-oo-m", "z-oo", "n-ew", "g-r-ew", "ch-ew", "b-ir-d", "s-t-ar", "n-a-p|k-i-n"],
       extraTiles: ["o", "oa", "ow", "e", "w"],
       chain: ["r-oo-m", "b-oo-m", "b-oo-t", "r-oo-t", "h-oo-t"],
-      creatures: ["gl-oo-p", "z-ew", "fl-oo-b"],
+      creatures: ["gl-oo-b", "z-ew", "fl-oo-b"],
       signals: [
         { text: "When the night sky is clear, you can see the bright ___.", options: ["moon", "man", "mean"] },
         { text: "She stirred her soup with a big wooden ___.", options: ["spoon", "spin", "span"] },
@@ -275,7 +275,7 @@ window.GAME_DATA = {
       forge: ["ch-air", "h-air", "f-air", "st-air", "c-are", "sh-are", "d-are", "b-are", "b-ear", "p-ear", "w-ear"],
       extraTiles: ["ar", "er", "or", "a", "ir"],
       chain: ["h-air", "f-air", "p-air", "ch-air"],
-      creatures: ["z-air", "bl-are", "sn-air"],
+      creatures: ["z-air", "spl-are", "sn-air"],
       signals: [
         { text: "We sat on a ___ and ate our lunch.", options: ["chair", "cheer", "chain"] },
         { text: "The girl brushed her long brown ___ before school.", options: ["hair", "hear", "hall"] },
@@ -304,7 +304,7 @@ window.GAME_DATA = {
       id: "le", title: "Candle Camp", label: "-le", pattern: ["le"], sound: "ul", sounds: {"le": "le says ul at the end of a word."},
       forge: ["t-a|b-le", "c-a-n|d-le", "l-i-t|t-le", "a-p|p-le", "p-u-z|z-le", "t-u-r|t-le", "b-o-t|t-le", "j-u-n|g-le", "g-e-n|t-le", "s-i-m|p-le", "m-i-d|d-le"],
       extraTiles: ["al", "el", "il", "ul", "a", "e"],
-      creatures: ["z-i-n|d-le", "pl-o-t|t-le", "g-a|b-le"],
+      creatures: ["z-i-n|d-le", "pl-o-t|t-le", "v-a|b-le"],
       signals: [
         { text: "For dinner, we all sat down at the big wooden ___.", options: ["table", "cable", "tale"] },
         { text: "At night, we lit a ___ so we could see in the dark house.", options: ["candle", "handle", "kindle"] },

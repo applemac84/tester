@@ -6,9 +6,9 @@ The 107 Fix the Signal recordings use Kokoro Michael. Each full sentence in `aud
 
 ## Vocabulary
 
-The 1,041 Kokoro Michael word recordings use 24 kHz mono MP3 at 64 kbps. Each file in `audio/word/` holds up to 32 independent MP3s concatenated in the order listed in `audio/word-index.js`. Each pair lists a word and its byte length. The player slices one MP3 at a time. The parent screen counts words saved in the separate vocabulary cache.
+The 1,040 Kokoro Michael word recordings use 24 kHz mono MP3 at 64 kbps. Each file in `audio/word/` holds up to 32 independent MP3s concatenated in the order listed in `audio/word-index.js`. Each pair lists a word and its byte length. The player slices one MP3 at a time. The parent screen counts words saved in the separate vocabulary cache.
 
-Packs 26–33 add the 181 real words and 69 creature names from `variety.js`. Packs 1–25 remain unchanged so existing installations can reuse them. Creature pronunciations follow the lesson sound, including the silent letters in knug, wrab and knip, the long oo in snook, and the air sound in zear.
+Packs 26–33 add the 181 real words and 68 creature names from `variety.js`. Version 36 replaces packs 02, 05, 08, 09, 32 and 33. The game reuses the other 27 packs. Creature pronunciations follow the lesson sound, including the silent letters in knug, wrab and knip, the long oo in snoof, and the air sound in zear.
 
 For a pronunciation correction, add a single replacement MP3 in `audio/word/` and register it as `word.example` in `audio/manifest.js`. It takes priority over the bundled clip. If rebuilding a bundle, give changed files new versioned filenames, update the index and bump the service worker version. Run `node check-word-audio.cjs` from the repository root to check coverage and file boundaries.
 
@@ -122,7 +122,7 @@ AI and iPad voices say isolated sounds badly ("igh", "-le"). Use the parent scre
 
 ## 4. Speed Read stories (installed)
 
-All 16 stories use Kokoro Michael. Keep each MP3, its word starts in `audio/story-timings.js` and its text in `words.js` together when editing. Regenerate the timings if you change a recording or its text.
+All 24 stories use Kokoro Michael. Keep each MP3, its word starts in `audio/story-timings.js` and its text in `words.js` or `stories2.js` together when editing. Regenerate the timings if you change a recording or its text.
 
 Voice: a warm, clear storyteller at a steady pace (not too fast; he follows along). One file each in `audio/story/`.
 
@@ -189,6 +189,19 @@ Voice: a warm, clear storyteller at a steady pace (not too fast; he follows alon
 **`story.butterfly`** → `butterfly.mp3` (Picnic Surprise)
 
 > A butterfly landed on my hamburger at the picnic. I put up my umbrella, but it was not raining. A kangaroo hopped by with a tomato and a banana. Then we all sat by the waterfall and ate potato chips. What an animal day it was!
+
+The eight longer stories in `stories2.js` use the following recordings.
+
+- **The Robot Chef** uses `story.chef` and `chef.mp3`.
+- **The Dragon Egg** uses `story.egg` and `egg.mp3`.
+- **The Runaway Kite** uses `story.kite2` and `kite2.mp3`.
+- **Space Camp** uses `story.space` and `space.mp3`.
+- **The Puzzle Box** uses `story.puzzle` and `puzzle.mp3`.
+- **Snow Day** uses `story.snowday` and `snowday.mp3`.
+- **Game Night** uses `story.gamenight` and `gamenight.mp3`.
+- **The Smartest Turtle** uses `story.turtle` and `turtle.mp3`.
+
+Run `node check-story-audio.cjs` to check all 24 tracks and `node gameplay/story-playback.cjs` with playwright-core and Edge to exercise offline playback and highlighting.
 
 ## 5. Single words (optional)
 

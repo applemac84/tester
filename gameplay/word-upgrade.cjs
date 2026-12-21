@@ -1,22 +1,26 @@
-// Simulate a v33 install with cached audio, then upgrade and interrupt one pack.
+// Simulate a v35 install with cached audio, then upgrade and interrupt one pack.
 const {chromium}=require('playwright-core')
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const {execFileSync}=require('node:child_process')
 const assert=require('node:assert/strict')
 const base=path.resolve(__dirname,'../docs')
-const oldFiles=new Map(['audio/word-index.js','variety.js','sw.js'].map(name=>[name,
-  execFileSync('git',['show','2433e92:docs/'+name],{cwd:base})]))
+const previous=name=>execFileSync('git',['show','3365596:docs/'+name],{cwd:base})
+const oldFiles=new Map(['audio/word-index.js','variety.js','words.js','sw.js','word-audio.js',
+ 'audio/story-timings.js','audio/manifest.js'].map(name=>[name,previous(name)]))
+for(const name of oldFiles.get('audio/word-index.js').toString().match(/audio\/word\/[^"]+\.bin/g)){
+ if(!fs.existsSync(path.join(base,name)))oldFiles.set(name,previous(name))
+}
 const requests=[]
 let old=true,fail=true
 const server=http.createServer((req,res)=>{
  const name=req.url.slice(1).split('?')[0]||'index.html'
  const file=path.resolve(base,name)
- if(!file.startsWith(base+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile()){
+ if(!file.startsWith(base+path.sep)||(!(old&&oldFiles.has(name))&&!fs.statSync(file,{throwIfNoEntry:false})?.isFile())){
    res.writeHead(404);return res.end()
  }
  if(name.endsWith('.bin')){
    requests.push(name)
-   if(fail&&name.endsWith('pack-26-v1.bin')){res.writeHead(503);return res.end()}
+   if(fail&&name.endsWith('pack-02-v2.bin')){res.writeHead(503);return res.end()}
  }
  const types={js:'text/javascript',css:'text/css',html:'text/html',mp3:'audio/mpeg',woff2:'font/woff2',webp:'image/webp',webmanifest:'application/manifest+json'}
  res.setHeader('Content-Type',types[name.split('.').pop()]||'application/octet-stream')
@@ -50,25 +54,33 @@ const server=http.createServer((req,res)=>{
   await p.goto('http://127.0.0.1:'+server.address().port+'/')
   await parent();await ready()
   await p.waitForFunction(()=>navigator.serviceWorker.controller!==null)
-  assert.equal(requests.length,25)
-  console.log('v33',await status())
+  assert.equal(requests.length,33)
+  console.log('v35',await status())
+  const downloaded=new Set(requests)
   const save=await read()
+  save.reads.chef={best:68,runs:[{wpm:68}]}
+  save.bank=409
+  save.recent={ai:{creatures:['v-ai-n']}}
+  await p.evaluate(s=>localStorage.setItem('wordforge.v1',JSON.stringify(s)),save)
   old=false
   await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()})
-  await p.waitForFunction(async()=>!(await caches.keys()).includes('word-forge-v33'),null,{timeout:90000})
+  await p.waitForFunction(async()=>!(await caches.keys()).includes('word-forge-v35'),null,{timeout:90000})
   await p.reload();await parent()
   await p.waitForFunction(()=>document.querySelector('#word-download span')?.innerText.includes('incomplete'))
   assert.deepEqual(await read(),save)
   const packs=await p.evaluate(()=>window.WORD_PACKS)
-  assert.deepEqual(requests.slice(25).sort(),packs.slice(25).map(pack=>pack.file).sort())
-  await p.evaluate(()=>WordForge.say('wave'))
-  assert.deepEqual(await p.evaluate(()=>spoken),['wave'])
+  assert.deepEqual(requests.slice(downloaded.size).sort(),packs.map(p=>p.file).filter(f=>!downloaded.has(f)).sort())
+  const cached=()=>p.evaluate(async()=>(await (await caches.open('word-forge-vocabulary')).keys()).map(r=>new URL(r.url).pathname.slice(1)).sort())
+  assert.ok((await cached()).includes('audio/word/pack-02-v1.bin'))
+  await p.evaluate(()=>WordForge.say('vaim'))
+  assert.deepEqual(await p.evaluate(()=>spoken),['vaim'])
   console.log('Save unchanged, only new packs requested, missing pack fell back to speech')
   fail=false
   await p.getByText('Retry download').tap()
   await ready()
-  assert.equal(requests.length,packs.length+1)
-  assert.equal(requests.at(-1),packs[25].file)
+  assert.equal(requests.length,new Set(requests).size+1)
+  assert.equal(requests.at(-1),'audio/word/pack-02-v2.bin')
+  assert.deepEqual(await cached(),packs.map(p=>p.file).sort())
   await p.context().setOffline(true)
   await p.reload();await parent();await ready()
   const result=await p.evaluate(async()=>{
@@ -83,7 +95,7 @@ const server=http.createServer((req,res)=>{
     }))
     await ctx.close()
     const n=played.length
-    for(const w of ['cake','wave','knip','zopping','parade'])await WordForge.say(w)
+    for(const w of ['vaim','splare','vable','snoof','gloob'])await WordForge.say(w)
     await WordForge.say('zopping',.5)
     return {total:words.length,min,max,spoken,played:played.slice(n)}
   })
