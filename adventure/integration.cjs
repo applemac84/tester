@@ -1,20 +1,24 @@
 // Run with playwright-core available. A fresh profile first installs the actual
-// v29 or v32 service worker, then updates in-place. No real player data is accessed.
+// v40 service worker by default, then updates in-place. No real player data is accessed.
 const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'), path=require('node:path'), http=require('node:http')
 const {execFileSync}=require('node:child_process')
 const base=path.resolve(__dirname,'../docs')
 const from32=process.argv.includes('--from32')
-const before=from32?'dadd4b5':'0d7877d'
-const oldFiles=new Map(['index.html','game.js','sw.js'].map(f=>[f,execFileSync('git',['show',before+':docs/'+f],{cwd:base})]))
+const from29=process.argv.includes('--from29')
+const before=from32?'dadd4b5':from29?'0d7877d':'3eb47ec'
+const files=['index.html','game.js','sw.js']
+if(!from29&&!from32)files.push('adventure/map.css','adventure/map.js','play/play.js','play/play.css','vault/live.html')
+const oldFiles=new Map(files.map(f=>[f,execFileSync('git',['show',before+':docs/'+f],{cwd:base})]))
 const version=fs.readFileSync(path.join(base,'sw.js'),'utf8').match(/word-forge-v\d+/)[0]
 let old=true
 const server=http.createServer((req,res)=>{
  const name=req.url.slice(1).split('?')[0]||'index.html'
+ if(name==='sw.js')console.log('Serving worker',old?before:version)
  const file=path.resolve(base,name)
  const mime={html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',png:'image/png',webp:'image/webp',mp3:'audio/mpeg',webmanifest:'application/manifest+json'}
- if(!file.startsWith(base+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile()||(old&&name.startsWith(from32?'play/':'adventure/'))){res.writeHead(404);res.end();return}
+ if(!file.startsWith(base+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile()||(old&&(from32||from29)&&name.startsWith(from32?'play/':'adventure/'))){res.writeHead(404);res.end();return}
  res.setHeader('content-type',mime[path.extname(name).slice(1)]||'application/octet-stream')
  res.setHeader('cache-control','no-store')
  res.end(old&&oldFiles.has(name)?oldFiles.get(name):fs.readFileSync(file))
@@ -37,8 +41,10 @@ const server=http.createServer((req,res)=>{
  const shot=async name=>{if(process.env.MAP_SHOTS)await p.screenshot({path:path.join(process.env.MAP_SHOTS,name+'.jpg')})}
  await p.goto(url)
  await wait('.sky-home')
+ await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',null,{timeout:60000})
  const saved=await read()
- const ids=await p.evaluate(()=>GAME_DATA.levels.map(l=>l.id))
+ let ids=await p.evaluate(()=>GAME_DATA.levels.map(l=>l.id))
+ assert.equal(ids.length,23)
  const wins=ids.slice(0,7)
  Object.assign(saved,{
    bank:637,earned:1430,owned:['flag','fence'],equipped:{roof:'blue'},chests:{wood:8,silver:5,gold:3},opened:13,
@@ -54,18 +60,31 @@ const server=http.createServer((req,res)=>{
  saved.settings.voiceURI='test-voice'
  Object.assign(saved.collection,{'pet:owl':4,'skin:ice':2,'aura:bloom':1,...Object.fromEntries(wins.map(k=>['card:'+k,1]))})
  await write(saved);await p.reload()
- if(from32){
+ if(!from29){
    await enter();assert.match(await text('.am-play'),/Resume Sir Clank/)
  }else{
    await tap('.sky-link');await wait('.level-card')
    assert.equal(await p.locator('.level-card:not(.locked)').count(),9)
  }
- await p.evaluate(async()=>{await navigator.serviceWorker.ready;return true})
+ await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated')
  assert.deepEqual(await read(),saved)
+ await p.waitForTimeout(1100)
  old=false
- await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()})
- await p.waitForFunction(async v=>(await caches.keys()).filter(k=>/^word-forge-v\d+$/.test(k)).join()===v,version,{timeout:90000})
+ await p.evaluate(async()=>{
+   const reg=await navigator.serviceWorker.ready
+   const activated=new Promise((resolve,reject)=>{
+     const timeout=setTimeout(()=>reject(Error('New worker did not take control')),60000)
+     navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(timeout);resolve()},{once:true})
+   })
+   await reg.update()
+   await activated
+ })
+ assert.ok(await p.evaluate(async v=>(await caches.keys()).includes(v),version))
  await p.reload();await enter()
+ const active=await p.evaluate(()=>GAME_DATA.levels.map(l=>l.id))
+ assert.deepEqual(active.slice(0,23),ids)
+ assert.equal(active.length,31)
+ ids=active
  assert.match(await text('.am-play'),/Resume Sir Clank/)
  assert.deepEqual(await read(),saved)
  console.log('Installed',before,'→',version,'exact save preserved including paused boss')
@@ -90,14 +109,14 @@ const server=http.createServer((req,res)=>{
  await tap('.am-play');await wait('#app[data-theme=sky][data-screen=event] .stage')
  assert.match(await text('.stage'),/42/)
  await p.evaluate(async()=>{
-   for(const file of ['sky','space','forge','creatures']){
+   for(const file of ['sky','space','forge','creatures','depths']){
      const img=new Image();img.src='play/'+file+'.webp';await img.decode()
    }
  })
  await p.getByText('Take a Break',{exact:false}).tap();await enter()
  for(const [w,h] of [[1024,768],[768,1024],[1180,820],[960,810]]){
    await p.setViewportSize({width:w,height:h})
-   for(let i=0;i<3;i++){
+   for(let i=0;i<4;i++){
      await tap('.am-heading .next')
      await p.waitForTimeout(120)
      await p.evaluate(async()=>{
@@ -141,13 +160,62 @@ const server=http.createServer((req,res)=>{
  assert.equal(victory.collection['pet:alien'],1)
  assert.equal(victory.collection['pet:owl'],4)
  console.log('Storm King comeback, chapter prize and travel to Hawk Hill passed')
+ // Stand on the last old level with an unfinished fight. Resume with one hit
+ // remaining and check travel, each new boss, and the final chapter prize.
+ await p.setViewportSize({width:1194,height:834})
+ const dive=structuredClone(saved)
+ for(const id of ids.slice(0,23))dive.completed[id]=3
+ for(const id of ids.slice(0,22))dive.bossWins[id]=1
+ for(let i=22;i<31;i++){
+   const id=ids[i]
+   dive.completed[id]=3
+   dive.battles={[id]:{hp:1,rounds:3,trained:0,tricky:[]}}
+   await write(dive);await p.reload();await enter()
+   assert.match(await text('.am-play'),/Resume/)
+   if(i>22){
+     assert.equal(await p.locator('.am').getAttribute('data-art'),'depths')
+     assert.equal(await p.locator('.am-stop').count(),8)
+     assert.equal(await p.locator('.am-stop.won').count(),i-23)
+     assert.match(await p.locator('.am-stop[aria-pressed=true] .am-monster').getAttribute('style'),/depths-bosses/)
+   }
+   if(i===24||i===30)await shot('crystal-map-'+id)
+   await tap('.am-play')
+   await p.getByText('Fight Again',{exact:false}).tap()
+   await wait('.boss-slots')
+   if(i>22)await wait('#app[data-theme=depths][data-screen=boss]')
+   if(i===30)await shot('crystal-boss')
+   const n=await p.locator('.boss-slots .slot-box').count()
+   for(let k=0;k<n;k++){
+     await p.getByText('Hint',{exact:false}).last().tap()
+     await tap('.tile.glow:not(.used)')
+   }
+   await wait('.reward-icon')
+   if(i===30)assert.match(await text('.loot-line'),/Crystal Depths/)
+   const after=await read()
+   assert.equal(after.bossWins[id],1)
+   assert.equal(after.collection['card:'+id],1)
+   assert.equal(after.battles[id],undefined)
+   for(const key of ['skin:ocean','pet:jelly','aura:splash'])assert.equal(after.collection[key],i===30?1:undefined)
+   assert.equal(after.collection['pet:owl'],4)
+   assert.deepEqual(after.owned,saved.owned)
+   assert.deepEqual(after.reads,saved.reads)
+   Object.assign(dive,after)
+   if(i===22){
+     await p.getByText('Adventure',{exact:true}).tap()
+     await p.waitForFunction(()=>document.querySelector('.am-play')?.innerText.includes('Play Sky Sail'))
+     assert.equal(await p.locator('.am-stop:not(.locked)').count(),1)
+     await shot('crystal-entry')
+     await tap('.am-play');await wait('#app[data-theme=depths] .slots')
+   }
+ }
+ console.log('Triple Tower to Sky Sail, all eight boss wins, cards and Crystal Depths gear passed')
  const all=structuredClone(saved)
  all.battles={}
  ids.forEach(id=>{all.completed[id]=4;all.bossWins[id]=3;all.collection['card:'+id]=2})
  await write(all);await p.reload();await enter()
- assert.match(await text('.am-score'),/23 \/ 23/)
+ assert.match(await text('.am-score'),/31 \/ 31/)
  const expected=structuredClone(all)
- for(const key of ['skin:ice','pet:owl','aura:frost','skin:nova','pet:alien','aura:solar','skin:sunset','pet:wolf','aura:sparks'])expected.collection[key] ||= 1
+ for(const key of ['skin:ice','pet:owl','aura:frost','skin:nova','pet:alien','aura:solar','skin:sunset','pet:wolf','aura:sparks','skin:ocean','pet:jelly','aura:splash'])expected.collection[key] ||= 1
  assert.deepEqual(await read(),expected)
  await p.reload();await enter();assert.deepEqual(await read(),expected)
  console.log('Old victories earn missing gear once without changing existing counts')

@@ -1330,7 +1330,7 @@
     if (item.kind === 'skin') return h('div', { class: cls }, botSVG('skin-pic', item.ref));
     if (item.kind === 'pet' || item.kind === 'aura') return h('div', { class: cls + ' pet-pic' }, item.icon);
     return h('div', { class: cls + ' boss-card' + (item.kind === 'shiny' ? ' shiny' : ''), style: `--boss:${item.color}` },
-      h('div', { class: 'boss-card-pic', html: bossSVG(item.color) }));
+      h('div', { class: 'boss-card-pic', html: window.ForgeAdventure?.picture(DATA.levels.findIndex(l => l.id === item.ref)) || bossSVG(item.color) }));
   }
 
   // ---------- opening a chest ----------

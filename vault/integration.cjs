@@ -45,13 +45,18 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
  const vault=async()=>{await tap(/The Vault/);await v.locator('.chest').first().waitFor()}
  const unlock=async i=>{await click('[data-box="'+i+'"]');for(let j=0;j<2;j++){await p.waitForTimeout(220);await click('#target')}}
  await p.goto(url)
+ // Seed today's inactive reading timer so its first tick cannot change the baseline.
+ if(!upgrading)await p.evaluate(()=>{
+  WordForge.state.session={day:WordForge.dayKey(),secs:0,awarded:false}
+  WordForge.save()
+ })
  const before=await read()
  if(upgrading){
   await tap(/Start/);await vault();await click('#back');await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>true))
   upgrading=false
   await p.reload()
   await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()})
-  await p.waitForFunction(async()=>(await caches.keys()).includes('word-forge-v26')&&!(await caches.keys()).includes('word-forge-v24'),null,{timeout:90000})
+  await p.waitForFunction(async version=>(await caches.keys()).includes(version)&&!(await caches.keys()).includes('word-forge-v24'),fs.readFileSync(path.join(doc,'sw.js'),'utf8').match(/word-forge-v\d+/)[0],{timeout:90000})
   await p.reload()
   assert.deepEqual(await read(),before)
   console.log('v24 save retained')
@@ -133,7 +138,10 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
    }
    return ids
   })
-  assert.equal(new Set(ids).size,200)
+  assert.equal(new Set(ids).size,224)
+  for(const id of ['y','ue','unre','ful','tion','ture','ph','four']){
+   for(const edition of ['card','shiny','mythic'])assert.ok(ids.includes(edition+':'+id))
+  }
   await p.evaluate(({ids,mainKey})=>{
    const s=JSON.parse(localStorage[mainKey])
    s.collection=Object.fromEntries(ids.map(id=>[id,4]))
@@ -142,6 +150,23 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
   },{ids,mainKey})
   await p.reload();await vault()
   const full=await read()
+  await tab(3)
+  assert.equal(await v.locator('.depth-card').count(),24)
+  await select('mythic:four')
+  assert.equal(await v.locator('#name').innerText(),'Mythic Colossus')
+  await shot('Crystal-Mythic')
+  await click('#equip')
+  full.displayCard='mythic:four'
+  assert.deepEqual(await read(),full)
+  // Pinning in the gallery keeps the card selected. Return to chests before exiting.
+  await tab(0);await click('#back');await tap(/My House/)
+  await p.frameLocator('.fortress-view').locator('#bank').waitFor()
+  await p.waitForFunction(()=>document.querySelector('.fortress-view').contentWindow.performance
+    .getEntriesByType('resource').some(r=>r.name.endsWith('/depths-bosses.webp')))
+  await shot('Crystal-House')
+  assert.deepEqual(await read(),full)
+  await p.reload();await vault()
+  await tab(0)
   await click('[data-box="0"]');await click('#return')
   assert.deepEqual(await read(),full)
   for(const i of [1,2,3,4]){
@@ -160,7 +185,7 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
   assert.equal(Object.values(duplicate.collection).filter(n=>n===5).length,1)
   assert.equal(duplicate.bank-full.bank,duplicate.earned-full.earned)
   assert.match(await v.locator('#detail').innerText(),/Duplicate/)
-  console.log('all 200 items, empty chest and duplicate bonus passed')
+  console.log('all 224 items, empty chest and duplicate bonus passed')
   await click('#done');await click('#back')
   await p.addInitScript(()=>{if(window!==top)HTMLCanvasElement.prototype.getContext=()=>null})
   await tap(/The Vault/);await p.waitForSelector('.loot-screen')

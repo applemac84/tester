@@ -6,6 +6,12 @@
 @supports(height:1dvh){.am{--u:min(1dvh,1.05vw)}}
 .am[data-art=space]{background:#210b53}
 .am[data-art=rail]{background:#ad582d}
+.am[data-art=depths]{background:#031537;--border:#91edff}
+.am[data-art=depths] .am-ribbon{background:linear-gradient(#8975fa,#4525c2 48%,#270e81);border-color:#90fbff}
+.am[data-art=depths] .am-scene svg{stroke:#afffff;stroke-width:5;stroke-dasharray:2 24;filter:drop-shadow(0 0 5px #007486)}
+.am[data-art=depths] .am-glint{clip-path:none;border:2px solid #92fcff;border-radius:50%;background:#0acaf433;box-shadow:inset 0 2px white;animation:am-bubble 6s linear infinite}
+@keyframes am-bubble{0%{opacity:0;transform:translateY(10vh)}28%,75%{opacity:.86}100%{opacity:0;transform:translate(1vw,-16vh)}}
+.am .am-rider.v3{background-image:url(sub.webp);background-size:contain;background-position:center}
 .am button{font:inherit; color:white; padding:0; text-shadow:0 .12em .12em #00133899; -webkit-touch-callout:none}
 .am button:focus-visible{outline:4px solid white;outline-offset:3px}
 .am-viewport,.am-intro{position:absolute;inset:0}
@@ -86,7 +92,7 @@
 .am button.am-card[aria-current=true]{border-color:#ffe953;box-shadow:0 0 0 2px #ffb329}
 .am-art{height:6em;background:center/cover;display:grid;place-items:center;margin-bottom:.5em}
 .am-art .am-rider{width:6em}
-.am-card small{display:block;color:#b2e4ff;font-size:.68em}.am-card strong{font-size:1.2em}
+.am-card small{display:block;color:#b2e4ff;font-size:.68em}.am-card strong{font-size:1.05em}
 .am-finale{gap:.25em;font-size:.88em}.am-finale .am-monster{height:2em;width:2em}
 .am-meter{margin:.3em auto;width:80%;background:#040e2a;border-radius:8px;overflow:hidden}
 .am-meter div{height:7px;background:#ffce12}

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {companions} from '../vault/companions.js'
+import {displayCard} from './portraits.js'
 import {sculpt,collectible} from './models.js';
 import {parts,byId,own,locked,isLook,buy,frame,copyHouse} from './shop.js';
 startHouse()
@@ -629,7 +630,7 @@ function robot(){
    animate(buddy,t=>{buddy.position.y=.28+.12*Math.abs(sin(2*t));buddy.rotation.y=.34+.18*sin(t*2)})
   }
   if(loot.card){
-   const plaque=models.card(root,.9,.5,6.52,{...loot.card,trim:0x93bbec},.243)
+   const plaque=displayCard(models,root,.9,.5,6.52,{...loot.card,trim:0x93bbec},.243)
    animate(plaque,t=>{plaque.rotation.y=-.25+.22*sin(t*1.5);plaque.position.y=.55+.1*cos(t*2)})
    batch(root,.9,.35,6.52);b(0,0,0,1.86,.29,1.3,steel);b(0,.15,0,1.71,.09,1.17,0xffcb38,true)
   }

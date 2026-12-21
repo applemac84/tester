@@ -4,13 +4,13 @@ A small phonics game for iPad. A robot builds a bridge one block at a time; each
 
 ## Adventure
 
-Tap Adventure to visit Sky Islands (1–8), Star Quest (9–15) or Wild Rail Run (16–23). Swipe sideways or use the arrows to explore. Choose a stop and tap Play. The Chapters menu shows progress, prizes, blocks and shortcuts to the Vault and house.
+Tap Adventure to visit Sky Islands (1–8), Star Quest (9–15), Wild Rail Run (16–23) or Crystal Depths (24–31). Swipe sideways or use the arrows to explore. Choose a stop and tap Play. The Chapters menu shows progress, prizes, blocks and shortcuts to the Vault and house.
 
 The maps use the original save, level IDs and boss battles. Finishing a reading level opens the next stop even if you want to fight the boss later. Resume returns to a saved fight with its existing health and powers. Each defeated boss earns one map crown. Collect every crown in a chapter for a trophy on its chapter card and a skin, pet and aura in the Vault. Earlier wins count automatically. The original level list is available automatically if the map cannot load.
 
 ## What's in a level (about 10 minutes)
 
-Sky Islands has a sky bridge, Star Quest has a spaceship console and Wild Rail Run has a forge workbench. The controls stay in the same places across chapters. The chapter art works offline once the update finishes. The game uses the same saved progress and equipment when you enter through Play or Adventure.
+Sky Islands has a sky bridge, Star Quest has a spaceship console, Wild Rail Run has a forge workbench and Crystal Depths has an underwater reef. The controls stay in the same places across chapters. The chapter art works offline once the update finishes. The game uses the same saved progress and equipment when you enter through Play or Adventure.
 
 Each run starts with building a word. The other activities come in a different order between runs, with the steps of a word chain kept together.
 
@@ -32,6 +32,8 @@ Switch between *with a grown-up* and *solo* with the button at the top of the ho
 ## Levels
 
 1–3 silent-e (a_e, i_e, o_e/u_e) · 4 ai/ay · 5 ee/ea · 6 oa/ow · 7 igh · 8 kn/wr (silent letters, incl. knight/night) · 9 two-part words (sunset, cupcake, rabbit) · 10 ar/or · 11 er/ir/ur · 12 oo/ew · 13 ou/ow (cloud, cow, howl) · 14 oi/oy · 15 two-part words with vowel teams and r-controlled vowels (rainbow, garden, popcorn) · 16 aw/au (paw, sauce) · 17 air/are/ear (chair, care, bear) · 18 soft c and g (city, gem) · 19 -le (table, candle, jungle) · 20 -ed (jumped, howled, wanted) · 21 -ing (jumping, running) · 22 -ly and -er (quickly, taller) · 23 three-part words (banana, umbrella, butterfly).
+
+24 final y · 25 ue/ui · 26 un-/re- · 27 -ful/-less · 28 -tion · 29 -ture · 30 ph/gh · 31 four-part words.
 
 Each level mixes in review words from earlier levels. In two-part words the second hint says each part separately ("sun… set").
 
@@ -141,15 +143,13 @@ Daily: "Play a round of Word Dash", "Score 15+ points in one Word Dash". Weekly:
 
 - `variety.js` adds about 8 words, up to 2 word chains and 2–3 creature names per level. Levels now have 16–20 words.
 - Each run of a level: words, chain, creatures and sentences used last time go to the back of the queue (kept in the save under `recent`); one word he has needed 2+ hints on comes back; the review word comes from any earlier level (nearer levels more likely); the task order is mixed, always starting with a word to build and keeping chain steps together.
-- Michael covers all the current words, including alternate chains and creature names. Run `node check-word-audio.cjs` after editing either list to identify missing recordings. The iPad voice covers any unavailable clips.
+- Michael covers the first three chapters, including alternate chains and creature names. The iPad voice covers words without a recording.
 
-## Chapter 4 (draft, not live)
+## Chapter 4 · Crystal Depths
 
-`docs/chapter4.js` holds eight new levels (24–31): y as a vowel, ue/ui, un-/re-, -ful/-less, -tion, -ture, ph/gh, and four-part words. Each has 15–17 words (10 for four-part words), made-up creatures, four sentences and a boss; some have word chains. It is **not loaded** by `index.html` yet, because the Adventure map, chapter themes, boss art and Vault cards are built for 23 levels. Before going live it needs:
-- a fourth map chapter, chapter theme and boss artwork (map.js `chapter()`, play.js theme, "/ 23" counters, monster sprites);
-- Vault art for the 24 new boss cards (normal, shiny, Mythic);
-- Michael recordings: `audio/chapter4-words-to-record.txt` (159 words), plus the 32 sentences, 8 boss intros and the new phonics sounds.
-To switch it on: add `<script src="chapter4.js"></script>` after `words.js` in `index.html` and list it in `sw.js`.
+Finish Triple Tower to open Sky Sail. Take the submarine through the Sunken Sky Kingdom to Colossus Keep. Earn all eight crowns to collect the chapter trophy, Ocean skin, Moon Jelly pet and Tidal Wave aura. Existing copies are preserved. Each boss has a normal, Shiny and Mythic card.
+
+The live game loads `chapter4.js` between `words.js` and `variety.js`. The map and Vault share the boss portraits in `adventure/depths-bosses.webp`. The lesson recordings are a separate update. Include sentence words and choices in the recording inventory.
 
 ## Chapters 5 and 6 (drafts, not live)
 

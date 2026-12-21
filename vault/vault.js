@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {companions} from './companions.js'
+import {depthBosses,displayCard} from '../fortress/portraits.js'
 const {RARITY,SKINS,PETS,CHESTS,ALL_ITEMS:items}=VAULT_DATA,voices=ANNOUNCER
 const $=s=>document.querySelector(s),PI=Math.PI,TAU=PI*2,{sin,cos,abs,min,max,floor}=Math,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 const clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
@@ -314,7 +315,7 @@ function bot(parent,x,y,z,id,scale){
 }
 const models=companions({batch,b,beam,glow,shade,turn})
 const pet=(p,x,y,z,id,s)=>models.pet(p,x,y,z,PETS.find(it=>it.id===id)||{id},s)
-const card=(p,x,y,z,it,s)=>models.card(p,x,y,z,{...it,trim:RARITY[it.rarity].color},s)
+const card=(p,x,y,z,it,s)=>displayCard(models,p,x,y,z,{...it,trim:RARITY[it.rarity].color},s)
 const tiger=pet(root,0,5.57,-4.5,'tiger',.275)
 for(let j=0;j<2;j++)bot(root,-8.79+j*2.17,5.49,-3.05,['ice','lava'][j],.93)
 for(let j=0;j<3;j++)card(root,6.22+j*1.68,5.79,-3.77,items.filter(i=>i.kind==='shiny')[j*7],.255)
@@ -460,6 +461,8 @@ function idle(){
  positionButtons()
 }
 function mini(it){
+ const slot=depthBosses.indexOf(it.ref)
+ if(slot>=0)return '<i class="depth-card '+it.kind+'"><i style="background-position:'+slot%4*100/3+'% '+floor(slot/4)*100+'%"></i></i>'
  if(it.icon)return '<i>'+(it.base?'<sup>♛</sup>':'')+it.icon+'</i>'
  if(it.kind==='skin'){
   let p=SKINS.find(s=>s.id===it.ref).p

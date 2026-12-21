@@ -2,9 +2,10 @@ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path')
 const deps=path.resolve('../fortress/node_modules')
 const read=f=>fs.readFileSync(f,'utf8')
 const game=read('../docs/game.js')
-global.window={};require('../docs/words.js')
+global.window={};require('../docs/words.js');require('../docs/chapter4.js')
 const data=vm.runInNewContext(game.slice(game.indexOf('const RARITY ='),game.indexOf('const has = (id) => !!state.collection'))+';({RARITY,SKINS,PETS,CHESTS,ALL_ITEMS})',{DATA:window.GAME_DATA})
-if(data.ALL_ITEMS.length!==200 || new Set(data.ALL_ITEMS.map(i=>i.id)).size!==200 || data.ALL_ITEMS.some(i=>i.members?.some(id=>!data.ALL_ITEMS.find(x=>x.id===id))))throw Error('Check the Word Forge catalogue')
+const expected=131+3*window.GAME_DATA.levels.length
+if(data.ALL_ITEMS.length!==expected || new Set(data.ALL_ITEMS.map(i=>i.id)).size!==expected || data.ALL_ITEMS.some(i=>i.members?.some(id=>!data.ALL_ITEMS.find(x=>x.id===id))))throw Error('Check the Word Forge catalogue')
 const live=process.argv.includes('--live')
 const sounds={}
 if(!live)for(const k of Object.keys(data.RARITY))sounds[k]=[1,2,3].map(i=>'data:audio/mpeg;base64,'+fs.readFileSync('../docs/audio/announce/'+k+'-'+i+'.mp3').toString('base64'))
