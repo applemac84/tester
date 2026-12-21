@@ -236,3 +236,101 @@ item.shiny:ly | audio/item/shiny-ly.mp3 | Shiny Quickfoot!
 item.card:three | audio/item/card-three.mp3 | Tripod!
 item.mythic:three | audio/item/mythic-three.mp3 | Mythic Tripod!
 item.shiny:three | audio/item/shiny-three.mp3 | Shiny Tripod!
+
+## Chapters 4-6 (recorded in v44, same voice)
+item.card:y | audio/item/card-y.mp3 | Nimbus
+item.mythic:y | audio/item/mythic-y.mp3 | Mythic Nimbus
+item.shiny:y | audio/item/shiny-y.mp3 | Shiny Nimbus
+item.card:ue | audio/item/card-ue.mp3 | Slurp
+item.mythic:ue | audio/item/mythic-ue.mp3 | Mythic Slurp
+item.shiny:ue | audio/item/shiny-ue.mp3 | Shiny Slurp
+item.card:unre | audio/item/card-unre.mp3 | Rewind
+item.mythic:unre | audio/item/mythic-unre.mp3 | Mythic Rewind
+item.shiny:unre | audio/item/shiny-unre.mp3 | Shiny Rewind
+item.card:ful | audio/item/card-ful.mp3 | Gloomgrim
+item.mythic:ful | audio/item/mythic-ful.mp3 | Mythic Gloomgrim
+item.shiny:ful | audio/item/shiny-ful.mp3 | Shiny Gloomgrim
+item.card:tion | audio/item/card-tion.mp3 | Static
+item.mythic:tion | audio/item/mythic-tion.mp3 | Mythic Static
+item.shiny:tion | audio/item/shiny-tion.mp3 | Shiny Static
+item.card:ture | audio/item/card-ture.mp3 | Creaturo
+item.mythic:ture | audio/item/mythic-ture.mp3 | Mythic Creaturo
+item.shiny:ture | audio/item/shiny-ture.mp3 | Shiny Creaturo
+item.card:ph | audio/item/card-ph.mp3 | Phantom
+item.mythic:ph | audio/item/mythic-ph.mp3 | Mythic Phantom
+item.shiny:ph | audio/item/shiny-ph.mp3 | Shiny Phantom
+item.card:four | audio/item/card-four.mp3 | Colossus
+item.mythic:four | audio/item/mythic-four.mp3 | Mythic Colossus
+item.shiny:four | audio/item/shiny-four.mp3 | Shiny Colossus
+item.card:ea2 | audio/item/card-ea2.mp3 | Overheat
+item.mythic:ea2 | audio/item/mythic-ea2.mp3 | Mythic Overheat
+item.shiny:ea2 | audio/item/shiny-ea2.mp3 | Shiny Overheat
+item.card:silent | audio/item/card-silent.mp3 | Hush
+item.mythic:silent | audio/item/mythic-silent.mp3 | Mythic Hush
+item.shiny:silent | audio/item/shiny-silent.mp3 | Shiny Hush
+item.card:ou2 | audio/item/card-ou2.mp3 | Trouble
+item.mythic:ou2 | audio/item/mythic-ou2.mp3 | Mythic Trouble
+item.shiny:ou2 | audio/item/shiny-ou2.mp3 | Shiny Trouble
+item.card:dismis | audio/item/card-dismis.mp3 | Mixup
+item.mythic:dismis | audio/item/mythic-dismis.mp3 | Mythic Mixup
+item.shiny:dismis | audio/item/shiny-dismis.mp3 | Shiny Mixup
+item.card:ment | audio/item/card-ment.mp3 | Nitro
+item.mythic:ment | audio/item/mythic-ment.mp3 | Mythic Nitro
+item.shiny:ment | audio/item/shiny-ment.mp3 | Shiny Nitro
+item.card:sion | audio/item/card-sion.mp3 | Collision
+item.mythic:sion | audio/item/mythic-sion.mp3 | Mythic Collision
+item.shiny:sion | audio/item/shiny-sion.mp3 | Shiny Collision
+item.card:able | audio/item/card-able.mp3 | Invisible
+item.mythic:able | audio/item/mythic-able.mp3 | Mythic Invisible
+item.shiny:able | audio/item/shiny-able.mp3 | Shiny Invisible
+item.card:homo | audio/item/card-homo.mp3 | Mirrorbot
+item.mythic:homo | audio/item/mythic-homo.mp3 | Mythic Mirrorbot
+item.shiny:homo | audio/item/shiny-homo.mp3 | Shiny Mirrorbot
+item.card:open | audio/item/card-open.mp3 | Raptor Rex
+item.mythic:open | audio/item/mythic-open.mp3 | Mythic Raptor Rex
+item.shiny:open | audio/item/shiny-open.mp3 | Shiny Raptor Rex
+item.card:orar | audio/item/card-orar.mp3 | Tusker
+item.mythic:orar | audio/item/mythic-orar.mp3 | Mythic Tusker
+item.shiny:orar | audio/item/shiny-orar.mp3 | Shiny Tusker
+item.card:stack | audio/item/card-stack.mp3 | Stompasaurus
+item.mythic:stack | audio/item/mythic-stack.mp3 | Mythic Stompasaurus
+item.shiny:stack | audio/item/shiny-stack.mp3 | Shiny Stompasaurus
+item.card:presub | audio/item/card-presub.mp3 | Overgrowth
+item.mythic:presub | audio/item/mythic-presub.mp3 | Mythic Overgrowth
+item.shiny:presub | audio/item/shiny-presub.mp3 | Shiny Overgrowth
+item.card:roots | audio/item/card-roots.mp3 | Ptero Prime
+item.mythic:roots | audio/item/mythic-roots.mp3 | Mythic Ptero Prime
+item.shiny:roots | audio/item/shiny-roots.mp3 | Shiny Ptero Prime
+item.card:ous | audio/item/card-ous.mp3 | Enormo
+item.mythic:ous | audio/item/mythic-ous.mp3 | Mythic Enormo
+item.shiny:ous | audio/item/shiny-ous.mp3 | Shiny Enormo
+item.card:ough | audio/item/card-ough.mp3 | Thoughtosaur
+item.mythic:ough | audio/item/mythic-ough.mp3 | Mythic Thoughtosaur
+item.shiny:ough | audio/item/shiny-ough.mp3 | Shiny Thoughtosaur
+item.card:five | audio/item/card-five.mp3 | Hippopotamonster
+item.mythic:five | audio/item/mythic-five.mp3 | Mythic Hippopotamonster
+item.shiny:five | audio/item/shiny-five.mp3 | Shiny Hippopotamonster
+camp.y_break | audio/camp/y_break.mp3 | Nimbus took a break!
+camp.ue_break | audio/camp/ue_break.mp3 | Slurp took a break!
+camp.unre_break | audio/camp/unre_break.mp3 | Rewind took a break!
+camp.ful_break | audio/camp/ful_break.mp3 | Gloomgrim took a break!
+camp.tion_break | audio/camp/tion_break.mp3 | Static took a break!
+camp.ture_break | audio/camp/ture_break.mp3 | Creaturo took a break!
+camp.ph_break | audio/camp/ph_break.mp3 | Phantom took a break!
+camp.four_break | audio/camp/four_break.mp3 | Colossus took a break!
+camp.ea2_break | audio/camp/ea2_break.mp3 | Overheat took a break!
+camp.silent_break | audio/camp/silent_break.mp3 | Hush took a break!
+camp.ou2_break | audio/camp/ou2_break.mp3 | Trouble took a break!
+camp.dismis_break | audio/camp/dismis_break.mp3 | Mixup took a break!
+camp.ment_break | audio/camp/ment_break.mp3 | Nitro took a break!
+camp.sion_break | audio/camp/sion_break.mp3 | Collision took a break!
+camp.able_break | audio/camp/able_break.mp3 | Invisible took a break!
+camp.homo_break | audio/camp/homo_break.mp3 | Mirrorbot took a break!
+camp.open_break | audio/camp/open_break.mp3 | Raptor Rex took a break!
+camp.orar_break | audio/camp/orar_break.mp3 | Tusker took a break!
+camp.stack_break | audio/camp/stack_break.mp3 | Stompasaurus took a break!
+camp.presub_break | audio/camp/presub_break.mp3 | Overgrowth took a break!
+camp.roots_break | audio/camp/roots_break.mp3 | Ptero Prime took a break!
+camp.ous_break | audio/camp/ous_break.mp3 | Enormo took a break!
+camp.ough_break | audio/camp/ough_break.mp3 | Thoughtosaur took a break!
+camp.five_break | audio/camp/five_break.mp3 | Hippopotamonster took a break!
