@@ -1,17 +1,20 @@
 // Run with playwright-core available. A fresh profile first installs the actual
-// v29 service worker, then updates in-place. No real player data is accessed.
+// v29 or v32 service worker, then updates in-place. No real player data is accessed.
 const {chromium}=require('playwright-core')
 const assert=require('node:assert/strict')
 const fs=require('node:fs'), path=require('node:path'), http=require('node:http')
 const {execFileSync}=require('node:child_process')
 const base=path.resolve(__dirname,'../docs')
-const oldFiles=new Map(['index.html','game.js','sw.js'].map(f=>[f,execFileSync('git',['show','0d7877d:docs/'+f],{cwd:base})]))
+const from32=process.argv.includes('--from32')
+const before=from32?'dadd4b5':'0d7877d'
+const oldFiles=new Map(['index.html','game.js','sw.js'].map(f=>[f,execFileSync('git',['show',before+':docs/'+f],{cwd:base})]))
+const version=fs.readFileSync(path.join(base,'sw.js'),'utf8').match(/word-forge-v\d+/)[0]
 let old=true
 const server=http.createServer((req,res)=>{
  const name=req.url.slice(1).split('?')[0]||'index.html'
  const file=path.resolve(base,name)
  const mime={html:'text/html',js:'text/javascript',css:'text/css',woff2:'font/woff2',png:'image/png',webp:'image/webp',mp3:'audio/mpeg',webmanifest:'application/manifest+json'}
- if(!file.startsWith(base+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile()||(old&&name.startsWith('adventure/'))){res.writeHead(404);res.end();return}
+ if(!file.startsWith(base+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile()||(old&&name.startsWith(from32?'play/':'adventure/'))){res.writeHead(404);res.end();return}
  res.setHeader('content-type',mime[path.extname(name).slice(1)]||'application/octet-stream')
  res.setHeader('cache-control','no-store')
  res.end(old&&oldFiles.has(name)?oldFiles.get(name):fs.readFileSync(file))
@@ -44,25 +47,28 @@ const server=http.createServer((req,res)=>{
    bossBest:{a_e:26},comebacks:{i_e:true},battles:{kn:{hp:42,rounds:2,trained:1,tricky:['kn-ee']}},
    reads:{lake:{best:57,runs:[{wpm:57}]}},dash:{best:33},silly:{best:6},sessionLog:{'2026-09-10':14},
    log:[{word:'kite',result:'parent-yes:read'}],hints:{plane:2},streak:{...saved.streak,count:18,best:34,shield:true},
-   extraFutureField:{keep:true}
+   recent:{a_e:{words:['c-a-k-e'],chain:null,creatures:[],signals:[]}},extraFutureField:{keep:true}
  })
  saved.daily.quests[0].prog=1
  saved.settings.playerName='Test Player'
  saved.settings.voiceURI='test-voice'
  Object.assign(saved.collection,{'pet:owl':4,'skin:ice':2,'aura:bloom':1,...Object.fromEntries(wins.map(k=>['card:'+k,1]))})
  await write(saved);await p.reload()
- await tap('.sky-link');await wait('.level-card')
- const open=await p.locator('.level-card:not(.locked)').count()
- assert.equal(open,9)
+ if(from32){
+   await enter();assert.match(await text('.am-play'),/Resume Sir Clank/)
+ }else{
+   await tap('.sky-link');await wait('.level-card')
+   assert.equal(await p.locator('.level-card:not(.locked)').count(),9)
+ }
  await p.evaluate(async()=>{await navigator.serviceWorker.ready;return true})
  assert.deepEqual(await read(),saved)
  old=false
  await p.evaluate(async()=>{const reg=await navigator.serviceWorker.ready;await reg.update()})
- await p.waitForFunction(async()=>{const keys=await caches.keys();return keys.includes('word-forge-v30')&&!keys.includes('word-forge-v29')},null,{timeout:90000})
+ await p.waitForFunction(async v=>(await caches.keys()).filter(k=>/^word-forge-v\d+$/.test(k)).join()===v,version,{timeout:90000})
  await p.reload();await enter()
  assert.match(await text('.am-play'),/Resume Sir Clank/)
  assert.deepEqual(await read(),saved)
- console.log('Installed v29 → v30, exact save preserved including paused boss')
+ console.log('Installed',before,'→',version,'exact save preserved including paused boss')
  await shot('paused')
  await tap('.am-play');assert.match(await text('.stage'),/42/)
  await p.getByText('Take a Break',{exact:false}).tap()
@@ -81,6 +87,14 @@ const server=http.createServer((req,res)=>{
  console.log('Unlock boundary, camp, Word Dash and Silly or Sensible preserved')
  await ctx.setOffline(true)
  await p.reload();await enter()
+ await tap('.am-play');await wait('#app[data-theme=sky][data-screen=event] .stage')
+ assert.match(await text('.stage'),/42/)
+ await p.evaluate(async()=>{
+   for(const file of ['sky','space','forge','creatures']){
+     const img=new Image();img.src='play/'+file+'.webp';await img.decode()
+   }
+ })
+ await p.getByText('Take a Break',{exact:false}).tap();await enter()
  for(const [w,h] of [[1024,768],[768,1024],[1180,820],[960,810]]){
    await p.setViewportSize({width:w,height:h})
    for(let i=0;i<3;i++){
@@ -110,6 +124,7 @@ const server=http.createServer((req,res)=>{
  await tap('.am-play')
  await p.getByText('Fight Again',{exact:false}).tap()
  await wait('.boss-slots')
+ await wait('#app[data-theme=space][data-screen=boss]')
  const tiles=await p.locator('.boss-slots .slot-box').count()
  for(let i=0;i<tiles;i++){
    await p.getByText('Hint',{exact:false}).last().tap()

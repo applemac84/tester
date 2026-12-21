@@ -9,6 +9,9 @@
   const REWARD = Object.assign({ perTask: 1, noHintBonus: 1, bossWin: 15, bossTry: 3 }, DATA.rewards || {});
   const app = document.getElementById('app');
   const STORE_KEY = 'wordforge.v1';
+  // Mixed-version or partial downloads can still use the original layout.
+  const chapterPlay = window.ChapterPlay && getComputedStyle(document.documentElement).getPropertyValue('--chapter-play')
+    ? window.ChapterPlay : null;
 
   // ------------------------------------------------------------------
   // Saved progress (on this device only)
@@ -716,6 +719,8 @@
     signalPlayback = null;
     stopBossTimer();
     app.innerHTML = '';
+    delete app.dataset.theme;
+    delete app.dataset.screen;
   }
   const bankPill = () => h('div', { class: 'bank' }, '🧱 ', h('span', { class: 'bank-n' }, String(state.bank)));
 
@@ -1763,14 +1768,22 @@
     const home = h('button', { class: 'icon-btn', 'aria-label': 'Home', onclick: () => showHome() }, '🏠');
     const bridge = h('div', { class: 'bridge' });
     for (let i = 0; i < total; i++) bridge.appendChild(h('div', { class: 'slot' }));
-    const bot = botSVG('bot');
+    chapterPlay?.theme(app, index, 'level');
+    const classic = state.skin === 'classic' && !state.aura && (!state.pet || state.pet === 'fox');
+    const bot = chapterPlay && classic ? h('span', { class: 'bot rivet', 'aria-label': 'Rivet' }) : botSVG('bot equipped');
+    if (chapterPlay) {
+      bot.querySelector('animateTransform')?.remove();
+      bridge.appendChild(h('span', { class: 'destination', 'aria-label': level.boss.name,
+        html: window.ForgeAdventure?.picture(index) || bossSVG(level.boss.color) }));
+    }
     bridge.appendChild(bot);
     const bank = bankPill();
     const stage = h('div', { class: 'stage' });
     app.appendChild(h('div', { class: 'topbar' }, home, bridge, bank));
     app.appendChild(stage);
 
-    const placeBot = () => { bot.style.left = `${((done + 0.5) / total) * 100}%`; };
+    chapterPlay?.bar(app);
+    const placeBot = () => { bot.style.left = (chapterPlay ? 3 + done / total * 88 : (done + 0.5) / total * 100) + '%'; };
     placeBot();
 
     const advance = () => {
@@ -1779,7 +1792,7 @@
       popGain(bank, gain);
       const slot = bridge.children[done];
       slot.classList.add('filled');
-      slot.style.background = level.boss ? level.boss.color : '#ff9b3d';
+      if (!chapterPlay) slot.style.background = level.boss ? level.boss.color : '#ff9b3d';
       done++;
       placeBot();
       if (done >= total) setTimeout(() => { if (stage.isConnected) finishLevel(index, earnedRun); }, 700);
@@ -1788,6 +1801,7 @@
 
     const runTask = (t) => {
       taskHinted = false;
+      stage.dataset.kind = t.type;
       stage.innerHTML = '';
       let used = false; // a task can only count once, even if a button is tapped twice
       const once = () => {
@@ -1797,6 +1811,7 @@
         advance();
       };
       ({ forge: taskForge, chain: taskChain, read: taskRead, creature: taskCreature, signal: taskSignal })[t.type](stage, t, once);
+      chapterPlay?.styleTask(stage);
     };
     runTask(tasks[0]);
   }
@@ -1816,6 +1831,7 @@
     save();
     track('level');
     clear(true);
+    chapterPlay?.theme(app, index, 'event');
     beep('win');
     if (state.battles[level.id]) return showCamp(index, earnedRun);
     const boss = level.boss || { name: 'Boss', color: '#ff5d6c' };
@@ -1845,6 +1861,7 @@
   }
   function showCamp(index, gain = 0, retreat = false) {
     clear(true);
+    chapterPlay?.theme(app, index, 'event');
     const level = DATA.levels[index];
     const battle = state.battles[level.id];
     const { rounds, hp, trained } = battle;
@@ -1875,6 +1892,7 @@
     let wi = 0;
 
     clear();
+    chapterPlay?.theme(app, index, 'boss');
     const maxHp = Math.min(BOSS.hpMax || 999, BOSS.hp + index * (BOSS.hpPerLevel || 0));
     const battle = state.battles[level.id] || { hp: maxHp, rounds: 0, trained: 0, tricky: [] };
     const assisted = battle.rounds > 0 || battle.hp < maxHp;
@@ -1918,6 +1936,7 @@
       area
     ));
 
+    chapterPlay?.bar(app);
     const draw = () => {
       hpFill.style.width = Math.max(0, hp / maxHp * 100) + '%';
       strikeEl.innerHTML = '';
@@ -2012,6 +2031,7 @@
           untimed ? h('button', { class: 'btn secondary small', onclick: hint }, '💡 Hint') : ''),
         slots, pool
       );
+      chapterPlay?.styleTask(area);
       say(word);
     }
 
@@ -2092,6 +2112,7 @@
       if (loot.some(l => l.includes('Comeback'))) announce('announce.comeback');
       setTimeout(() => {
         clear(true);
+        chapterPlay?.theme(app, index, 'event');
         app.appendChild(h('div', { class: 'stage' },
           h('div', { class: 'reward-icon' }, '👑'),
           h('h1', { class: 'title' }, 'You beat ' + boss.name + '!'),
@@ -2127,7 +2148,7 @@
     const from = chunksOf(t.from), target = chunksOf(t.word);
     const changed = target.filter((c, i) => c !== from[i]);
     buildTask(stage, {
-      prompt: 'Listen. Change one block to make the new word',
+      prompt: 'Change one block',
       fromWord: wordOf(t.from),
       word: wordOf(t.word), target, start: from.slice(), syl: sylStarts(t.word),
       tiles: shuffle(changed.concat(pick(t.level.extraTiles.filter((x) => !changed.includes(x)), 3))),
@@ -2145,7 +2166,7 @@
 
     const speakBtn = h('button', { class: 'speak-btn', 'aria-label': 'Hear the word', onclick: () => say(o.word) }, '🔊');
     const prompt = h('div', { class: 'prompt' }, o.prompt, speakBtn);
-    const fromNote = o.chain ? h('div', { class: 'prompt' }, 'Now it says: ', h('b', null, o.fromWord)) : null;
+    const fromNote = o.chain ? h('div', { class: 'prompt' }, 'Start with ', h('b', null, o.fromWord)) : null;
     const slotRow = h('div', { class: 'slots' });
     const poolRow = h('div', { class: 'pool' });
     const fb = h('div', { class: 'feedback' });
@@ -2174,6 +2195,7 @@
       o.tiles.forEach((c, i) => {
         poolRow.appendChild(h('button', { class: 'tile' + (tileState[i] ? ' used' : '') + (glowIdx === i ? ' glow' : ''), onclick: () => placeTile(i) }, c));
       });
+      chapterPlay?.fit(slotRow, poolRow);
     }
     function placeTile(i) {
       if (locked || tileState[i]) return;
@@ -2345,7 +2367,7 @@
 
   // ---------- Task: read a creature's made-up name ----------
   function taskCreature(stage, t, advance) {
-    const o = { prompt: 'A wild creature! Say its name.', kind: 'creature', visual: creatureSVG(t.seed) };
+    const o = { prompt: 'Say the creature’s name', kind: 'creature', visual: chapterPlay?.critter(h, t.seed) || creatureSVG(t.seed) };
     if (state.settings.mode === 'together') return taskGrownUpCheck(stage, t, advance, o);
     taskSayAndCheck(stage, t, advance, o);
   }
@@ -2405,7 +2427,7 @@
       return b;
     }));
     stage.append(
-      h('div', { class: 'prompt' }, 'Fix the broken signal. Pick the word that fits.'),
+      h('div', { class: 'prompt' }, 'Pick the word that fits'),
       sentence, opts,
       h('div', { class: 'prompt', style: 'font-size:16px' }, 'Tap any word to hear it.'),
       fb

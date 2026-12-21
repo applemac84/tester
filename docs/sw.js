@@ -1,11 +1,12 @@
 // Offline support. Bump VERSION whenever you edit any file (e.g. words.js)
 // so the iPad downloads the new copy next time it is online.
-const VERSION = 'word-forge-v32';
+const VERSION = 'word-forge-v33';
 const FILES = [
   './',
   'index.html',
   'style.css',
   'game.js',
+  'play/play.css', 'play/play.js', 'play/sky.webp', 'play/space.webp', 'play/forge.webp', 'play/creatures.webp',
   'adventure/map.css', 'adventure/map.js', 'adventure/monsters.webp', 'adventure/rivet.webp',
   'adventure/sky-map.webp', 'adventure/space-map.webp', 'adventure/rail-map.webp',
   'extras.js', 'extras.css', 'silly.js', 'dash.js', 'dash.css', 'reads.js', 'reads.css', 'report.js', 'report.css', 'stories2.js', 'variety.js',
@@ -32,7 +33,8 @@ const AUDIO = Object.values(self.AUDIO_FILES).flat().concat(
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then(async (cache) => {
-    await cache.addAll(FILES);
+    // Install fresh copies even when the browser still has last release's HTML or JS.
+    await cache.addAll(FILES.map(file => new Request(file, { cache: 'reload' })));
     for (let i = 0; i < AUDIO.length; i += 6) {
       await Promise.allSettled(AUDIO.slice(i, i + 6).map(file => cache.add(file)));
     }

@@ -1,0 +1,113 @@
+// Exercise the real task renderers in a disposable profile. No player data needed.
+const {chromium}=require('playwright-core')
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+const base=path.resolve(__dirname,'../docs')
+;(async()=>{
+ const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true})
+ try{
+ const p=await browser.newPage({hasTouch:true,isMobile:true,viewport:{width:1024,height:768},serviceWorkers:'block',reducedMotion:'reduce'})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.setDefaultTimeout(10000)
+ await p.route('**/*',route=>{
+   const name=new URL(route.request().url()).pathname.slice(1)||'index.html'
+   const file=path.resolve(base,name)
+   if(!file.startsWith(base+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile())return route.abort()
+   if(name!=='game.js')return route.fulfill({path:file})
+   const body=fs.readFileSync(file,'utf8')
+     .replace('  initLoot();','  window.probe={taskForge,taskChain,taskRead,taskCreature,taskSignal,bossFight,chunksOf};initLoot();')
+     .replace('stage.dataset.kind = t.type;', 'window.currentTask=t; stage.dataset.kind = t.type;')
+   return route.fulfill({contentType:'text/javascript',body})
+ })
+ const shot=async name=>{if(process.env.PLAY_SHOTS)await p.screenshot({path:path.join(process.env.PLAY_SHOTS,name+'.jpg')})}
+ await p.goto('http://localhost/')
+ await p.waitForSelector('.sky-home')
+ await p.evaluate(()=>document.fonts.ready)
+ for(let index=0;index<23;index++){
+   const theme=index<8?'sky':index<15?'space':'forge'
+   await p.evaluate(i=>{
+     if(i===8)Object.assign(WordForge.state,{skin:'ice',pet:'owl',aura:'frost',bank:4273})
+     WordForge.playLevel(i)
+   },index)
+   assert.equal(await p.locator('#app').getAttribute('data-theme'),theme)
+   assert.equal(await p.locator('.destination .am-monster').count(),1)
+   if(index===8)await p.waitForSelector('.bridge .equipped .pet')
+   if([0,8,22].includes(index))await shot('game-'+theme)
+ }
+ await p.locator('.topbar button').first().tap()
+ assert.equal(await p.locator('#app[data-theme]').count(),0)
+ await p.locator('.sky-link').first().tap()
+ await p.locator('.am-play').tap()
+ const total=await p.locator('.slot').count()
+ assert.ok(total>=10)
+ const kinds=new Set()
+ for(let i=0;i<total;i++){
+   const stage=p.locator('.stage')
+   const start=await stage.locator('button').first().elementHandle()
+   const t=await p.evaluate(()=>currentTask)
+   kinds.add(t.type)
+   if(t.type==='chain'||t.type==='forge'){
+     const chunks=await p.evaluate(()=>probe.chunksOf(currentTask.word))
+     for(const [j,chunk] of chunks.entries()){
+       const slot=p.locator('.slot-box').nth(j)
+       if(await slot.textContent()===chunk)continue
+       if(await slot.textContent())await slot.tap()
+       const tile=(await p.locator('.tile:not(.used)').allTextContents()).indexOf(chunk)
+       assert.ok(tile>=0)
+       await p.locator('.tile:not(.used)').nth(tile).tap()
+     }
+   }else if(t.type==='signal')await stage.getByRole('button',{name:t.signal.options[0],exact:true}).tap()
+   else await stage.locator('.good-btn').tap()
+   await start.waitForElementState('hidden')
+ }
+ await p.waitForSelector('.boss-go')
+ assert.equal(kinds.size,5)
+ assert.equal(await p.evaluate(()=>WordForge.state.completed[GAME_DATA.levels[0].id]),1)
+ await p.locator('.boss-go').tap()
+ await p.waitForSelector('.boss-slots')
+ await shot('game-boss')
+ await p.locator('.boss-head button').tap()
+ console.log('23 chapter assignments, equipment, full level with all five activities and boss entry passed')
+ await p.evaluate(()=>WordForge.playLevel(0))
+ for(const [width,height] of [[1024,768],[768,1024],[1180,740]]){
+   await p.setViewportSize({width,height})
+   const result=await p.evaluate(()=>{
+     const stage=document.querySelector('.stage'),errors=[]
+     let count=0
+     const run=(kind,t)=>{
+       stage.replaceChildren();stage.dataset.kind=kind
+       probe['task'+kind[0].toUpperCase()+kind.slice(1)](stage,t,()=>{})
+       ChapterPlay.styleTask(stage)
+       stage.querySelector('.big-word')?.classList.add('split')
+       if(kind==='forge')probe.chunksOf(t.word).forEach((text,i)=>{
+         const slot=stage.querySelector('.slots').children[i]
+         slot.textContent=text;slot.classList.add('full')
+       })
+       for(const el of stage.querySelectorAll('.tile,.slot-box,.big-word,.option,.sentence,.row,.prompt')){
+         const r=el.getBoundingClientRect()
+         if(r.x<0||r.right>innerWidth+1||r.bottom>innerHeight+1||el.scrollWidth>r.width+3)
+           errors.push([kind,t.word||t.signal?.text,el.className,el.innerText,Math.ceil(r.width),el.scrollWidth,Math.ceil(r.bottom)])
+       }
+       count++
+     }
+     GAME_DATA.levels.forEach((level,index)=>{
+       ChapterPlay.theme(document.querySelector('#app'),index,'level')
+       for(const word of level.forge){run('forge',{word,level});run('read',{word,level})}
+       for(const signal of level.signals)run('signal',{signal,level})
+       for(const word of level.creatures)run('creature',{word,level,seed:4})
+       for(const chain of level.chains||[level.chain||[]])chain.slice(1).forEach((word,i)=>run('chain',{word,level,from:chain[i]}))
+     })
+     return {count,n:errors.length,errors:errors.slice(0,7)}
+   })
+   console.log(width,result)
+   assert.equal(result.n,0)
+ }
+ await p.route('**/play/play.js',r=>r.abort())
+ await p.reload()
+ await p.locator('.sky-play').tap()
+ await p.waitForSelector('.slots')
+ assert.equal(await p.locator('#app[data-theme]').count(),0)
+ assert.deepEqual(errors,[])
+ console.log('Missing theme script fallback passed')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e.stack.slice(0,1200));process.exitCode=1})

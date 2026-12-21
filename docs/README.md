@@ -10,9 +10,13 @@ The maps use the original save, level IDs and boss battles. Finishing a reading 
 
 ## What's in a level (about 10 minutes)
 
-1. **Build the word** (4): hear a word, build it from letter blocks. One word is review from the level before.
+Sky Islands has a sky bridge, Star Quest has a spaceship console and Wild Rail Run has a forge workbench. The controls stay in the same places across chapters. The chapter art works offline once the update finishes. The game uses the same saved progress and equipment when you enter through Play or Adventure.
+
+Each run starts with building a word. The other activities come in a different order between runs, with the steps of a word chain kept together.
+
+1. **Build the word** (4 with a chain, 6 without): hear a word and build it from letter blocks. After the first level, one word is review from an earlier level.
 2. **Read it out loud** (3): *with a grown-up*, the grown-up listens and taps ✓ or Try again. *Solo*, the player records themselves, hears it back, then hears the right reading. (Speech-to-text checking is available as an experiment on the parent screen, off by default.)
-3. **Word chain** (4): change one block to turn one word into the next (cake → make → made → fade).
+3. **Word chain** (when available): change one block to turn one word into the next (cake → make → made → fade).
 4. **Creature names** (2): made-up words, checked the same way as reading out loud.
 5. **Fix the signal** (2): choose the word that makes a sentence make sense.
 6. **Boss fight** starts with 60 seconds and 3 tries. The boss heals 1.2 HP per second during the first fight. Rematches and resumed fights start at the lowest health reached and have no healing. Tap Home to pause and use Resume on the home screen to return with a fresh clock.
