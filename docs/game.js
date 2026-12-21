@@ -2671,7 +2671,7 @@
 
     const progress = h('div', { class: 'card' }, h('h3', null, 'Progress'),
       h('p', null, `Blocks: ${state.bank} to spend · ${state.earned} earned in total · ${state.owned.length} house items`),
-      h('p', null, `Streak: ${streakNow()} days (best ${state.streak.best || 0}) · Chests opened: ${state.opened || 0} · Collection: ${ownedCount()} / ${ALL_ITEMS.length}`),
+      h('p', null, `Streak: ${streakNow()} ${streakNow() === 1 ? 'day' : 'days'} (best ${state.streak.best || 0}) · Chests opened: ${state.opened || 0} · Collection: ${ownedCount()} / ${ALL_ITEMS.length}`),
       h('table', null,
         h('tr', null, h('th', null, 'Level'), h('th', null, 'Pattern'), h('th', null, 'Finished'), h('th', null, 'Boss wins'), h('th', null, 'Best time')),
         DATA.levels.map((lv) => h('tr', null, h('td', null, lv.title), h('td', null, patternLabel(lv)), h('td', null, (state.completed[lv.id] || 0) + '×'),

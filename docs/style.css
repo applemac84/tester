@@ -282,6 +282,11 @@ button {
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 18px; }
 .toggle input { width: 28px; height: 28px; accent-color: var(--accent); flex: none; }
 table { width: 100%; border-collapse: collapse; font-size: 16px; }
+/* Phones: tables on the parent screen scroll sideways instead of cutting off columns. */
+@media (max-width: 700px) {
+  .card table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .card th, .card td { white-space: nowrap; }
+}
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.1); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; }
 .ok { color: var(--good); } .no { color: var(--bad); } .meh { color: var(--warn); }
