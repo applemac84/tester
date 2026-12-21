@@ -138,3 +138,11 @@ Daily: "Play a round of Word Dash", "Score 15+ points in one Word Dash". Weekly:
 - `variety.js` adds about 8 words, up to 2 word chains and 2–3 creature names per level. Levels now have 16–20 words.
 - Each run of a level: words, chain, creatures and sentences used last time go to the back of the queue (kept in the save under `recent`); one word he has needed 2+ hints on comes back; the review word comes from any earlier level (nearer levels more likely); the task order is mixed, always starting with a word to build and keeping chain steps together.
 - Michael covers all the current words, including alternate chains and creature names. Run `node check-word-audio.cjs` after editing either list to identify missing recordings. The iPad voice covers any unavailable clips.
+
+## Chapter 4 (draft, not live)
+
+`docs/chapter4.js` holds eight new levels (24–31): y as a vowel, ue/ui, un-/re-, -ful/-less, -tion, -ture, ph/gh, and four-part words. Each has 15–17 words (10 for four-part words), made-up creatures, four sentences and a boss; some have word chains. It is **not loaded** by `index.html` yet, because the Adventure map, chapter themes, boss art and Vault cards are built for 23 levels. Before going live it needs:
+- a fourth map chapter, chapter theme and boss artwork (map.js `chapter()`, play.js theme, "/ 23" counters, monster sprites);
+- Vault art for the 24 new boss cards (normal, shiny, Mythic);
+- Michael recordings: `audio/chapter4-words-to-record.txt` (159 words), plus the 32 sentences, 8 boss intros and the new phonics sounds.
+To switch it on: add `<script src="chapter4.js"></script>` after `words.js` in `index.html` and list it in `sw.js`.
