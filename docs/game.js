@@ -716,7 +716,6 @@
   // ------------------------------------------------------------------
   let signalPlayback = null;
   function clear(keepNarration = false) {
-    readWorlds?.detach();
     if (keepNarration !== true) interruptSpeech();
     disposeLobby?.();
     disposeLobby = null;
@@ -997,7 +996,6 @@
         h('p', { class: 'lead' }, 'Great reading! Time: ' + fmt(seconds)),
         h('div', { class: 'passage' }, mspans.flatMap((s) => [s, ' '])),
         h('button', { class: 'btn', onclick: () => result(seconds, missed) }, 'Show my score')));
-      worlds?.fit(app.querySelector('.passage'));
     }
 
     function result(seconds, missed) {
