@@ -31,6 +31,11 @@
   const seconds = () => X.actionSeconds || 60;   // tests shorten it
 
   // ---------- words ----------
+  // Words that sound the same (from Michael's pronunciations of every game word).
+  // A listening round never offers two of these together: hearing "here" can't pick between here and hear.
+  const SAME_SOUND = [["bare","bear"],["blew","blue"],["cry","kry"],["flour","flower"],["grare","greir"],["hair","hare"],["hear","here"],["knight","night"],["made","maid"],["meat","meet"],["pair","pear"],["read","reed"],["right","write"],["road","rode"],["sea","see"],["stair","stare"],["their","there"],["too","two"],["vight","vite"],["voam","vome"],["wear","where"],["zear","zere"]];
+  const soundMate = new Map(SAME_SOUND.flatMap((g) => g.map((w) => [w, g])));
+  const soundsSame = (a, b) => a === b || (soundMate.get(a) || []).includes(b);
   const MULTI = new Set(['two1', 'two2', 'three', 'four', 'five', 'open', 'homo', 'stack', 'roots']);
   function words(index) {
     const lv = WF.levels[index];
@@ -46,15 +51,15 @@
         .map(plain).filter((w) => !current.includes(w));
       // level lists also hold review words, so check each word's own blocks
       const yes = [...new Set(lv.forge.filter((raw) => chunks(raw).some((c) => pats.includes(c))).map(plain))];
-      if (others.length >= 12 && yes.length >= 6) rule = { label: pats.join(' or '), yes, no: [...new Set(others)] };
+      if (others.length >= 12 && yes.length >= 8) rule = { label: pats.join(' or '), yes, no: [...new Set(others)] };
     }
     const real = { label: 'real', yes: current.concat(review.slice(0, 30)), no: fake };
     // mostly this level's words, sometimes a review word
     const next = () => (review.length && Math.random() < 0.25 ? pick(review) : pick(current));
     // two decoys that look alike: same first letter, similar length
     const decoys = (w, n = 2) => {
-      const near = shuffle(all.filter((x) => x !== w && x[0] === w[0] && Math.abs(x.length - w.length) <= 2));
-      const rest = shuffle(all.filter((x) => x !== w && !near.includes(x)));
+      const near = shuffle(all.filter((x) => !soundsSame(x, w) && x[0] === w[0] && Math.abs(x.length - w.length) <= 2));
+      const rest = shuffle(all.filter((x) => !soundsSame(x, w) && !near.includes(x)));
       return near.concat(rest).slice(0, n);
     };
     return { lv, current, review, rule, real, next, decoys };
@@ -371,4 +376,5 @@
   X.parentCards = () => [].concat(baseCards ? baseCards() : [], parentCard());
   X.actionBreak = actionBreak;
   X.playAction = playAction;
+  X.actionWords = words;   // for tests
 })();

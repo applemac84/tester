@@ -206,3 +206,12 @@ him. Up to 15 blocks a round, +5 for a perfect one. The parent screen has an
 on/off switch and buttons to try each game. Placeholder graphics for now:
 Codex can add chapter art (runways, grid tiles, platforms, Rivet running)
 without changing the rules. Keep the words on solid, high-contrast signs.
+
+**For the graphics upgrade:** the rules live in `action.js` (word choice,
+sound-alike guard, timing, adaptive speed, rewards). Art can wrap or restyle the
+elements, but keep these class names, which the tests and the reading-time
+counter use: `.act-game`, `.act-field`, `.act-prompt`, `.act-results`,
+`.act-card-title`, `.act-sign`, `.act-cells`/`.act-cell`, `.act-chomp`,
+`.act-plat`/`.act-plat.next`. `WordForgeExtras.actionSeconds` shortens rounds
+for tests. Words move with their sign or platform but never change size or
+spin while readable.

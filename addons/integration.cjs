@@ -254,6 +254,19 @@ function save(extra = {}, finished = 8) {
         await p.waitForSelector('.act-results', { timeout: 15000 })
       }
       assert.deepEqual(Object.keys((await p.read()).action).sort(), ['cross', 'grid', 'run'])
+      // Every level: listening rounds never offer a sound-alike, and a pattern grid always has 8 right words
+      const fair = await p.evaluate(() => {
+        const problems = []
+        window.WordForge.levels.forEach((lv, i) => {
+          const W = window.WordForgeExtras.actionWords(i)
+          if (W.rule && W.rule.yes.length < 8) problems.push(lv.id + ': only ' + W.rule.yes.length + ' right words')
+          for (const [a, b] of [['hear', 'here'], ['there', 'their'], ['two', 'too'], ['night', 'knight'], ['right', 'write'], ['meet', 'meat'], ['flower', 'flour'], ['sea', 'see']]) {
+            for (let k = 0; k < 20; k++) if (W.decoys(a).includes(b)) { problems.push(lv.id + ': ' + a + ' offered with ' + b); break }
+          }
+        })
+        return problems
+      })
+      assert.deepEqual(fair, [])
       // In a level: halfway through, a get-ready card, the game, back to reading, then on to the boss
       await p.evaluate(() => { window.WordForge.state.settings.actionBreaks = true; window.WordForge.playLevel(0) })
       let sawCard = false, sawGame = false, steps = 0
