@@ -4,12 +4,14 @@ window.ReadWorlds = (() => {
   const worlds = [
     { id: 'sky', title: 'Sky Library', cup: 'Sky Cup', prize: 'Winged Book', symbol: 'book' },
     { id: 'race', title: 'Ghost Grand Prix', cup: 'Grand Prix Cup', prize: 'Turbo Bolt', symbol: 'bolt' },
-    { id: 'dragon', title: 'Dragon Quest', cup: 'Dragon Cup', prize: 'Dragon Gem', symbol: 'gem' }
+    { id: 'dragon', title: 'Dragon Quest', cup: 'Dragon Cup', prize: 'Dragon Gem', symbol: 'gem' },
+    { id: 'cove', title: 'Crystal Cove', cup: 'Crystal Cup', prize: 'Crystal Shell', symbol: 'shell' }
   ];
   const groups = [
     ['lake','rain','snow','picnic','knight','farm','moon','coin'],
     ['garden','hawk','bear','city','jungle','jump','quick','butterfly'],
-    ['chef','egg','kite2','space','puzzle','snowday','gamenight','turtle']
+    ['chef','egg','kite2','space','puzzle','snowday','gamenight','turtle'],
+    ['skysail','unlucky','picture','dolphin','stormtrack','mixup','raptor','machine']
   ];
   const stories = groups.flat();
   const supports = items => items?.length === stories.length && stories.every(id => items.some(s=>s.id===id));
@@ -64,6 +66,7 @@ window.ReadWorlds = (() => {
     book:'<path d="m3 6 13 3 13-3v18l-13 3-13-3Z"/><path d="M16 10v16M6 10l6 2M20 12l6-2" stroke="#714121" fill="none"/>',
     bolt:'<path d="M16 2h12L18 13h8L8 30l5-13H5Z"/>',
     gem:'<path d="M7 5h18l6 9-15 16L1 14Z"/><path d="m7 5 4 9 5 16 5-16 4-9M1 14h30" stroke="#115876" fill="none"/>',
+    shell:'<path d="M16 28 3 17a13 12 0 0 1 26 0Z"/><path d="M16 28V6M16 28 9 8M16 28l7-20" stroke="#0f4a7a" fill="none"/>',
     chart:'<path d="M3 17h5v11H3zM13 10h5v18h-5zM23 3h5v25h-5z"/>',
     back:'<path fill="none" stroke-width="5" d="M27 16H5M15 6 5 16l10 10"/>',
     cup:'<path d="M8 3h16v7q0 8-6 10v5h5v4H9v-4h5v-5q-6-2-6-10Z"/><path d="M8 6H2q0 10 9 10M24 6h6q0 10-9 10" fill="none" stroke-width="3"/>'
@@ -101,7 +104,7 @@ window.ReadWorlds = (() => {
       const close = button('primary','Back to stories',dismiss,'Back to stories');
       const dialog=h('dialog',{class:'sr-dialog','aria-label':'My reading progress'},
         button('dismiss','Close',dismiss,'×'),
-        h('h2',null,'My story stars · '+total+' / 72'),
+        h('h2',null,'My story stars · '+total+' / '+stories.length*3),
         h('div',{class:'sr-rules'},['Finish a timed read.','Read it 3 times, on any days.','Also beat a previous best with at least 95% correct.'].map((t,i)=>h('div',null,stars(h,i+1),t))),
         h('p',null,'Story stars open stories early. Read all 8 in a world to win its cup and badge.'),
         h('div',{class:'sr-awards'},worlds.map((w,i)=>h('div',{class:read[i]===8?'earned':''},
@@ -146,7 +149,7 @@ window.ReadWorlds = (() => {
     const first=selected ?? suggest(list).i;
     app.append(h('div',{class:'sr-library'},
       h('header',null,button('homebtn','Home',()=>{selected=null;home();},icon(h,'home')),h('h1',null,'Speed Reads'),
-        button('progress','My stars and charts',awards,icon(h,'star'),total+'/72',icon(h,'chart'))),
+        button('progress','My stars and charts',awards,icon(h,'star'),total+'/'+stories.length*3,icon(h,'chart'))),
       tabs,feature,shelf));
     openWorld(Math.floor(first/8),first);
   }
@@ -172,15 +175,16 @@ window.ReadWorlds = (() => {
     const marker=screen.querySelector('.ghost-icon');
     if(marker)marker.innerHTML='<svg viewBox="0 0 40 40"><path fill="#c6f9ff" stroke="#36a4ec" stroke-width="2" d="M4 35V19a16 16 0 1 1 32 0v16l-8-5-8 5-8-5Z"/><path stroke="#174982" stroke-width="4" stroke-linecap="round" d="M14 16v4m12-4v4"/></svg>';
   }
-  function finish({app,h,info,story,wpm,miss,words,gain,bonus,isBest,prevBest,ghost,chart,again,done,newCup}) {
+  function finish({app,h,info,story,wpm,miss,words,gain,bonus,isBest,prevBest,rushed,quiz,ghost,chart,again,done,newCup}) {
     const w=world(story), entry=info.list[number(story)];
-    const title=isBest && prevBest?'New best!':!prevBest?'First score!':'Great reading!';
+    const title=isBest && prevBest?'New best!':!prevBest?'First score!':rushed?'So fast!':'Great reading!';
     theme(app,w,'finish');
     const panel=h('section',{class:'sr-result'},
       h('h2',null,title),stars(h,entry.stars),
       h('div',{class:'big-score'},wpm,h('small',null,' WPM')),
       h('div',{class:'sr-accuracy'},Math.round((words-miss)*1000/words)/10+'% accuracy · '+miss+' missed'),
-      !isBest && prevBest ? h('small', null, 'Best '+prevBest+' WPM') : '',
+      rushed ? h('small', null, 'Get 95% of the words right to make it your new best') : !isBest && prevBest ? h('small', null, 'Best '+prevBest+' WPM') : '',
+      quiz || '',
       h('div',{class:'sr-reward'},'+'+gain+' blocks'+(bonus?'  +  Wood Chest':''),
         newCup?h('div',null,icon(h,'cup'),' ',worlds[w].cup+' + '+worlds[w].prize):''),
       ghost || '',h('div',{class:'sr-actions'},again || '',done));

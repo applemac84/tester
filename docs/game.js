@@ -1023,31 +1023,43 @@
       }
       const rec = state.reads[story.id] || { best: 0, runs: [] };
       const prevBest = rec.best;
-      const isBest = wpm > prevBest;
+      // A new best needs at least 95% of the words right, so rushing never beats reading.
+      // (The first score only sets the starting point.)
+      const accurate = missed.size * 20 <= words.length;
+      const faster = wpm > prevBest;
+      const isBest = faster && (accurate || !prevBest);
+      const rushed = faster && !isBest;
       const prior = worlds?.catalog(DATA, state, levelUnlocked);
       window.ReadWorlds?.remember(rec, words.length, wpm, missed.size);
       rec.runs.unshift({ t: Date.now(), wpm, sec: Math.round(seconds), miss: missed.size });
       rec.runs = rec.runs.slice(0, 20);
-      rec.best = Math.max(prevBest, wpm);
+      rec.best = isBest ? wpm : prevBest;
       state.reads[story.id] = rec;
       missed.forEach((i) => { const k = norm(words[i]); if (k) state.hints[k] = (state.hints[k] || 0) + 1; });
       const gain = 4 + (isBest && prevBest ? 6 : 0);
       earn(gain);
       if (isBest && prevBest) state.chests.wood++;
+      save();
+      // The score is safe now. The first time through a story, three questions come before the result.
+      if (!extras().storyQuiz?.(app, story, showResult)) showResult(null);
+      else if (worlds) worlds.theme(app, worlds.world(story), 'quiz');
+
+      function showResult(quiz) {
       track(isBest && prevBest ? ['speedRead', 'speedBest'] : 'speedRead');
       beep(isBest ? 'win' : 'good');
       if (isBest && prevBest) announce('announce.new_best');
+      const quizLine = quiz ? h('div', { class: 'sr-quiz' }, `Questions: ${quiz.right} of ${quiz.of} right first time` + (quiz.blocks ? ` · +${quiz.blocks} blocks` : '')) : '';
       if (worlds) {
         const info = worlds.catalog(DATA, state, levelUnlocked);
         const w = worlds.world(story);
         worlds.finish({app, h, info, story, wpm, miss: missed.size, words: words.length, gain,
-          bonus: isBest && prevBest, isBest, prevBest, ghost: ghost?.verdict(seconds),
+          bonus: isBest && prevBest, isBest, prevBest, rushed, quiz: quizLine, ghost: ghost?.verdict(seconds),
           chart: extras().storyChart?.(story), newCup: prior.read[w] < 8 && info.read[w] === 8,
           again: round < total && h('button', {class:'btn', onclick:()=>playRead(story,round+1)}, 'Read again ('+(round+1)+' of 3)'),
           done: h('button', {class:'btn secondary', onclick:showReads}, 'Stories')});
         return;
       }
-      const cmp = !prevBest ? 'That is your first score. Now try to beat it!' : isBest ? '🎉 New best! You beat ' + prevBest + '.' : 'Your best is ' + prevBest + '. Try again!';
+      const cmp = !prevBest ? 'That is your first score. Now try to beat it!' : isBest ? '🎉 New best! You beat ' + prevBest + '.' : rushed ? 'So fast! Get 95% of the words right to make it your new best.' : 'Your best is ' + prevBest + '. Try again!';
       const bank = bankPill();
       app.appendChild(h('div', { class: 'read-screen' },
         h('div', { class: 'home-top' }, bank),
@@ -1057,12 +1069,14 @@
         h('p', { class: 'lead' }, fmt(seconds) + ' · ' + missed.size + ' missed'),
         h('p', { class: 'lead' }, cmp),
         h('p', { class: 'lead' }, '+' + gain + ' blocks' + (isBest && prevBest ? ' and a 📦 Wood Chest!' : '')),
+        quizLine,
         ghost?.verdict(seconds) || '',
         extras().storyChart?.(story) || '',
         h('div', { class: 'read-actions' },
           round < total ? h('button', { class: 'btn', onclick: () => playRead(story, round + 1) }, '🔁 Read again (' + (round + 1) + ' of ' + total + ')') : '',
           h('button', { class: 'btn secondary', onclick: showReads }, 'Done'))));
       popGain(bank, gain);
+      }
     }
   }
 
@@ -2825,7 +2839,10 @@
   function extras() { return window.WordForgeExtras || {}; }
   window.WordForge = {
     get state() { return state; },
-    save, commit: commitLoot, h, clear, say, beep, sfx, notify, earn, track, bankPill,
+    save, commit: commitLoot, h, clear, say,
+    // a recorded line, or nothing: never the iPad voice
+    sayLine: (key) => hasAudio(key) ? runPrompt(() => playLine(key, null)) : Promise.resolve(),
+    beep, sfx, notify, earn, track, bankPill,
     showHome, showQuests, showAdventure, showParent, playLevel,
     openChest: (type, exit) => showVault(type, exit || showHome),
     dayKey, weekKey, levels: DATA.levels, chests: CHESTS, items: () => ALL_ITEMS.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity }))

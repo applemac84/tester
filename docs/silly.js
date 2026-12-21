@@ -18,7 +18,7 @@ window.SILLY = [
   { t: "We planted seeds in the garden in the spring.", s: false },
   { t: "The knight rode his horse to the castle.", s: false },
   { t: "The farmer fed the cows and the sheep.", s: false },
-  { t: "Rain fell from the gray clouds all day.", s: false },
+  { t: "Rain fell from the grey clouds all day.", s: false },
   { t: "He kicked the ball into the goal.", s: false },
   { t: "The moon was bright in the night sky.", s: false },
   { t: "Mom put the milk in the fridge to keep it cold.", s: false },
@@ -59,7 +59,7 @@ window.SILLY = [
   { t: "The snowman melted in the freezer.", s: true, w: "freezer" },
   { t: "The owl said moo from the top of the barn.", s: true, w: "moo" },
   { t: "He used a towel to get wet after his bath.", s: true, w: "wet" },
-  { t: "I looked at the clock to see what color it was.", s: true, w: "color" },
+  { t: "I looked at the clock to see what colour it was.", s: true, w: "colour" },
   // silly, but tricky
   { t: "A whale is much smaller than a goat.", s: true, w: "smaller" },
   { t: "An ant has eight legs, just like a spider.", s: true, w: "eight" },
@@ -75,5 +75,6 @@ window.SILLY = [
   { t: "The pizza did a backflip and landed on the cat.", s: true, w: null },
   { t: "A dragon ordered a milkshake at the library.", s: true, w: null },
   { t: "The toaster sang a song to the sleepy frog.", s: true, w: null },
-  { t: "Ten ducks in tiny hats raced a snail and lost.", s: true, w: null }
+  { t: "Ten ducks in tiny hats raced a snail and lost.", s: true, w: null },
+  { t: "My favourite ice cream flavour is gravel.", s: true, w: "gravel" }
 ];

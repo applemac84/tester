@@ -45,25 +45,14 @@ To check drafts before they go live: `STAGED_CHAPTERS=4,5,6 node check-word-audi
   length. Against Codex's real timings for 12 live sentences, the median error
   was about 90 ms.
 
-## Speed Reads for Chapters 4–6 (staged)
+## Speed Reads for Chapters 4–6 (live in v51)
 
-`stories3.js` has eight new stories (100–106 words, using the Chapter 4–6
-skills), and `audio/stories3-audio.js` has Michael's narration with a start
-time for every word. They are not loaded yet, because `reading/worlds.js` shows
-exactly three worlds of eight stories. To switch them on:
-
-1. `reading/worlds.js`: add a fourth world, with the ids in this order:
-   `skysail, unlucky, picture, dolphin, stormtrack, mixup, raptor, machine`,
-   plus its artwork (background, covers, cup and prize).
-2. `index.html`: add `<script src="stories3.js"></script>` after `stories2.js`,
-   and `<script src="audio/stories3-audio.js"></script>` after `audio/story-timings.js`.
-3. `sw.js`: add both files to the cached list and `'audio/stories3-audio.js'` to
-   the `importScripts(...)` line (so the narration is cached offline); bump `VERSION`.
-4. `node check-story-audio.cjs` then covers all 32 stories
-   (`STAGED_STORIES=1` checks them before they go live).
-
-Each story unlocks with the level after the skills it uses (`minLevel`), from
-Rewind Rapids (level 26) to Titan Peak (level 47).
+`stories3.js` and `audio/stories3-audio.js` are switched on as the fourth story
+world, **Crystal Cove**. It uses the Crystal Depths scene (`play/depths.webp`)
+and simple covers in `reading/books3.webp` (1200×600, 4×2, story order
+skysail, unlucky, picture, dolphin / stormtrack, mixup, raptor, machine).
+Finished artwork can replace that file, or set `--land` for
+`#app[data-read=cove]` in `reading/worlds.css`; no other change is needed.
 
 ## Word-part hints and Silly or Sensible words (live in v46)
 

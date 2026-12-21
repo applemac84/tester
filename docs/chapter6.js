@@ -23,8 +23,8 @@ window.GAME_DATA.levels.push(
   {
     id: "orar", title: "Tusk Canyon", label: "-or -ar = er", pattern: ["or", "ar"], sound: "er",
     sounds: { or: "At the end of a longer word, or says er, like doctor.", ar: "At the end of a longer word, ar says er, like dollar." },
-    forge: ["d-o-c|t-or", "a-c|t-or", "s-ai|l-or", "v-i-s|i|t-or", "m-o|t-or", "c-o|l-or", "m-i-r|r-or", "e-r|r-or",
-            "f-l-a|v-or", "d-o-l|l-ar", "c-o-l|l-ar", "c-e-l|l-ar", "p-o|l-ar", "s-o|l-ar", "g-r-a-m|m-ar", "s-u|g-ar"],
+    forge: ["d-o-c|t-or", "a-c|t-or", "s-ai|l-or", "v-i-s|i|t-or", "m-o|t-or", "t-r-a-c|t-or", "m-i-r|r-or", "e-r|r-or",
+            "r-a|z-or", "d-o-l|l-ar", "c-o-l|l-ar", "c-e-l|l-ar", "p-o|l-ar", "s-o|l-ar", "g-r-a-m|m-ar", "s-u|g-ar"],
     extraTiles: ["er", "ur", "ir", "ore", "are"],
     creatures: ["z-o-p|t-or", "bl-i-n|ar", "gr-u|d-or", "pl-e-m|ar", "sn-a|v-or", "v-i-k|m-ar"],
     signals: [
@@ -85,7 +85,7 @@ window.GAME_DATA.levels.push(
     id: "ous", title: "Enormous Jungle", label: "-ous", pattern: ["ous"], sound: "us",
     sounds: { ous: "ous says us, like in famous." },
     forge: ["f-a|m-ous", "d-a-n|g-er|ous", "e|n-or|m-ous", "j-oy|ous", "n-er|v-ous", "c-u|r-i|ous", "j-ea-l|ous", "f-a-b|u|l-ous",
-            "m-ar|v-e-l|ous", "p-oi|s-o-n|ous", "h-u|m-or|ous", "m-o-n|s-t-r-ous", "v-a|r-i|ous", "s-er|i|ous", "g-l-or|i|ous", "m-y-s|t-er|i|ous"],
+            "m-ar|v-e-l|l-ous", "p-oi|s-o-n|ous", "h-u|m-or|ous", "m-o-n|s-t-r-ous", "v-a|r-i|ous", "s-er|i|ous", "g-l-or|i|ous", "m-y-s|t-er|i|ous"],
     extraTiles: ["us", "ose", "oss", "eous", "uss"],
     creatures: ["z-o|b-ous", "gr-i-m|p-ous", "bl-a|f-ous", "pl-e|n-ous", "sn-u-r|t-ous", "v-o|n-i|ous"],
     signals: [
@@ -119,10 +119,10 @@ window.GAME_DATA.levels.push(
     extraTiles: ["a", "e", "i", "o", "er"],
     creatures: ["z-o|b-i|d-o|l-u|m-o-p", "m-e|f-a|l-o|t-i|n-u-s", "p-i|t-o|n-a|g-u|b-e-l"],
     signals: [
-      { text: "Put the milk back in the ___ so it stays cold.", options: ["refrigerator", "hippopotamus", "vocabulary"] },
-      { text: "A big gray ___ was swimming in the muddy river.", options: ["hippopotamus", "imagination", "auditorium"] },
-      { text: "Use your ___ to make up a story about a dragon.", options: ["imagination", "electricity", "opportunity"] },
-      { text: "The lights went out because there was no ___.", options: ["electricity", "personality", "university"] }
+      { text: "Put the milk back in the ___ so it stays cold.", options: ["refrigerator", "refreshment", "generator"] },
+      { text: "A big grey ___ was swimming in the muddy river.", options: ["hippopotamus", "hospital", "harmonica"] },
+      { text: "Use your ___ to make up a story about a dragon.", options: ["imagination", "invitation", "examination"] },
+      { text: "The lights went out because there was no ___.", options: ["electricity", "elevation", "celebrity"] }
     ],
     boss: { name: "Hippopotamonster", color: "#7d5cff" }
   }

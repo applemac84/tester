@@ -62,7 +62,7 @@
         days.length >= 2
           ? h('div', { class: 'rp-chart', html: C.lineChart(days.slice(-30), { theme: 'light', height: 200, label: 'Best words correct per minute each day' }) })
           : h('p', null, days.length ? 'One day of timed reading so far. The chart appears after a second day.' : 'No timed reading yet.'),
-        h('p', { class: 'rp-note' }, 'Words correct per minute on short stories (about 45–95 words), read aloud at home. A parent starts and stops the timer and marks any misread words. Each story is read up to 3 times in a row (repeated reading). Stories vary in difficulty, so look at the trend rather than single scores. This is home practice, not a standardised measure.'),
+        h('p', { class: 'rp-note' }, 'Words correct per minute on short stories (about 40–105 words), read aloud at home. A parent starts and stops the timer and marks any misread words. Each story is read up to 3 times in a row (repeated reading). Stories vary in difficulty, so look at the trend rather than single scores. This is home practice, not a standardised measure.'),
         runs.length ? table(['Date', 'Story', 'Words/min', 'Missed', 'Time'],
           runs.slice(-8).reverse().map((r) => [new Date(r.t).toLocaleDateString(), titles[r.story] || r.story, r.wpm, r.miss || 0, Math.floor(r.sec / 60) + ':' + String(r.sec % 60).padStart(2, '0')])) : ''),
 
@@ -81,6 +81,7 @@
 
       section('Other reading games',
         table(['Game', 'Rounds', 'Best'], [
+          ['Story questions, right first time', Object.keys(s.quiz || {}).length + ' stories', Object.values(s.quiz || {}).reduce((n, q) => n + q.right, 0) + ' of ' + Object.values(s.quiz || {}).reduce((n, q) => n + q.of, 0)],
           ['Silly or Sensible (sentence meaning)', (s.silly && s.silly.played) || 0, s.silly ? s.silly.best + ' points' : '–'],
           ['Word Dash (90-second word building)', (s.dash && s.dash.played) || 0, s.dash ? s.dash.best + ' points, ' + (s.dash.bestWords || 0) + ' words' : '–']
         ]),

@@ -37,7 +37,9 @@ const server=http.createServer((req,res)=>{
     Object.assign(saved,{bank:512,earned:1210,owned:['fence','flag'],pet:'owl',skin:'ice',aura:'bloom',
       collection:{...saved.collection,'pet:owl':2,'skin:ice':1,'aura:bloom':1},chests:{wood:4,silver:6,gold:9},
       reads:{lake:{best:45,runs:[{t:now-86400000,wpm:45,miss:4,sec:57},{t:now-172800000,wpm:39,miss:5,sec:65}]}},
-      battles:{kn:{hp:42,rounds:2,tricky:['kn-ee'],trained:1}},sessionLog:{'2026-10-12':15},customField:{kept:1}})
+      battles:{kn:{hp:42,rounds:2,tricky:['kn-ee'],trained:1}},sessionLog:{'2026-10-12':15},customField:{kept:1},
+      // Questions already answered: addons/integration.cjs covers them
+      quiz:{lake:{right:3,of:3,t:now}}})
     saved.settings.sessionMinutes=0
     await write(saved);await p.reload();await enter()
     await p.waitForFunction(()=>navigator.serviceWorker.controller!==null)
@@ -59,7 +61,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(await p.locator('.sr-shelf').count(),1)
     assert.deepEqual(await read(),saved)
     await p.evaluate(async()=>{
-      for(const art of ['sky','race','dragon','books0','books1','books2']){
+      for(const art of ['sky','race','dragon','books0','books1','books2','books3']){
         const img=new Image();img.src='reading/'+art+'.webp';await img.decode()
       }
     })
@@ -120,12 +122,12 @@ const server=http.createServer((req,res)=>{
       all.reads[id]={best:58,runs:[{t:now-i,wpm:58,sec:65,miss:0},{t:now-86400000,wpm:51,sec:70,miss:2},{t:now-172800000,wpm:47,sec:72,miss:3}]}
     })
     await write(all);await p.reload();await enter();await tap('.sr-progress')
-    assert.equal(await p.locator('.sr-awards .earned').count(),3)
-    assert.match(await p.locator('.sr-dialog h2').innerText(),/72 \/ 72/)
+    assert.equal(await p.locator('.sr-awards .earned').count(),4)
+    assert.match(await p.locator('.sr-dialog h2').innerText(),/96 \/ 96/)
     await tap('.sr-dialog .sr-primary')
     for(const [width,height] of [[1024,768],[768,1024],[1180,740],[820,1180],[1024,680]]){
       await p.setViewportSize({width,height})
-      for(let i=0;i<3;i++){
+      for(let i=0;i<4;i++){
         await p.locator('.sr-tab').nth(i).tap()
         assert.equal(await p.locator('.story-card').count(),8)
         await p.evaluate(()=>{
@@ -141,11 +143,11 @@ const server=http.createServer((req,res)=>{
     }
     assert.deepEqual(await read(),all)
     assert.deepEqual(errors,[])
-    console.log('Legacy 72 stars, three trophies, five tablet layouts, save unchanged')
+    console.log('All 96 stars, four trophies, five tablet layouts, save unchanged')
     const fallback=await browser.newPage({serviceWorkers:'block'})
     await fallback.route('**/reading/worlds.js',r=>r.abort())
     await fallback.goto(url);await fallback.locator('.sky-link').nth(1).click()
-    assert.equal(await fallback.locator('.story-card').count(),24)
+    assert.equal(await fallback.locator('.story-card').count(),32)
     console.log('Classic fallback passed')
   }finally{await browser.close()}
 })().catch(e=>{console.error(e.stack.slice(0,1200));process.exitCode=1}).finally(()=>server.close())

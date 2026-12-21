@@ -282,7 +282,7 @@
   // a Silver Chest waits for the next natural break; once a day; carrying
   // on is never penalised.
   // ------------------------------------------------------------------
-  const READING = '.slots, .big-word, .sentence, .boss-screen, .passage, .silly-screen, .act-game';
+  const READING = '.slots, .big-word, .sentence, .boss-screen, .passage, .silly-screen, .act-game, .quiz-screen';
   const BREAKS = '.sky-home, .reward-icon, .boss-go, .big-score, .silly-results, .dash-results, .quest-screen';
   let lastInput = 0, pending = false, unsaved = 0;
   ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { lastInput = Date.now(); }, true));

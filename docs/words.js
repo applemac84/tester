@@ -79,9 +79,9 @@ window.GAME_DATA = {
       creatures: ["gl-o-n-e", "pr-o-k-e"],
       signals: [
         { text: "When the rain stopped, we walked back ___.", options: ["home", "hope", "hole"] },
-        { text: "The cave was cold and dark, with walls made of gray ___.", options: ["stone", "store", "stove"] },
+        { text: "The cave was cold and dark, with walls made of grey ___.", options: ["stone", "store", "stove"] },
         { text: "The boy held on tight as he climbed up the cliff with a ___.", options: ["rope", "robe", "rob"] },
-        { text: "On the cold night, she wore a warm ___ over her pajamas.", options: ["robe", "rope", "rob"] }
+        { text: "On the cold night, she wore a warm ___ over her pyjamas.", options: ["robe", "rope", "rob"] }
       ],
       boss: { name: "Rumble", color: "#9aa4b5" }
     },
@@ -219,10 +219,10 @@ window.GAME_DATA = {
       chain: ["f-ou-n-d", "r-ou-n-d", "s-ou-n-d", "p-ou-n-d"],
       creatures: ["z-ou-p", "bl-ou-t", "gr-ou-m", "fl-ow-d", "pr-ow-n"],
       signals: [
-        { text: "The sky was filled with a big, gray ___ that looked like rain.", options: ["cloud", "could", "clown"] },
+        { text: "The sky was filled with a big, grey ___ that looked like rain.", options: ["cloud", "could", "clown"] },
         { text: "We must be quiet and not ___ in the library.", options: ["shout", "shut", "short"] },
         { text: "The ball is ___, so it can roll down the hill.", options: ["round", "rind", "run"] },
-        { text: "A tiny gray mouse ran inside the old ___.", options: ["house", "horse", "hose"] },
+        { text: "A tiny grey mouse ran inside the old ___.", options: ["house", "horse", "hose"] },
         { text: "A big, brown ___ ate grass in the field all day.", options: ["cow", "cob", "cot"] },
         { text: "The wolf lifted its head and began to ___ at the moon.", options: ["howl", "hold", "hole"] }
       ],
@@ -293,7 +293,7 @@ window.GAME_DATA = {
       signals: [
         { text: "We took a bus into the big ___ to see the tall buildings.", options: ["city", "pity", "kitty"] },
         { text: "The pirate opened the chest and found a shiny, red ___.", options: ["gem", "gum", "gym"] },
-        { text: "Little gray ___ nibbled the cheese in the kitchen.", options: ["mice", "mine", "mile"] },
+        { text: "Little grey ___ nibbled the cheese in the kitchen.", options: ["mice", "mine", "mile"] },
         { text: "The man in the story was so tall that he was a ___.", options: ["giant", "gift", "grant"] },
         { text: "Turn to the next ___ in your book and start to read.", options: ["page", "pace", "pale"] },
         { text: "The cage is so ___ that a big dog can fit inside.", options: ["huge", "hug", "hum"] }

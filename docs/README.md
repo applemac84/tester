@@ -183,9 +183,8 @@ scripts, before pushing changes to game.js, the reading screens or Speed Reads.
 
 - Hint step 2 on long words ("end... less") and tapping a word in Silly or
   Sensible now use Michael: `audio/word-extras.js`.
-- Eight new Speed Reads for Chapters 4-6 are written and narrated (`stories3.js`,
-  `audio/stories3-audio.js`) but wait for a fourth story world; see
-  `audio/STAGED-AUDIO.md`.
+- Eight new Speed Reads for Chapters 4-6 (`stories3.js`, `audio/stories3-audio.js`):
+  live since v51 as the fourth story world, Crystal Cove.
 
 ## Action breaks (`action.js`, `action.css`, v47)
 
@@ -225,3 +224,14 @@ levels up to the current one (at least the first eight); real-word rounds draw
 review words from every earlier level. Glitch Grid updates its tiles in place;
 rebuilding them on each bot move lost about 1 tap in 18. `addons/integration.cjs`
 takes section names (`node integration.cjs dash,reads`), so parts can run side by side.
+
+## Story questions and the 95% rule (v51)
+
+- `questions.js`: three untimed questions the first time he finishes each story:
+  a fact, a "why", and "tap the sentence that proves it". The story stays on
+  screen for looking back. 2 blocks per first-try answer, +4 for all three.
+  Results are in the teacher report. Michael reads a question on request
+  (`audio/questions-audio.js`).
+- A new best (and its chest and bonus blocks) needs at least 95% of the words
+  right, so rushing never beats reading. The first score only sets the start.
+- Canadian spelling throughout: colour, flavour, grey, favourite, pyjamas, marvellous.

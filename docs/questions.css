@@ -1,0 +1,20 @@
+/* Story questions (questions.js): the story on one side, one question at a time on the other. */
+.quiz-screen { width: 100%; max-width: 1250px; margin: 0 auto; padding: 14px 3vw 18px; display: flex; flex-direction: column; gap: 12px; height: 100vh; height: 100dvh; box-sizing: border-box; }
+.quiz-screen > h2 { margin: 0; text-align: center; font-size: clamp(24px, 3.4vw, 40px); color: #fff; text-shadow: 0 2px 4px #0008; }
+.quiz-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; }
+#app .quiz-story { margin: 0; min-height: 0; height: auto; overflow-y: auto; background: #fff9e9; color: #201c29; border-radius: 18px; padding: 16px 20px; text-align: left; font: 700 clamp(20px, 2.15vw, 27px)/1.5 var(--font); }
+.quiz-sentence { border-radius: 8px; }
+.quiz-sentence.pickable { cursor: pointer; text-decoration: underline dotted #b98a3a 2px; text-underline-offset: 6px; }
+.quiz-sentence.dim { opacity: 0.4; }
+.quiz-sentence.right { background: #9ff0bd; text-decoration: none; }
+.quiz-panel { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; background: #101f45; color: #fff; border: 3px solid #ffd570; border-radius: 18px; padding: 18px; font-family: var(--font); }
+.quiz-count { color: #ffe19c; font-size: 18px; font-weight: 700; }
+.quiz-q { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: clamp(22px, 2.5vw, 31px); font-weight: 800; line-height: 1.25; }
+.quiz-q .speak-btn { flex: none; background: linear-gradient(#27cbff, #0053e2); border: 2px solid #aceaff; }
+.quiz-options { display: grid; gap: 10px; }
+#app .quiz-option { background: #fff9e9; color: #201c29; border: 0; border-radius: 14px; box-shadow: 0 4px 0 #c9b48a; min-height: 58px; padding: 10px 16px; text-align: left; font: 800 clamp(20px, 2.1vw, 26px)/1.25 var(--font); }
+#app .quiz-option.dim { opacity: 0.4; }
+#app .quiz-option.right { background: #9ff0bd; }
+.quiz-feedback { font-size: 20px; font-weight: 700; min-height: 1.4em; color: #ffe19c; }
+.quiz-next { align-self: center; }
+@media (max-aspect-ratio: 11/10) { .quiz-cols { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; } #app .quiz-story { font-size: clamp(20px, 3.5vw, 32px); } #app .quiz-option { font-size: clamp(20px, 3vw, 28px); } .quiz-q { font-size: clamp(22px, 3.4vw, 32px); } }

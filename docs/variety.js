@@ -15,7 +15,7 @@
     o_e: { forge: ["c-o-n-e", "h-o-l-e", "p-o-l-e", "n-o-s-e", "r-o-s-e", "j-o-k-e", "m-u-l-e", "f-l-u-t-e"],
       chains: [["n-o-s-e", "r-o-s-e", "r-o-p-e", "h-o-p-e", "h-o-l-e"], ["c-u-b-e", "t-u-b-e", "t-u-n-e", "d-u-n-e", "d-u-k-e"]],
       creatures: ["v-o-m-e", "sn-u-b-e", "bl-o-t-e"] },
-    ai: { forge: ["p-ai-n-t", "s-n-ai-l", "t-r-ai-n", "w-ai-t", "m-ai-l", "s-t-ay", "g-r-ay", "c-l-ay"],
+    ai: { forge: ["p-ai-n-t", "s-n-ai-l", "t-r-ai-n", "w-ai-t", "m-ai-l", "s-t-ay", "s-p-r-ay", "c-l-ay"],
       chains: [["m-ai-l", "s-ai-l", "s-ai-d", "p-ai-d", "r-ai-d"], ["d-ay", "s-ay", "p-ay", "w-ay", "h-ay"]],
       creatures: ["gr-ai-b", "z-ay", "fl-ai-m"] },
     ee: { forge: ["s-l-ee-p", "g-r-ee-n", "b-ee", "q-u-ee-n", "r-ea-d", "b-ea-ch", "s-ea-t", "ea-t"],

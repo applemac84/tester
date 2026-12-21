@@ -71,11 +71,14 @@ const root = path.resolve(__dirname, '../docs');
         }
         return results;
       });
-      assert.equal(result.length,24);
+      assert.equal(result.length,32);
+      // 11-inch iPad, full screen: nothing scrolls. On smaller windows only the 100-word stories may.
+      const roomy = width*height >= 1194*834;
+      const long = new Set(['skysail','unlucky','picture','dolphin','stormtrack','mixup','raptor','machine']);
       const fonts = [...new Set(result.map(r=>r.font))];
       const scroll = result.filter(r=>r.overflow>0);
       console.log(width,height,fonts.join(','),scroll.length,'scrolling, worst overflow',Math.max(...result.map(r=>r.overflow)));
-      if (fonts.length!==1 || fonts[0]!=='35px' || (full && scroll.length)) failures.push({width,height,fonts,scroll});
+      if (fonts.length!==1 || fonts[0]!=='35px' || (full && scroll.some(r=>roomy || !long.has(r.id)))) failures.push({width,height,fonts,scroll});
       failures.push(...result.filter(r=>r.errors.length));
     }
     assert.deepEqual(errors,[]);

@@ -228,6 +228,59 @@ const want = name => !only || only.includes(name)
       console.log('Speed Reads, charts, quests and teacher report passed')
     }
 
+    // ---- Story questions and the 95% rule for a new best ----
+    if (want('quiz')) {
+      const run = (wpm, miss) => ({ t: +daysAgo(3), wpm, miss, sec: 50 })
+      const p = await open(save({ reads: { lake: { best: 50, runs: [run(50, 0)] } } }, 23))
+      // Read a story with a pretend clock, and mark the first few words as missed
+      const readIt = async (title, seconds, misses) => {
+        await p.evaluate(() => window.WordForge.showHome())
+        await p.click('.sky-link:has-text("Speed Reads")', { force: true })
+        await p.click(`.story-card:has-text("${title}")`)
+        await p.evaluate(sec => {
+          const now = Date.now, t = now()
+          Date.now = () => t; document.querySelector('.read-actions .btn:not(.secondary)').click()
+          Date.now = () => t + sec * 1000; document.querySelector('.read-actions .good-btn').click()
+          Date.now = now
+        }, seconds)
+        for (let i = 0; i < misses; i++) await p.click(`.rw.tap >> nth=${i}`)
+        await p.click('text=Show my score')
+      }
+      // Every story has a sound question set: three answers each, and one proof sentence per answer
+      const bad = await p.evaluate(() => window.GAME_DATA.stories.flatMap(s => {
+        const q = window.STORY_QUESTIONS[s.id], S = window.WordForgeExtras.storySentences(s.text), out = []
+        if (q?.length !== 3) return [s.id + ': needs 3 questions']
+        q.slice(0, 2).forEach(x => { if (new Set(x).size !== 4) out.push(s.id + ': ' + x[0]) })
+        q[2].slice(1).forEach(a => { if (S.filter(t => t.includes(a)).length !== 1) out.push(s.id + ': proof "' + a + '"') })
+        q.forEach((_, i) => { if (!window.AUDIO_FILES['question.' + s.id + '.' + i]) out.push(s.id + ': no recording ' + i) })
+        return out
+      }))
+      assert.deepEqual(bad, [])
+      const before = await p.read()
+      await readIt('Lake Day', 47, 1)                       // faster, 98% right: a real new best
+      await p.waitForSelector('.quiz-screen')
+      let s = await p.read()
+      assert(s.reads.lake.best > 50, 'The score must be saved before the questions')
+      assert.equal(s.chests.wood, before.chests.wood + 1)
+      const bank = s.bank
+      await p.click('.quiz-option:text-is("Pete")')         // one wrong pick, then the right one
+      await p.click('.quiz-option:text-is("Kate")'); await p.click('.quiz-next')
+      await p.click('.quiz-option:text-is("It was a hot day.")'); await p.click('.quiz-next')
+      await p.click('.quiz-sentence:has-text("What a fine day")'); await p.click('.quiz-next')
+      await p.waitForSelector('.big-score')
+      assert.match(await p.innerText('.sr-quiz'), /2 of 3 right first time · \+4 blocks/)
+      s = await p.read()
+      assert.equal(s.bank, bank + 4); assert.equal(s.quiz.lake.right, 2)
+      const best = s.reads.lake.best
+      await readIt('Lake Day', 25, 6)                       // much faster, but 6 words missed
+      await p.waitForSelector('.big-score')                 // and no repeat questions
+      assert.match(await p.innerText('#app'), /95% of the words right/)
+      const rushed = await p.read()
+      assert.equal(rushed.reads.lake.best, best); assert.equal(rushed.chests.wood, s.chests.wood)
+      await p.done()
+      console.log('Story questions and the 95% rule passed')
+    }
+
     // ---- Michael, not the iPad voice, for word-part hints and Silly or Sensible words ----
     if (want('voice')) {
       const p = await open(save())
