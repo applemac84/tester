@@ -10,7 +10,11 @@ window.ForgeAdventure = (() => {
     { name:'Wild Rail Run', art:'rail', start:15, vehicle:2, line:'All aboard for Triple Tower', prize:'Sunset • Wolf • Fireworks',
       loot:['skin:sunset','pet:wolf','aura:sparks'], points:[[150,540],[368,369],[609,542],[830,355],[1076,549],[1307,375],[1550,541],[1785,331]] },
     { name:'Crystal Depths', art:'depths', start:23, vehicle:3, line:'Dive into the Sunken Sky Kingdom', prize:'Ocean • Moon Jelly • Tidal Wave',
-      loot:['skin:ocean','pet:jelly','aura:splash'], points:[[143,598],[252,273],[491,501],[757,281],[1030,494],[1250,288],[1558,524],[1720,253]] }
+      loot:['skin:ocean','pet:jelly','aura:splash'], points:[[143,598],[252,273],[491,501],[757,281],[1030,494],[1250,288],[1558,524],[1720,253]] },
+    { name:'Neon Overdrive', art:'neon', start:31, vehicle:4, line:'Race the skyline to Mirror Mile', prize:'Circuit • Drone • Glow Bugs',
+      loot:['skin:circuit','pet:drone','aura:glow'], points:[[218,550],[426,274],[651,551],[832,274],[1098,551],[1284,274],[1543,551],[1744,274]] },
+    { name:'The Forgotten Wilds', art:'wilds', start:39, vehicle:5, line:'Follow the tracks to Titan Peak', prize:'Fossil • T-Rex • Lucky Leaves',
+      loot:['skin:fossil','pet:trex','aura:lucky'], points:[[210,561],[397,326],[642,561],[832,326],[1097,561],[1268,326],[1555,561],[1716,326]] }
   ].filter(w=>w.start+w.points.length<=window.GAME_DATA.levels.length);
   const chapter = i => worlds.findIndex(w=>i>=w.start && i<w.start+w.points.length);
   const range = w => w.points.map((_,j) => w.start+j);
@@ -18,15 +22,20 @@ window.ForgeAdventure = (() => {
   const position = (x,y) => 'left:'+x/19.42+'%;top:'+y/8.09+'%';
   // The last cell of the original sheet is the crown, not level 24.
   function sprite(i) {
-    if(i>=23) return 'background-image:url(adventure/depths-bosses.webp);background-size:400% 200%;background-position:'+((i-23)%4)*100/3+'% '+Math.floor((i-23)/4)*100+'%';
+    if(i>=23) {
+      const w=worlds[chapter(i)], slot=i-w.start;
+      return 'background-image:url(adventure/'+w.art+'-bosses.webp);background-size:400% 200%;background-position:'+(slot%4)*100/3+'% '+Math.floor(slot/4)*100+'%';
+    }
     const cell=i===null?23:i;
     return 'background-position:'+(cell%6)*20+'% '+Math.floor(cell/6)*100/3+'%';
   }
   const bosses = new Image();
   bosses.src='adventure/monsters.webp';
-  const depths=new Image();
-  if(worlds.some(w=>w.art==='depths'))depths.src='adventure/depths-bosses.webp';
-  const picture = i => chapter(i)>=0 && (i>=23?depths:bosses).naturalWidth && getComputedStyle(document.documentElement).getPropertyValue('--adventure-ready')
+  const sheets=worlds.map(w=>{
+    if(w.start<23)return bosses;
+    const sheet=new Image();sheet.src='adventure/'+w.art+'-bosses.webp';return sheet;
+  });
+  const picture = i => sheets[chapter(i)]?.naturalWidth && getComputedStyle(document.documentElement).getPropertyValue('--adventure-ready')
     ? '<div class="am-monster" style="'+sprite(i)+'"></div>' : '';
   // Derive trophies from the same level IDs as the Vault. Never replace owned
   // copies or keep a separate unlock list. This also credits pre-map wins.
@@ -83,7 +92,9 @@ window.ForgeAdventure = (() => {
     const bottom=el('footer',btn('dash','Word Dash',dash,h('span',null,'⚡'),'Word Dash'),btn('silly','Silly or Sensible',silly,h('span',null,'🤪'),' Silly or Sensible'),mode,launch);
     root.append(viewport,top,left,right,bottom,replay);
     if(!silly || !dash) throw Error('Missing reading modes');
-    const images=['monsters','rivet',...(depths.src?['depths-bosses','sub']:[]),...worlds.map(w=>w.art+'-map')].map(name=>{
+    const vehicles=['sub','kart','jeep'];
+    const images=['monsters','rivet',...worlds.flatMap(w=>w.vehicle<3?[w.art+'-map']:
+      [w.art+'-map',w.art+'-bosses',vehicles[w.vehicle-3]])].map(name=>{
       const img=new Image();
       img.onerror=()=>{if(root.isConnected)fallback()};
       img.src='adventure/'+name+'.webp';
@@ -162,12 +173,17 @@ window.ForgeAdventure = (() => {
       scene=el('scene');
       scene.style.backgroundImage='url(adventure/'+world.art+'-map.webp)';
       viewport.replaceChildren(scene);
-      if(c===1||world.art==='depths'){
+      if(c===1||c>=3){
         route=document.createElementNS('http://www.w3.org/2000/svg','svg');
         route.setAttribute('viewBox','0 0 1942 809');
         route.setAttribute('preserveAspectRatio','none');
         const path=document.createElementNS(route.namespaceURI,'path');
-        path.setAttribute('d',world.points.map(([x,y],j)=>j?'S '+(x-120)+' '+(y-20)+' '+x+' '+y:'M '+x+' '+y).join(' '));
+        path.setAttribute('d',world.points.map(([x,y],j)=>{
+          if(!j)return 'M '+x+' '+y;
+          if(c<4)return 'S '+(x-120)+' '+(y-20)+' '+x+' '+y;
+          const [px,py]=world.points[j-1];
+          return 'C '+(px+140)+' '+py+' '+(x-140)+' '+y+' '+x+' '+y;
+        }).join(' '));
         route.append(path);scene.append(route);
       }
       for(let p=0;p<16;p++){

@@ -12,6 +12,15 @@
 .am[data-art=depths] .am-glint{clip-path:none;border:2px solid #92fcff;border-radius:50%;background:#0acaf433;box-shadow:inset 0 2px white;animation:am-bubble 6s linear infinite}
 @keyframes am-bubble{0%{opacity:0;transform:translateY(10vh)}28%,75%{opacity:.86}100%{opacity:0;transform:translate(1vw,-16vh)}}
 .am .am-rider.v3{background-image:url(sub.webp);background-size:contain;background-position:center}
+.am .am-rider.v4{background-image:url(kart.webp);background-size:contain;background-position:center}
+.am .am-rider.v5{background-image:url(jeep.webp);background-size:contain;background-position:center}
+.am[data-art=neon]{background:#23085b;--border:#69ffff}
+.am[data-art=wilds]{background:#124c3b;--border:#ffe986}
+.am[data-art=neon] .am-ribbon{background:linear-gradient(#be51ff,#741dd1 50%,#490997);border-color:#ffb1f0}
+.am[data-art=wilds] .am-ribbon{background:linear-gradient(#52b331,#06713a 50%,#054b30);border-color:#ffdf75;font-size:1.32em}
+.am[data-art=neon] .am-scene svg{stroke:#fff;stroke-width:5;stroke-dasharray:13 13;filter:drop-shadow(0 0 3px #170884) drop-shadow(0 0 6px #fe0aff)}
+.am[data-art=wilds] .am-scene svg{stroke:#fff1a3;stroke-width:7;stroke-dasharray:2 24;filter:drop-shadow(0 2px 3px #723400)}
+.am[data-art=wilds] .am-glint{background:#fff697;filter:drop-shadow(0 0 3px #ffa600)}
 .am button{font:inherit; color:white; padding:0; text-shadow:0 .12em .12em #00133899; -webkit-touch-callout:none}
 .am button:focus-visible{outline:4px solid white;outline-offset:3px}
 .am-viewport,.am-intro{position:absolute;inset:0}
@@ -87,11 +96,12 @@
 .am-menuhead{justify-content:space-between}
 .am-menutitle{font-size:1.6em}
 .am-menutitle small{display:block;font-size:.48em;color:#ade7ff;margin-top:.2em}
-.am-cards{display:flex;gap:.72em;margin:.8em 0}
+.am-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.72em;margin:.8em 0}
+.am .am-dialog{font-size:clamp(14px,2.35vh,22px)}
 .am button.am-card{flex:1;overflow:hidden;background:linear-gradient(#1448ad,#111c4a);border:2px solid #6695e4;border-radius:1em;padding-bottom:.55em;line-height:1.3}
 .am button.am-card[aria-current=true]{border-color:#ffe953;box-shadow:0 0 0 2px #ffb329}
-.am-art{height:6em;background:center/cover;display:grid;place-items:center;margin-bottom:.5em}
-.am-art .am-rider{width:6em}
+.am-art{height:4.6em;background:center/cover;display:grid;place-items:center;margin-bottom:.35em}
+.am-art .am-rider{width:4.6em}
 .am-card small{display:block;color:#b2e4ff;font-size:.68em}.am-card strong{font-size:1.05em}
 .am-finale{gap:.25em;font-size:.88em}.am-finale .am-monster{height:2em;width:2em}
 .am-meter{margin:.3em auto;width:80%;background:#040e2a;border-radius:8px;overflow:hidden}
@@ -106,13 +116,12 @@
  .am button.am-play{order:-1;margin:0 6vw;font-size:1.7em}
  .am-label{font-size:1.24em}
  .am-stop[aria-pressed=true] .am-label{font-size:1.4em}
- .am-cards{display:grid;grid-template-columns:1fr}
- .am-art{float:left;width:33%;height:8.4em;margin:0 .4em -.55em 0}
+ .am-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
  .am button.am-card{padding-top:0}
- .am-card small:first-of-type{margin-top:.5em}
  .am-meter{width:55%}
- .am-dialog{font-size:max(14px,2.65vw)}
+ .am .am-dialog{font-size:clamp(14px,2.45vw,23px)}
 }
+@media(max-width:520px){.am-cards{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.am *{animation:none!important}.am-meteor,.am-puff,.am-fall{display:none}}
 
 .am-nav{display:flex;gap:.4em;align-items:center}

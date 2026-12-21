@@ -10,7 +10,7 @@ window.ChapterPlay=(()=>{
     return '<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">'+paths[name]+'</svg>';
   }
   function theme(app,index,screen){
-    app.dataset.theme=index<8?'sky':index<15?'space':index<23?'forge':'depths';
+    app.dataset.theme=index<8?'sky':index<15?'space':index<23?'forge':index<31?'depths':index<39?'neon':'wilds';
     app.dataset.screen=screen;
   }
   const creatures=new Image();
@@ -35,7 +35,9 @@ window.ChapterPlay=(()=>{
       if(!row)continue;
       let units=0;
       for(const cell of row.children){
-        const w=row===slots ? 1 : Math.max(1,0.26+0.39*cell.textContent.length);
+        // Reserve space before the tile lands, even for whole roots like "graph".
+        const letters=Math.max(Number(cell.dataset.letters)||0,cell.textContent.length);
+        const w=row===slots ? Math.max(1,0.18+0.3*letters) : Math.max(1,0.26+0.39*letters);
         units+=w+(cell.classList.contains('syl') ? 0.25 : 0);
         cell.style.setProperty('--weight',w);
       }

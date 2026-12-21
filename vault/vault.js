@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {companions} from './companions.js'
-import {depthBosses,displayCard} from '../fortress/portraits.js'
+import {portraitFor,displayCard} from '../fortress/portraits.js'
 const {RARITY,SKINS,PETS,CHESTS,ALL_ITEMS:items}=VAULT_DATA,voices=ANNOUNCER
 const $=s=>document.querySelector(s),PI=Math.PI,TAU=PI*2,{sin,cos,abs,min,max,floor}=Math,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 const clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
@@ -461,8 +461,11 @@ function idle(){
  positionButtons()
 }
 function mini(it){
- const slot=depthBosses.indexOf(it.ref)
- if(slot>=0)return '<i class="depth-card '+it.kind+'"><i style="background-position:'+slot%4*100/3+'% '+floor(slot/4)*100+'%"></i></i>'
+ const image=portraitFor(it.ref)
+ if(image){
+  const {url,slot}=image
+  return '<i class="portrait-card '+it.kind+'"><i style="background-image:url('+url+');background-position:'+slot%4*100/3+'% '+floor(slot/4)*100+'%"></i></i>'
+ }
  if(it.icon)return '<i>'+(it.base?'<sup>♛</sup>':'')+it.icon+'</i>'
  if(it.kind==='skin'){
   let p=SKINS.find(s=>s.id===it.ref).p
@@ -473,7 +476,8 @@ function mini(it){
 function tile(o,it){
  const got=state.owned[o.id],ready=state.unlocks?.[o.id]?.ready
  const label=ready?'Claim!':got&&o.kind==='pet'&&!o.base?'×'+got:got?'✓':''
- return '<button class="tile '+(o===it?'on ':'')+(ready?'ready':got?'':'locked')+'" style="--c:'+RARITY[o.rarity].color+'" data-item="'+o.id+'">'+mini(o)+'<span>'+o.name+'</span>'+(label?'<b>'+label+'</b>':'')+'</button>'
+ const name=o.name.replace('Hippopotamonster','Hippopota<wbr>monster')
+ return '<button class="tile '+(o===it?'on ':'')+(ready?'ready':got?'':'locked')+'" style="--c:'+RARITY[o.rarity].color+'" data-item="'+o.id+'">'+mini(o)+'<span>'+name+'</span>'+(label?'<b>'+label+'</b>':'')+'</button>'
 }
 function gallery(i,selection){
  const previous=tab

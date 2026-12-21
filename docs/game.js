@@ -2037,7 +2037,7 @@
 
       area.innerHTML = '';
       const syl = sylStarts(raw);
-      const slots = h('div', { class: 'slots boss-slots' }, target.map((c, i) => h('div', { class: 'slot-box' + (syl.has(i) ? ' syl' : '') })));
+      const slots = h('div', { class: 'slots boss-slots' }, target.map((c, i) => h('div', { class: 'slot-box' + (syl.has(i) ? ' syl' : ''), 'data-letters': c.length })));
       const pool = h('div', { class: 'pool' });
       tiles.forEach((c, i) => {
         const b = h('button', { class: 'tile' }, c);
@@ -2068,7 +2068,7 @@
         say(word);
       }
       area.append(
-        h('div', { class: 'row' }, h('button', { class: 'speak-btn', onclick: () => say(word) }, '🔊'), h('div', { class: 'prompt' }, 'Build it!'),
+        h('div', { class: 'row' }, h('button', { class: 'speak-btn', onclick: () => say(word) }, '🔊'), h('div', { class: 'prompt' }, spellingClue(raw, level) || 'Build it!'),
           untimed ? h('button', { class: 'btn secondary small', onclick: hint }, '💡 Hint') : ''),
         slots, pool
       );
@@ -2173,11 +2173,25 @@
   }
 
   // ---------- Task: hear a word, build it from blocks ----------
+  // Mirror Mile includes pairs that sound identical. Keep the meaning visible
+  // for word building, including later reviews and timed boss rounds.
+  const mirrorLevel = DATA.levels.findIndex(l => l.id === 'homo');
+  const meanings = new Map(Object.entries({
+    there:'Go over ___.', their:'It is ___ dog.', two:'I have ___ cats.', too:'Me ___!',
+    here:'Come ___.', hear:'I ___ a bell.', where:'___ is my hat?', wear:'I ___ a hat.',
+    see:'I ___ a star.', sea:'Sail the ___.', bee:'A ___ buzzes.', know:'I ___ the way.',
+    right:'Turn ___.', write:'___ a note.', meet:'___ my friend.', meat:'Dogs eat ___.',
+    flower:'Pick a ___.', flour:'Bake with ___.'
+  }));
+  function spellingClue(raw, level) {
+    if (mirrorLevel < 0 || DATA.levels.indexOf(level) < mirrorLevel) return '';
+    return meanings.get(wordOf(raw));
+  }
   function taskForge(stage, t, advance) {
     const target = chunksOf(t.word);
     const lv = levelForWord(target, t.level).level;
     buildTask(stage, {
-      prompt: 'Build the word',
+      prompt: spellingClue(t.word, t.level) || 'Build the word',
       word: wordOf(t.word), target, start: target.map(() => null), syl: sylStarts(t.word),
       tiles: shuffle(target.concat(pick((lv.extraTiles || t.level.extraTiles).filter((x) => !target.includes(x)), 3))),
       advance
@@ -2189,7 +2203,7 @@
     const from = chunksOf(t.from), target = chunksOf(t.word);
     const changed = target.filter((c, i) => c !== from[i]);
     buildTask(stage, {
-      prompt: 'Change one block',
+      prompt: spellingClue(t.word, t.level) || 'Change one block',
       fromWord: wordOf(t.from),
       word: wordOf(t.word), target, start: from.slice(), syl: sylStarts(t.word),
       tiles: shuffle(changed.concat(pick(t.level.extraTiles.filter((x) => !changed.includes(x)), 3))),
@@ -2228,6 +2242,7 @@
       slots.forEach((c, i) => {
         slotRow.appendChild(h('button', {
           class: 'slot-box' + (c ? ' full' : '') + (o.syl && o.syl.has(i) ? ' syl' : ''),
+          'data-letters': o.target[i].length,
           onclick: () => { if (locked || !c) return; emptySlot(i); beep('pop'); render(); }
         }, c || ''));
       });

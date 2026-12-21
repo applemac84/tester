@@ -4,13 +4,13 @@ A small phonics game for iPad. A robot builds a bridge one block at a time; each
 
 ## Adventure
 
-Tap Adventure to visit Sky Islands (1–8), Star Quest (9–15), Wild Rail Run (16–23) or Crystal Depths (24–31). Swipe sideways or use the arrows to explore. Choose a stop and tap Play. The Chapters menu shows progress, prizes, blocks and shortcuts to the Vault and house.
+Tap Adventure to visit Sky Islands (1–8), Star Quest (9–15), Wild Rail Run (16–23), Crystal Depths (24–31), Neon Overdrive (32–39) or The Forgotten Wilds (40–47). Swipe sideways or use the arrows to explore. Choose a stop and tap Play. The Chapters menu shows progress, prizes, blocks and shortcuts to the Vault and house.
 
 The maps use the original save, level IDs and boss battles. Finishing a reading level opens the next stop even if you want to fight the boss later. Resume returns to a saved fight with its existing health and powers. Each defeated boss earns one map crown. Collect every crown in a chapter for a trophy on its chapter card and a skin, pet and aura in the Vault. Earlier wins count automatically. The original level list is available automatically if the map cannot load.
 
 ## What's in a level (about 10 minutes)
 
-Sky Islands has a sky bridge, Star Quest has a spaceship console, Wild Rail Run has a forge workbench and Crystal Depths has an underwater reef. The controls stay in the same places across chapters. The chapter art works offline once the update finishes. The game uses the same saved progress and equipment when you enter through Play or Adventure.
+The six settings are a sky bridge, a spaceship console, a forge workbench, an underwater reef, a neon racetrack and a dinosaur jungle. The controls stay in the same places across chapters. The chapter art works offline once the update finishes. The game uses the same saved progress and equipment when you enter through Play or Adventure.
 
 Each run starts with building a word. The other activities come in a different order between runs, with the steps of a word chain kept together.
 
@@ -99,7 +99,7 @@ The game picks two of the level’s sentences each time. Tap a word to hear it. 
 
 ## Voices and sounds
 
-Michael reads 1,040 vocabulary words, including creature names and words tapped in sentences. Open the game online and leave it open until **Parent screen → Michael’s word recordings** says **Ready offline**. You can play during the download. If the download stalls, reconnect and tap **Retry download**. Saved groups are reused. The game caches 107 completed sentences and all 24 Speed Reads separately from the word packs. The iPad voice covers missing recordings without highlighting.
+Michael reads 1,804 vocabulary words, including creature names and words tapped in sentences. Open the game online and leave it open until **Parent screen → Michael’s word recordings** says **Ready offline**. You can play during the download. If the download stalls, reconnect and tap **Retry download**. Saved groups are reused. The game caches 205 completed sentences and all 24 Speed Reads separately from the word packs. The iPad voice covers missing recordings without highlighting.
 
 Parent screen → **🎙 Voices & sounds**:
 - **Reading voice:** pick any English voice on the iPad and tap ▶ Test. Download a better one first in Settings → Accessibility → Read & Speak (Spoken Content) → Voices → English (choose one marked Premium or Enhanced). "Automatic" prefers Premium/Enhanced voices when the iPad lists them.
@@ -143,28 +143,28 @@ Daily: "Play a round of Word Dash", "Score 15+ points in one Word Dash". Weekly:
 
 - `variety.js` adds about 8 words, up to 2 word chains and 2–3 creature names per level. Levels now have 16–20 words.
 - Each run of a level: words, chain, creatures and sentences used last time go to the back of the queue (kept in the save under `recent`); one word he has needed 2+ hints on comes back; the review word comes from any earlier level (nearer levels more likely); the task order is mixed, always starting with a word to build and keeping chain steps together.
-- Michael covers the first three chapters, including alternate chains and creature names. The iPad voice covers words without a recording.
+- Michael covers all six chapters, including alternate chains and creature names. The iPad voice covers words without a recording.
 
 ## Chapter 4 · Crystal Depths
 
 Finish Triple Tower to open Sky Sail. Take the submarine through the Sunken Sky Kingdom to Colossus Keep. Earn all eight crowns to collect the chapter trophy, Ocean skin, Moon Jelly pet and Tidal Wave aura. Existing copies are preserved. Each boss has a normal, Shiny and Mythic card.
 
-The live game loads `chapter4.js` between `words.js` and `variety.js`. The map and Vault share the boss portraits in `adventure/depths-bosses.webp`. The lesson recordings are a separate update. Include sentence words and choices in the recording inventory.
+## Chapter 5 · Neon Overdrive
 
-## Chapters 5 and 6 (drafts, not live)
+Finish Colossus Keep to race from Thunder Track to Mirror Mile. Eight crowns earn the Circuit skin, Drone pet and Glow Bugs aura. Levels 32–39 cover short e spelled ea, silent b/l/t, ou pronounced u or oo, dis-/mis-, -ment/-ness, -sion, -able/-ible and sound-alike words. Short clues help distinguish spellings like hear and here in Mirror Mile and later reviews.
 
-`docs/chapter5.js` (Neon Overdrive, levels 32–39): ea says e, silent b/l/t, ou says u/oo, dis-/mis-, -ment/-ness, -sion, -able/-ible, and sound-alike words (there/their, two/too, hear/here).
-`docs/chapter6.js` (The Forgotten Wilds, levels 40–47): open syllables (ti·ger), -or/-ar saying er, stacked endings (care·ful·ly), pre-/sub-/over-, word roots (tele, graph, port, auto), -ous, ough/augh, and five-part words.
-Load after chapter4.js once the map, themes, boss art, Vault cards and recordings exist for those chapters. Words to record: `audio/chapter5-6-words-to-record.txt` (323), plus sentence words, boss intros and phonics sounds.
+## Chapter 6 · The Forgotten Wilds
 
-## Michael audio for Chapters 4-6 and the sound hints (v42)
+Finish Mirror Mile to drive from Raptor Ridge to Titan Peak. Eight crowns earn the Fossil skin, T-Rex pet and Lucky Leaves aura. Levels 40–47 cover open syllables, -or/-ar, stacked endings, pre-/sub-/over-, word roots (tele, graph, port, auto), -ous, ough/augh and five-part words.
+
+## Michael audio for Chapters 4–6 and the sound hints
 
 - Every level's spelling-pattern hint (hint step 2) now plays a Michael recording,
   `sound.<levelId>.<pattern>` in `audio/sound/`. Letters are read by name and the
   sound by its phonemes ("o u says ow, like in cloud"). A parent recording of
   `sound.<pattern>` on the Voices & sounds screen still wins.
-- Chapters 4-6: words, fill-in-the-blank sentences (with word timings), boss intros
-  and sound hints, registered by `audio/chapterN-audio.js`. Chapter 4 is on; 5 and 6
-  are staged. How to switch one on: `audio/STAGED-AUDIO.md`.
+- Chapters 4–6 load in order between `words.js` and `variety.js`. Each
+  `audio/chapterN-audio.js` registers words, timed sentences, boss intros
+  and sound hints. Keep the order since later chapters reuse earlier packs.
 - `check-word-audio.cjs` and `check-sentence-audio.cjs` read the chapter scripts
-  from `index.html`; `STAGED_CHAPTERS=4,5,6` also checks the drafts.
+  from `index.html` and cover all six chapters.

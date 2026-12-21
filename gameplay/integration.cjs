@@ -23,9 +23,9 @@ const base=path.resolve(__dirname,'../docs')
  await p.goto('http://localhost/')
  await p.waitForSelector('.sky-home')
  await p.evaluate(()=>document.fonts.ready)
- assert.equal(await p.evaluate(()=>GAME_DATA.levels.length),31)
- for(let index=0;index<31;index++){
-   const theme=index<8?'sky':index<15?'space':index<23?'forge':'depths'
+ assert.equal(await p.evaluate(()=>GAME_DATA.levels.length),47)
+ for(let index=0;index<47;index++){
+   const theme=index<8?'sky':index<15?'space':index<23?'forge':index<31?'depths':index<39?'neon':'wilds'
    await p.evaluate(i=>{
      if(i===8)Object.assign(WordForge.state,{skin:'ice',pet:'owl',aura:'frost',bank:4273})
      WordForge.playLevel(i)
@@ -33,7 +33,7 @@ const base=path.resolve(__dirname,'../docs')
    assert.equal(await p.locator('#app').getAttribute('data-theme'),theme)
    assert.equal(await p.locator('.destination .am-monster').count(),1)
    if(index===8)await p.waitForSelector('.bridge .equipped .pet')
-   if([0,8,22,30].includes(index))await shot('game-'+theme)
+   if([0,8,22,30,38,46].includes(index))await shot('game-'+theme)
  }
  await p.locator('.topbar button').first().tap()
  assert.equal(await p.locator('#app[data-theme]').count(),0)
@@ -68,7 +68,7 @@ const base=path.resolve(__dirname,'../docs')
  await p.waitForSelector('.boss-slots')
  await shot('game-boss')
  await p.locator('.boss-head button').tap()
- console.log('31 chapter assignments, equipment, full level with all five activities and boss entry passed')
+ console.log('47 chapter assignments, equipment, full level with all five activities and boss entry passed')
  await p.evaluate(()=>WordForge.playLevel(0))
  for(const [width,height] of [[1024,768],[768,1024],[1180,740]]){
    await p.setViewportSize({width,height})
@@ -79,6 +79,9 @@ const base=path.resolve(__dirname,'../docs')
        stage.replaceChildren();stage.dataset.kind=kind
        probe['task'+kind[0].toUpperCase()+kind.slice(1)](stage,t,()=>{})
        ChapterPlay.styleTask(stage)
+       if(t.level.id==='homo' && (kind==='forge'||kind==='chain')){
+         if(!stage.querySelector('.prompt').textContent.includes('___'))throw Error('Missing meaning for '+t.word)
+       }
        stage.querySelector('.big-word')?.classList.add('split')
        if(kind==='forge')probe.chunksOf(t.word).forEach((text,i)=>{
          const slot=stage.querySelector('.slots').children[i]

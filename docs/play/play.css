@@ -10,6 +10,12 @@
 }
 @supports(height:1dvh){#app[data-theme]{--v:1dvh;--u:min(1dvh,1vw)}}
 #app[data-theme=sky]{--scene:url(sky.webp)}
+#app[data-theme=neon]{--scene:url(neon.webp);--border:#76faff;--edge:#ffcffe;--panel-bg:linear-gradient(150deg,#2b2468,#161340);--rim:inset 0 2px 4px #eee2ff55,0 0 0 .15em #36137e,0 0 0 .23em #ff59da,0 .4em .65em #23023d99}
+[data-theme=neon] .bridge .rope{filter:drop-shadow(0 0 4px #ff62ff)}
+[data-theme=neon] .slot-box:not(.full){background:#120d34;border-color:#8d82eb}
+#app[data-theme=wilds]{--scene:url(wilds.webp);--border:#bcf874;--edge:#ffde83;--panel-bg:linear-gradient(145deg,#10493e,#062e30);--rim:inset 0 2px 5px #deffbd66,0 0 0 .14em #603211,0 0 0 .24em #ffc951,0 .38em .65em #042a1b88}
+[data-theme=wilds] .slot-box:not(.full){background:#062221;border-color:#80bb86}
+[data-theme=wilds] .bridge .slot{background:linear-gradient(#ffdf7b,#b06222);border-color:#572e0e}
 #app[data-theme=depths]{--scene:url(depths.webp);--border:#64eaf9;--edge:#8cfbff;--panel-bg:linear-gradient(155deg,#112859,#111637);--rim:inset 0 2px 4px #91dbff77,0 0 0 .13em #263495,0 0 0 .22em #b79cff,0 .4em .6em #05042a99}
 [data-theme=depths] .slot-box:not(.full){background:#080f34;border-color:#718de6}
 [data-theme=depths] .bridge .rope{filter:drop-shadow(0 0 4px #3ff)}

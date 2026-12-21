@@ -138,8 +138,8 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
    }
    return ids
   })
-  assert.equal(new Set(ids).size,224)
-  for(const id of ['y','ue','unre','ful','tion','ture','ph','four']){
+  assert.equal(new Set(ids).size,272)
+  for(const id of await p.evaluate(()=>GAME_DATA.levels.map(l=>l.id))){
    for(const edition of ['card','shiny','mythic'])assert.ok(ids.includes(edition+':'+id))
   }
   await p.evaluate(({ids,mainKey})=>{
@@ -151,19 +151,28 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
   await p.reload();await vault()
   const full=await read()
   await tab(3)
-  assert.equal(await v.locator('.depth-card').count(),24)
+  assert.equal(await v.locator('.portrait-card').count(),72)
+  for(const art of ['depths','neon','wilds']){
+   assert.equal(await v.locator('.portrait-card i[style*="'+art+'-bosses"]').count(),24)
+  }
   await select('mythic:four')
   assert.equal(await v.locator('#name').innerText(),'Mythic Colossus')
   await shot('Crystal-Mythic')
+  await select('mythic:homo')
+  assert.equal(await v.locator('#name').innerText(),'Mythic Mirrorbot')
+  await shot('Neon-Mythic')
+  await select('mythic:five')
+  assert.equal(await v.locator('#name').innerText(),'Mythic Hippopotamonster')
+  await shot('Wilds-Mythic')
   await click('#equip')
-  full.displayCard='mythic:four'
+  full.displayCard='mythic:five'
   assert.deepEqual(await read(),full)
   // Pinning in the gallery keeps the card selected. Return to chests before exiting.
   await tab(0);await click('#back');await tap(/My House/)
   await p.frameLocator('.fortress-view').locator('#bank').waitFor()
   await p.waitForFunction(()=>document.querySelector('.fortress-view').contentWindow.performance
-    .getEntriesByType('resource').some(r=>r.name.endsWith('/depths-bosses.webp')))
-  await shot('Crystal-House')
+    .getEntriesByType('resource').some(r=>r.name.endsWith('/wilds-bosses.webp')))
+  await shot('Wilds-House')
   assert.deepEqual(await read(),full)
   await p.reload();await vault()
   await tab(0)
@@ -185,7 +194,7 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
   assert.equal(Object.values(duplicate.collection).filter(n=>n===5).length,1)
   assert.equal(duplicate.bank-full.bank,duplicate.earned-full.earned)
   assert.match(await v.locator('#detail').innerText(),/Duplicate/)
-  console.log('all 224 items, empty chest and duplicate bonus passed')
+  console.log('all 272 items, empty chest and duplicate bonus passed')
   await click('#done');await click('#back')
   await p.addInitScript(()=>{if(window!==top)HTMLCanvasElement.prototype.getContext=()=>null})
   await tap(/The Vault/);await p.waitForSelector('.loot-screen')
