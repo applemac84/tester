@@ -1,6 +1,6 @@
 // Offline support. Bump VERSION whenever you edit any file (e.g. words.js)
 // so the iPad downloads the new copy next time it is online.
-const VERSION = 'word-forge-v41';
+const VERSION = 'word-forge-v42';
 const FILES = [
   './',
   'index.html',
@@ -12,7 +12,7 @@ const FILES = [
   'play/play.css', 'play/play.js', 'play/sky.webp', 'play/space.webp', 'play/forge.webp', 'play/creatures.webp',
   'adventure/map.css', 'adventure/map.js', 'adventure/monsters.webp', 'adventure/rivet.webp',
   'adventure/sky-map.webp', 'adventure/space-map.webp', 'adventure/rail-map.webp',
-  'chapter4.js', 'adventure/depths-map.webp', 'adventure/depths-bosses.webp', 'adventure/sub.webp', 'play/depths.webp',
+  'chapter4.js', 'audio/chapter4-audio.js', 'adventure/depths-map.webp', 'adventure/depths-bosses.webp', 'adventure/sub.webp', 'play/depths.webp',
   'extras.js', 'extras.css', 'silly.js', 'dash.js', 'dash.css', 'reads.js', 'reads.css', 'report.js', 'report.css', 'stories2.js', 'variety.js',
   'sky/lobby.css', 'sky/hero.js', 'sky/nunito.woff2',
   'sky/back.webp', 'sky/logo.webp', 'sky/icons.webp',
@@ -30,7 +30,7 @@ const FILES = [
   'icon-512.png'
 ];
 
-importScripts('audio/manifest.js', 'audio/sentences.js');
+importScripts('audio/manifest.js', 'audio/sentences.js', 'audio/chapter4-audio.js');
 const AUDIO = Object.values(self.AUDIO_FILES).flat().concat(
   Object.values(self.SENTENCES).map(([file]) => file)
 );

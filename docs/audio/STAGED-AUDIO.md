@@ -1,7 +1,8 @@
-# Staged audio for Chapters 4–6
+# Audio for Chapters 4–6
 
-Michael (Kokoro `am_michael`) recordings for the draft chapters are already in
-the repo, but nothing loads them yet. Each chapter's audio is registered by one
+Michael (Kokoro `am_michael`) recordings for Chapters 4–6 are in the repo.
+**Chapter 4 (Crystal Depths) is switched on** in v42, together with Codex's
+Chapter 4 launch. Chapters 5 and 6 are staged: nothing loads them yet. Each chapter's audio is registered by one
 file, `audio/chapterN-audio.js`, which adds to the same three tables the live
 game already uses:
 

@@ -156,3 +156,15 @@ The live game loads `chapter4.js` between `words.js` and `variety.js`. The map a
 `docs/chapter5.js` (Neon Overdrive, levels 32–39): ea says e, silent b/l/t, ou says u/oo, dis-/mis-, -ment/-ness, -sion, -able/-ible, and sound-alike words (there/their, two/too, hear/here).
 `docs/chapter6.js` (The Forgotten Wilds, levels 40–47): open syllables (ti·ger), -or/-ar saying er, stacked endings (care·ful·ly), pre-/sub-/over-, word roots (tele, graph, port, auto), -ous, ough/augh, and five-part words.
 Load after chapter4.js once the map, themes, boss art, Vault cards and recordings exist for those chapters. Words to record: `audio/chapter5-6-words-to-record.txt` (323), plus sentence words, boss intros and phonics sounds.
+
+## Michael audio for Chapters 4-6 and the sound hints (v42)
+
+- Every level's spelling-pattern hint (hint step 2) now plays a Michael recording,
+  `sound.<levelId>.<pattern>` in `audio/sound/`. Letters are read by name and the
+  sound by its phonemes ("o u says ow, like in cloud"). A parent recording of
+  `sound.<pattern>` on the Voices & sounds screen still wins.
+- Chapters 4-6: words, fill-in-the-blank sentences (with word timings), boss intros
+  and sound hints, registered by `audio/chapterN-audio.js`. Chapter 4 is on; 5 and 6
+  are staged. How to switch one on: `audio/STAGED-AUDIO.md`.
+- `check-word-audio.cjs` and `check-sentence-audio.cjs` read the chapter scripts
+  from `index.html`; `STAGED_CHAPTERS=4,5,6` also checks the drafts.
