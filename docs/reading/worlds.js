@@ -150,24 +150,6 @@ window.ReadWorlds = (() => {
       tabs,feature,shelf));
     openWorld(Math.floor(first/8),first);
   }
-  let observer;
-  function detach() { observer?.disconnect(); observer = null; }
-  // Fit once before the clock starts, then only on viewport resize.
-  // Smaller displays can still scroll instead of shrinking below 28px.
-  function fit(passage) {
-    const resize = () => {
-      passage.style.fontSize = '';
-      let size = Math.floor(parseFloat(getComputedStyle(passage).fontSize));
-      while (size > 28 && passage.scrollHeight > passage.clientHeight + 1) {
-        passage.style.fontSize = --size + 'px';
-      }
-    };
-    resize();
-    if (window.ResizeObserver) {
-      observer = new ResizeObserver(resize);
-      observer.observe(passage,{box:'border-box'});
-    }
-  }
   function reading(app, h, story, round, back, clock, passage, record) {
     selected=number(story);
     theme(app, world(story),'story');
@@ -182,7 +164,6 @@ window.ReadWorlds = (() => {
     if (record?.runs?.[0]?.sec) {
       passage.before(h('div',{class:'sr-ready'},stars(h,progress(record,passage.children.length).stars),'Best '+record.best+' WPM'));
     }
-    fit(passage);
   }
   function race(passage) {
     passage.scrollTop=0;
@@ -206,5 +187,5 @@ window.ReadWorlds = (() => {
     done.textContent='Stories';
     app.append(h('div',{class:'sr-finish'},panel),chart || '');
   }
-  return {library, reading, race, fit, detach, finish, progress, remember, catalog, theme, world, supports};
+  return {library, reading, race, finish, progress, remember, catalog, theme, world, supports};
 })();
