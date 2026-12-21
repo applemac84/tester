@@ -4,11 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 global.window = {};
 require('./docs/words.js');
+require('./docs/variety.js');
 require('./docs/audio/word-index.js');
 
 const expected = new Set();
 for (const level of window.GAME_DATA.levels) {
-  for (const word of [...level.forge, ...(level.chain || []), ...level.creatures]) {
+  for (const word of [...level.forge, ...(level.chain || []), ...(level.chains || []).flat(), ...level.creatures]) {
     expected.add(word.replace(/[-|]/g, '').toLowerCase());
   }
   for (const signal of level.signals) {
@@ -34,5 +35,7 @@ for (const pack of window.WORD_PACKS) {
   }
   assert.equal(offset, pack.bytes, pack.file);
 }
+const missing = [...expected].filter(word => !found.has(word));
+assert.equal(missing.length, 0, 'Missing Michael recordings: ' + missing.join(', '));
 assert.deepEqual(found, expected);
 console.log(found.size, 'words verified in', window.WORD_PACKS.length, 'packs');

@@ -6,7 +6,9 @@ The 107 Fix the Signal recordings use Kokoro Michael. Each full sentence in `aud
 
 ## Vocabulary
 
-The 791 Kokoro Michael word recordings use 24 kHz mono MP3 at 64 kbps. Each file in `audio/word/` holds up to 32 independent MP3s concatenated in the order listed in `audio/word-index.js`. Each pair lists a word and its byte length. The player slices one MP3 at a time. The parent screen counts words saved in the separate vocabulary cache.
+The 1,041 Kokoro Michael word recordings use 24 kHz mono MP3 at 64 kbps. Each file in `audio/word/` holds up to 32 independent MP3s concatenated in the order listed in `audio/word-index.js`. Each pair lists a word and its byte length. The player slices one MP3 at a time. The parent screen counts words saved in the separate vocabulary cache.
+
+Packs 26–33 add the 181 real words and 69 creature names from `variety.js`. Packs 1–25 remain unchanged so existing installations can reuse them. Creature pronunciations follow the lesson sound, including the silent letters in knug, wrab and knip, the long oo in snook, and the air sound in zear.
 
 For a pronunciation correction, add a single replacement MP3 in `audio/word/` and register it as `word.example` in `audio/manifest.js`. It takes priority over the bundled clip. If rebuilding a bundle, give changed files new versioned filenames, update the index and bump the service worker version. Run `node check-word-audio.cjs` from the repository root to check coverage and file boundaries.
 

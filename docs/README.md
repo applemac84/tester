@@ -97,7 +97,7 @@ The game picks two of the level’s sentences each time. Tap a word to hear it. 
 
 ## Voices and sounds
 
-Michael reads 791 vocabulary words, including creature names and words tapped in sentences. Open the game online and leave it open until **Parent screen → Michael’s word recordings** says **Ready offline**. You can play during the download. If the download stalls, reconnect and tap **Retry download**. Saved groups are reused. The 107 completed sentences are cached with the game. The iPad voice covers missing recordings without highlighting.
+Michael reads 1,041 vocabulary words, including creature names and words tapped in sentences. Open the game online and leave it open until **Parent screen → Michael’s word recordings** says **Ready offline**. You can play during the download. If the download stalls, reconnect and tap **Retry download**. Saved groups are reused. The 107 completed sentences are cached with the game. The iPad voice covers missing recordings without highlighting.
 
 Parent screen → **🎙 Voices & sounds**:
 - **Reading voice:** pick any English voice on the iPad and tap ▶ Test. Download a better one first in Settings → Accessibility → Read & Speak (Spoken Content) → Voices → English (choose one marked Premium or Enhanced). "Automatic" prefers Premium/Enhanced voices when the iPad lists them.
@@ -137,4 +137,4 @@ Daily: "Play a round of Word Dash", "Score 15+ points in one Word Dash". Weekly:
 
 - `variety.js` adds about 8 words, 1–2 word chains and 3 made-up creatures to every level (words.js is unchanged). Levels now have 16–20 words.
 - Each run of a level: words, chain, creatures and sentences used last time go to the back of the queue (kept in the save under `recent`); one word he has needed 2+ hints on comes back; the review word comes from any earlier level (nearer levels more likely); the task order is mixed, always starting with a word to build and keeping chain steps together.
-- New words without a studio recording use the iPad voice until recorded. The list is in `docs/audio/words-to-record.txt`.
+- Michael covers all the current words, including alternate chains and creature names. Run `node check-word-audio.cjs` after editing either list to identify missing recordings. The iPad voice covers any unavailable clips.

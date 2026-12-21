@@ -64,7 +64,7 @@
       creatures: ["fr-a-m-p-ed", "z-i-ll-ed", "v-o-n-k-ed"] },
     ing: { forge: ["r-e-s-t-ing", "l-oo-k-ing", "f-i-x-ing", "y-e-ll-ing", "s-w-i-m|m-ing", "h-o-p|p-ing", "r-ea-d-ing", "p-l-a-n-t-ing"],
       chains: [["r-e-s-t-ing", "t-e-s-t-ing", "n-e-s-t-ing"]],
-      creatures: ["z-i-ll-ing", "v-o-n-k-ing", "gr-o-p-ing"] },
+      creatures: ["z-i-ll-ing", "v-o-n-k-ing", "z-o-p|p-ing"] },
     ly: { forge: ["s-l-ow-ly", "g-l-a-d-ly", "n-ea-t-ly", "c-l-ea-r-ly", "s-o-f-t-er", "d-ar-k-er", "l-o-ng-er", "s-m-a-ll-er"],
       creatures: ["fl-u-n-k-ly", "gr-i-m-p-er", "z-o-t-ly"] },
     three: { forge: ["d-i|n-o|s-au-r", "c-o-m|p-u|t-er", "h-o-s|p-i|t-a-l", "f-a-n|t-a-s|t-i-c", "a-s|t-r-o|n-au-t", "p-i|a-n|o", "e-l|e|ph-a-n-t", "p-a-r|a|d-e"],
