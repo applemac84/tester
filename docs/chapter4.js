@@ -60,7 +60,7 @@ window.GAME_DATA.levels.push(
     boss: { name: "Rewind", color: "#ff8a3d" }
   },
   {
-    id: "ful", title: "Hopeful Harbor", label: "-ful -less", pattern: ["ful", "less"], sound: "ful",
+    id: "ful", title: "Hopeful Harbour", label: "-ful -less", pattern: ["ful", "less"], sound: "ful",
     sounds: { ful: "ful at the end means full of, like helpful.", less: "less at the end means without, like fearless." },
     forge: ["h-e-l-p|ful", "c-are|ful", "j-oy|ful", "p-l-ay|ful", "th-a-n-k|ful", "h-o-p-e|ful", "u-s-e|ful", "p-ai-n|ful",
             "h-o-p-e|less", "f-ear|less", "u-s-e|less", "s-l-ee-p|less", "p-ai-n|less", "e-n-d|less", "h-ar-m|less", "c-l-ue|less"],

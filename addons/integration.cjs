@@ -252,6 +252,7 @@ const want = name => !only || only.includes(name)
         if (q?.length !== 3) return [s.id + ': needs 3 questions']
         q.slice(0, 2).forEach(x => { if (new Set(x).size !== 4) out.push(s.id + ': ' + x[0]) })
         q[2].slice(1).forEach(a => { if (S.filter(t => t.includes(a)).length !== 1) out.push(s.id + ': proof "' + a + '"') })
+        ;(s.words || []).forEach((_, i) => { if (!window.AUDIO_FILES['gloss.' + s.id + '.' + i]) out.push(s.id + ': no word recording ' + i) })
         q.forEach((_, i) => { if (!window.AUDIO_FILES['question.' + s.id + '.' + i]) out.push(s.id + ': no recording ' + i) })
         return out
       }))
@@ -277,8 +278,17 @@ const want = name => !only || only.includes(name)
       assert.match(await p.innerText('#app'), /95% of the words right/)
       const rushed = await p.read()
       assert.equal(rushed.reads.lake.best, best); assert.equal(rushed.chests.wood, s.chests.wood)
+      // A true story: words to know first, then the read itself
+      await p.evaluate(() => window.WordForge.showHome())
+      await p.click('.sky-link:has-text("Speed Reads")', { force: true })
+      await p.click('.sr-tab:has-text("Fact Finders")')
+      await p.click('.story-card:has-text("How Diamonds Are Found")')
+      assert.equal(await p.locator('.word-card').count(), 3)
+      await p.click('.word-card >> nth=0'); await p.waitForSelector('.word-card.heard')
+      await p.click('.words-go')
+      assert.match(await p.innerText('.passage'), /No pickaxe needed/)
       await p.done()
-      console.log('Story questions and the 95% rule passed')
+      console.log('Story questions, the 95% rule and true stories passed')
     }
 
     // ---- Michael, not the iPad voice, for word-part hints and Silly or Sensible words ----

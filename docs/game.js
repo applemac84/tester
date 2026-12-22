@@ -925,8 +925,13 @@
     return session;
   }
 
-  function playRead(story, round) {
+  function playRead(story, round, ready) {
     clear();
+    // True stories start with a few words to know (questions.js), once per sitting
+    if (round === 1 && !ready && extras().wordsFirst?.(app, story, () => playRead(story, round, true), showReads)) {
+      if (readWorlds) readWorlds.theme(app, readWorlds.world(story), 'quiz');
+      return;
+    }
     const words = story.text.split(/\s+/);
     const total = 3;
     const spans = words.map((w) => h('span', { class: 'rw' }, w));

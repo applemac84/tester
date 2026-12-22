@@ -5,13 +5,12 @@ const path = require('node:path');
 global.window = global.self = {};
 require('./docs/words.js');
 require('./docs/stories2.js');
-// stories3.js (Chapter 4-6 Speed Reads) once index.html loads it, or with STAGED_STORIES=1
-if (process.env.STAGED_STORIES || fs.readFileSync(path.join(__dirname, 'docs/index.html'), 'utf8').includes('src="stories3.js"')) {
-  require('./docs/stories3.js');
-  require('./docs/audio/manifest.js');
-  require('./docs/audio/story-timings.js');
-  require('./docs/audio/stories3-audio.js');
-}
+require('./docs/stories3.js');
+require('./docs/facts.js');
+require('./docs/audio/manifest.js');
+require('./docs/audio/story-timings.js');
+require('./docs/audio/stories3-audio.js');
+require('./docs/audio/facts-audio.js');
 require('./docs/audio/manifest.js');
 require('./docs/audio/story-timings.js');
 

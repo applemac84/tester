@@ -6,6 +6,8 @@
   A wrong pick only dims, and he tries again. 2 blocks for each first-try answer,
   +4 for all three. The timed score is already saved before the questions start.
 
+  Also here: the "words to know first" screen for true stories (facts.js).
+
   Format, by story id: [fact, why, find]
     fact / why: [question, right answer, wrong, wrong]
     find:       [question, words found only in the right sentence, (another right sentence)]
@@ -43,7 +45,16 @@ window.STORY_QUESTIONS = {
   stormtrack: [["What did Jake hurt?", "his thumb", "his foot", "his head"], ["Why was it hard to hear?", "The thunder was so loud.", "The crowd had gone home.", "The kart had stopped."], ["Tap the sentence that proves who won the race.", "crossed the line first"]],
   mixup: [["What happened to Max's hands?", "They were invisible.", "They turned blue.", "They got sticky."], ["Why did being invisible stop being fun?", "He could not find his own feet.", "His sister caught him.", "He got too cold."], ["Tap the sentence that tells what fixed the problem.", "tasted like lemons"]],
   raptor: [["What was stuck inside Raptor?", "a tiger toy", "a silver dollar", "some tweezers"], ["Why was Raptor sad?", "It could not play music.", "It was lost.", "It had no friends."], ["Tap the sentence that tells how Raptor paid.", "silver dollar"]],
-  machine: [["Where did Ruby build the machine?", "in the garage", "at school", "on a submarine"], ["Why did the picture make the parent laugh?", "It showed what they were thinking.", "It was upside down.", "It was a picture of Ruby."], ["Tap a sentence that shows Ruby trusted her machine.", "Ruby was not surprised", "never wrong"]]
+  machine: [["Where did Ruby build the machine?", "in the garage", "at school", "on a submarine"], ["Why did the picture make the parent laugh?", "It showed what they were thinking.", "It was upside down.", "It was a picture of Ruby."], ["Tap a sentence that shows Ruby trusted her machine.", "Ruby was not surprised", "never wrong"]],
+  // Fact Finders (facts.js)
+  diamonds: [["What do diamonds stick to?", "grease", "wet rock", "X-rays"], ["Why do miners look for kimberlite?", "It can have diamonds in it.", "It is easy to sell.", "It is very soft."], ["Tap the sentence that tells how old diamonds can be.", "one billion years"]],
+  obsidian: [["What kind of thing is obsidian?", "a glass", "a metal", "a crystal"], ["Why did people use it for knives?", "It has very sharp edges.", "It never breaks.", "It is made of steel."], ["Tap the sentence that tells what happens when lava cools very fast.", "do not have time to grow"]],
+  spaghetti: [["What is spaghetti made from?", "flour and water", "tree bark", "tomato sauce"], ["Why did so many people believe the story?", "The man seemed serious.", "They had seen the trees.", "They grew spaghetti at home."], ["Tap the sentence that proves it was not true.", "it was all a joke"]],
+  ocean: [["What makes the anglerfish's light?", "tiny bacteria", "a bubble", "the sun"], ["Why does the mimic octopus change its shape?", "To scare enemies away.", "To go to sleep.", "To find its eggs."], ["Tap the sentence that tells how the shrimp makes a bubble.", "snaps its big claw"]],
+  churchill: [["What do polar bears hunt from the ice?", "seals", "birds", "people"], ["Why do people leave their cars unlocked?", "So anyone can get away from a bear.", "So the bears can sleep there.", "The locks are frozen."], ["Tap the sentence that tells when a bear leaves the jail.", "the bear is set free"]],
+  makegame: [["What is a mistake in a game called?", "a bug", "a code", "a level"], ["Why do testers walk into walls?", "To find mistakes.", "They are lost.", "They cannot see."], ["Tap the sentence that tells what programmers write.", "Programmers write code"]],
+  surtsey: [["What made the island?", "a volcano", "a storm", "a fishing boat"], ["Why must scientists check their things for seeds?", "They want plants to come on their own.", "Seeds are good to eat.", "Seeds could sink the boat."], ["Tap the sentence that tells how seeds got to the island.", "Some seeds floated in"]],
+  mars: [["What was Ingenuity?", "a helicopter", "a drill", "a cliff"], ["Why can people not drive the rover like a toy car?", "Signals take too long to get there.", "The rover has no wheels.", "It is too dark on Mars."], ["Tap the sentence that tells what the rover is looking for.", "tiny living things"]]
 };
 
 (() => {
@@ -121,6 +132,24 @@ window.STORY_QUESTIONS = {
     ask();
     return true;
   }
+  // True stories: meet the key words before the timed read. Tap a card to hear
+  // Michael say the word and what it means. Returns false if there are none.
+  function wordsFirst(app, story, start, back) {
+    if (!story.words?.length) return false;
+    app.appendChild(h('div', { class: 'quiz-screen words-first' },
+      h('h2', null, story.title),
+      h('div', { class: 'words-lead' }, 'Words to know first. Tap one to hear it.'),
+      h('div', { class: 'words-cards' }, story.words.map(([word, meaning], i) => {
+        const card = h('button', { class: 'word-card', onclick: () => { card.classList.add('heard'); WF.sayLine('gloss.' + story.id + '.' + i); } },
+          h('b', null, word), h('span', null, meaning));
+        return card;
+      })),
+      h('div', { class: 'words-actions' },
+        h('button', { class: 'btn secondary', onclick: back }, 'Back'),
+        h('button', { class: 'btn words-go', onclick: start }, 'Read it'))));
+    return true;
+  }
+  X.wordsFirst = wordsFirst;
   X.storyQuiz = storyQuiz;
   X.storySentences = sentences;   // for tests
 })();

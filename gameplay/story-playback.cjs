@@ -33,11 +33,11 @@ async function menu(p){
 }
 await menu(p);
 await p.locator('.sr-tab').last().click()
-await p.locator('.story-card').last().click();
+await p.locator('.story-card').last().click();if(await p.locator('.words-go').count())await p.locator('.words-go').click();
 const hear=p.locator('.read-actions button').first();
 await hear.click();await p.waitForSelector('.speaking');await hear.click();await p.waitForFunction(()=>clips[0][0].didEnd&&!document.querySelector('.speaking'));
 await hear.click();await p.waitForSelector('.speaking');await p.locator('.read-screen .icon-btn').click();await p.waitForFunction(()=>clips[1][0].didEnd);
-await p.locator('.story-card').last().click();await hear.click();await p.waitForSelector('.speaking');await p.getByText('▶ Go!').click();await p.waitForFunction(()=>clips[2][0].didEnd&&!document.querySelector('.speaking'));
+await p.locator('.story-card').last().click();if(await p.locator('.words-go').count())await p.locator('.words-go').click();await hear.click();await p.waitForSelector('.speaking');await p.getByText('▶ Go!').click();await p.waitForFunction(()=>clips[2][0].didEnd&&!document.querySelector('.speaking'));
 await p.waitForTimeout(1100);assert.match(await p.locator('.clock').innerText(),/0:01|0:02/);assert.equal(await p.locator('.speaking').count(),0);
 console.log('Stop, Back, Go passed');await p.close()
 const host=await ctx.newPage();
@@ -54,9 +54,11 @@ async function run(start){
  const page=host.frame({name:'game'+start});
 
  await menu(page);
- for(let i=start;i<stories.length;i+=4){
+ // Plays in real time. node story-playback.cjs 32 starts at the 33rd story.
+ for(let i=start+4*Math.floor((Number(process.argv[2])||0)/4);i<stories.length;i+=4){
  await page.locator('.sr-tab').nth(Math.floor(i/8)).click()
  await page.locator('.story-card[data-index="'+i+'"]').click()
+ if(await page.locator('.words-go').count())await page.locator('.words-go').click();
  await page.evaluate(i=>{
  const story=GAME_DATA.stories[i],spans=[...document.querySelectorAll('.rw')];
  const marks=STORY_TIMINGS['audio/story/'+story.id+'.mp3'];
@@ -72,7 +74,7 @@ async function run(start){
  });
  obs.observe(document.querySelector('.passage'),{subtree:true,attributeFilter:['class']})
  },i);
- await page.getByText('Hear it first').click();await page.waitForSelector('.speaking');await page.getByText('Hear it first').waitFor({timeout:50000});
+ await page.getByText('Hear it first').click();await page.waitForSelector('.speaking');await page.getByText('Hear it first').waitFor({timeout:90000});
  const r=await page.evaluate(()=>{obs.disconnect();return [result.id,result.expected,new Set(result.indices).size,Math.max(...result.delta),result.hidden,document.querySelectorAll('.speaking').length,document.querySelector('.clock').innerText]});
  console.log(r.join(' '));assert.equal(r[1],r[2]);assert.ok(r[3]<150,'Highlight delayed: '+r);assert.equal(r[4],0);assert.equal(r[5],0);assert.equal(r[6],'0:00');
  await page.locator('.read-screen .icon-btn').click()

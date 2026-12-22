@@ -25,6 +25,15 @@
   --surface:linear-gradient(150deg,#2a6fb8,#12346f 58%,#0d2454);
   --action:linear-gradient(#b48cff,#7a45e0 50%,#5a2cc0)
 }
+/* Fact Finders uses the Forgotten Wilds scene; books4.webp holds its eight covers. */
+#app[data-read=facts]{
+  --land:url(../play/wilds.webp);--books:url(books4.webp);--line:#ffe08a;--deep:#0d3320;--tone:#d9ffb0;
+  --surface:linear-gradient(150deg,#2f8f56,#14603a 58%,#0c4429);
+  --action:linear-gradient(#ffc247,#f08a1d 53%,#d96f0c);--label:#2c1500
+}
+/* True stories are longer (130-150 words), so their text is a little smaller: the largest size that fits an 11-inch iPad. */
+#app[data-read=facts] .read-screen .passage{font-size:30px}
+#app[data-read=facts] :is(.btn:not(.secondary),.sr-primary){text-shadow:none}
 #app[data-read]::before{position:absolute;inset:0;content:'';z-index:-1;background:var(--land) left center/100% 100% no-repeat}
 #app[data-page=library]::before{bottom:calc(17 * var(--v))}
 [data-read] button{font:inherit;cursor:pointer;touch-action:manipulation}
@@ -58,7 +67,7 @@
 [data-read] header h1{font-size:calc(5.4 * var(--u))}
 [data-read=race] :is(header h1,.sr-copy h2,.sr-result h2,.sr-primary,.sr-tab){font-style:italic;letter-spacing:-.04em}
 [data-read=race] header h1:after,[data-read=race] header h1:before{content:'';display:inline-block;width:.7em;height:.5em;transform:skew(-14deg);margin:0 .25em;background:repeating-conic-gradient(#ffe228 0 25%,#16205a 0 50%) 0/50% 50%}
-.sr-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:.65em;width:min(94%,1100px);margin:auto}
+.sr-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:.65em;width:min(94%,1100px);margin:auto}
 [data-read] .sr-tab{min-width:0;font-size:clamp(16px,2.1vw,27px);border-width:2px;background:#101943f7;border-color:#cadaff8c;min-height:46px;padding:.4em}
 .sr-tab>.sr-icon{color:var(--tone)}
 .sr-count{display:inline-flex;align-items:center;gap:.18em;font-size:.83em;color:#fff7d5;white-space:nowrap}
@@ -98,7 +107,7 @@
 .sr-dialog .sr-rules{display:grid;gap:.32em;text-align:left}
 .sr-rules>div{display:grid;grid-template-columns:4.4em 1fr;align-items:center;gap:.5em}
 .sr-dialog p,.sr-rules,.sr-dialog .sr-primary{font-size:.88em}
-.sr-awards{display:grid;grid-template-columns:repeat(4,1fr);gap:.6em;margin:.6em 0}
+.sr-awards{display:grid;grid-template-columns:repeat(5,1fr);gap:.6em;margin:.6em 0}
 .sr-awards>div{background:#060f2f;border-radius:1em;display:flex;align-items:center;flex-direction:column;gap:.25em;padding:.55em;font-size:.86em}
 .sr-awards small{color:#c1e0ff}
 .sr-medal{border:.09em solid #ffef85;border-radius:50%;font-size:2.1em;display:grid;place-items:center;width:1.55em;height:1.55em;background:linear-gradient(#38e3ff,#0f48a1);box-shadow:0 3px 0 #a95821,inset 0 0 0 .08em #ef9b2c;color:#ffd12f}
@@ -233,5 +242,5 @@
 .sr-quiz{color:#fff7cf;font-size:1.02em}
 /* Story questions keep their own plain panels over the world's scene. */
 [data-read] .quiz-screen .btn{align-self:center}
-/* Four worlds: keep the tabs readable */
-@media(min-aspect-ratio:11/10){[data-read] .sr-tab{font-size:clamp(15px,1.62vw,22px)}}
+/* Five worlds: keep the tabs readable */
+@media(min-aspect-ratio:11/10){[data-read] .sr-tab{font-size:clamp(14px,1.45vw,20px);padding:.35em .25em}}

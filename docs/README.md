@@ -235,3 +235,14 @@ takes section names (`node integration.cjs dash,reads`), so parts can run side b
 - A new best (and its chest and bonus blocks) needs at least 95% of the words
   right, so rushing never beats reading. The first score only sets the start.
 - Canadian spelling throughout: colour, flavour, grey, favourite, pyjamas, marvellous.
+
+## True stories: Fact Finders (v52)
+
+- `facts.js`: eight non-fiction Speed Reads (130-147 words, about grade 3-5), the
+  fifth story world. Each opens with three or four "words to know" cards that
+  Michael reads on a tap, then the usual timed read and three questions.
+- Every fact is sourced in `FACTS.md`.
+- Their text is 30px instead of 35px: the largest size that fits all eight on an
+  11-inch iPad without scrolling (`gameplay/story-size.cjs` checks this).
+- Audio: `audio/facts-audio.js`. Covers: `reading/books4.webp` (simple ones; Codex
+  can replace the file). The background is the Forgotten Wilds scene.

@@ -62,7 +62,7 @@
         days.length >= 2
           ? h('div', { class: 'rp-chart', html: C.lineChart(days.slice(-30), { theme: 'light', height: 200, label: 'Best words correct per minute each day' }) })
           : h('p', null, days.length ? 'One day of timed reading so far. The chart appears after a second day.' : 'No timed reading yet.'),
-        h('p', { class: 'rp-note' }, 'Words correct per minute on short stories (about 40–105 words), read aloud at home. A parent starts and stops the timer and marks any misread words. Each story is read up to 3 times in a row (repeated reading). Stories vary in difficulty, so look at the trend rather than single scores. This is home practice, not a standardised measure.'),
+        h('p', { class: 'rp-note' }, 'Words correct per minute on short stories (about 40–150 words), read aloud at home. A parent starts and stops the timer and marks any misread words. Each story is read up to 3 times in a row (repeated reading). Stories vary in difficulty, so look at the trend rather than single scores. This is home practice, not a standardised measure.'),
         runs.length ? table(['Date', 'Story', 'Words/min', 'Missed', 'Time'],
           runs.slice(-8).reverse().map((r) => [new Date(r.t).toLocaleDateString(), titles[r.story] || r.story, r.wpm, r.miss || 0, Math.floor(r.sec / 60) + ':' + String(r.sec % 60).padStart(2, '0')])) : ''),
 
