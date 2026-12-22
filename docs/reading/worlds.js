@@ -151,7 +151,7 @@ window.ReadWorlds = (() => {
     }
     const first=selected ?? suggest(list).i;
     app.append(h('div',{class:'sr-library'},
-      h('header',null,button('homebtn','Home',()=>{selected=null;home();},icon(h,'home')),h('h1',null,'Speed Reads'),
+      h('header',null,button('homebtn','Home',()=>{selected=null;home();},icon(h,'home')),h('h1',null,'Stories'),
         button('progress','My stars and charts',awards,icon(h,'star'),total+'/'+stories.length*3,icon(h,'chart'))),
       tabs,feature,shelf));
     openWorld(Math.floor(first/8),first);

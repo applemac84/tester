@@ -2,7 +2,7 @@
   WORD FORGE extras: secret codes, Silly or Sensible, and the reading-session bonus.
   Kept apart from game.js so they can change without touching the main game.
   game.js exposes window.WordForge (the save and a few helpers) and calls the
-  hooks in window.WordForgeExtras: questCards, adventureButtons, parentCards.
+  hooks in window.WordForgeExtras: questCards, parentCards.
   Every reward here is earned by reading.
 */
 (() => {
@@ -171,7 +171,7 @@
       setScore();
       app.appendChild(h('div', { class: 'silly-screen' },
         h('div', { class: 'silly-top' },
-          h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => WF.showAdventure() }, '⬅️'),
+          h('button', { class: 'icon-btn', 'aria-label': 'Back', onclick: () => window.WordForgeExtras.showArcade() }, '⬅️'),
           h('div', { class: 'silly-progress' }, round.map((_, k) => h('span', { class: k < i ? 'done' : k === i ? 'now' : '' }))),
           scoreEl),
         ...kids));
@@ -247,12 +247,12 @@
     function boing() { WF.sfx([196, 392, 294, 587], 0.07, 'triangle', 0.09, 0.16); }
     function finish() {
       const total = score + bonus;
-      const blocks = Math.min(14, total + (score === ROUND ? 3 : 0));
+      const blocks = window.WordForgeExtras.arcadePay(Math.min(14, total + (score === ROUND ? 3 : 0)));
       const prev = (S().silly && S().silly.best) || 0;
       const best = total > prev;
       WF.commit({ ...S(), bank: S().bank + blocks, earned: S().earned + blocks,
         silly: { best: Math.max(prev, total), played: ((S().silly && S().silly.played) || 0) + 1 } });
-      setTimeout(() => WF.track('silly'), 0);   // after the results screen, so the quest voice isn't cut off
+      setTimeout(() => { WF.track('silly'); window.WordForgeExtras.pathStep('game'); }, 0);   // after the results screen, so the quest voice isn't cut off
       WF.beep(best ? 'win' : 'good');
       screen(
         h('div', { class: 'silly-results' },
@@ -260,20 +260,12 @@
           h('h1', { class: 'title' }, `${score} / ${ROUND} right`),
           bonus ? h('div', { class: 'prompt big' }, `+${bonus} silly-word bonus`) : '',
           h('div', { class: 'prompt big' }, best ? '🎉 New best score!' : `Best: ${prev}`),
-          h('div', { class: 'prompt big' }, h('b', null, `+${blocks} 🧱`)),
+          h('div', { class: 'prompt big' }, window.WordForgeExtras.payLine(blocks)),
           h('div', { class: 'row' },
             h('button', { class: 'btn', onclick: playSilly }, '🔁 Play again'),
-            h('button', { class: 'btn secondary', onclick: () => WF.showHome() }, 'Done'))));
+            h('button', { class: 'btn secondary', onclick: () => window.WordForgeExtras.showArcade() }, 'Done'))));
     }
     ask();
-  }
-
-  function adventureButtons() {
-    const best = (S().silly && S().silly.best) || 0;
-    return h('div', { class: 'extras-row' },
-      h('button', { class: 'extras-btn', onclick: () => { WF.beep('pop'); playSilly(); } },
-        h('span', { class: 'extras-icon' }, '🤪'),
-        h('span', null, 'Silly or Sensible', h('small', null, best ? `Best: ${best}` : 'New!'))));
   }
 
   // ------------------------------------------------------------------
@@ -283,7 +275,7 @@
   // on is never penalised.
   // ------------------------------------------------------------------
   const READING = '.slots, .big-word, .sentence, .boss-screen, .passage, .silly-screen, .act-game, .quiz-screen';
-  const BREAKS = '.sky-home, .reward-icon, .boss-go, .big-score, .silly-results, .dash-results, .quest-screen';
+  const BREAKS = '.sky-home, .reward-icon, .boss-go, .big-score, .silly-results, .dash-results, .quest-screen, .arcade';
   let lastInput = 0, pending = false, unsaved = 0;
   ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { lastInput = Date.now(); }, true));
   const target = () => { const m = S().settings.sessionMinutes; return (m == null ? 15 : m) * 60; };
@@ -342,7 +334,6 @@
 
   window.WordForgeExtras = {
     questCards: () => codeCard(),
-    adventureButtons,
     parentCards: () => [codesParentCard(), sessionParentCard()],
     playSilly
   };

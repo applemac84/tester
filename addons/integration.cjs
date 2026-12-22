@@ -82,8 +82,8 @@ const want = name => !only || only.includes(name)
     // ---- Silly or Sensible: a full round, including "which word makes it silly?" ----
     if (want('silly')) {
       const p = await open(save())
-      await p.evaluate(() => window.WordForge.showAdventure())
-      await p.click('text=Silly or Sensible')
+      await p.click('.sky-link:has-text("Arcade")', { force: true })
+      await p.click('.arcade-game.silly')
       for (let n = 0; n < 60 && !(await p.$('.silly-results')); n++) {
         if (await p.$('.silly-btn')) {
           const text = (await p.innerText('.silly-sentence')).replace(/\s+/g, ' ').trim()
@@ -138,8 +138,8 @@ const want = name => !only || only.includes(name)
     if (want('dash')) {
       const p = await open(save({}, 9))
       await p.evaluate(() => { const say = window.WordForge.say; window.asked = []; window.WordForge.say = (t, r) => { window.asked.push(t); return say(t, r) } })
-      await p.evaluate(() => window.WordForge.showAdventure())
-      await p.click('.am-dash, .dash-btn')
+      await p.evaluate(() => window.WordForgeExtras.showArcade())
+      await p.click('.arcade-game.dash')
       await p.click('.dash-go')
       await p.waitForTimeout(2500)
       const started = Date.now()
@@ -189,7 +189,7 @@ const want = name => !only || only.includes(name)
       }
       const p = await open(save({ reads, sessionLog, hints: { night: 3, knight: 2 }, silly: { best: 9, played: 4 }, dash: { best: 22, bestWords: 15, played: 3 },
         streak: { count: 4, best: 9, last: dayKey(daysAgo(1)) } }, 23))
-      await p.click('.sky-link:has-text("Speed Reads")', { force: true })
+      await p.click('.sky-link:has-text("Stories")', { force: true })
       // A story read before: the ghost races above the text, which stays still
       await p.click('.story-card:has-text("Lake Day")')
       await p.click('text=▶ Go!')
@@ -205,7 +205,7 @@ const want = name => !only || only.includes(name)
       assert.equal(JSON.stringify((await p.read()).reads.lake), JSON.stringify(reads.lake))
       // Charts dialog
       await p.evaluate(() => window.WordForge.showHome())
-      await p.click('.sky-link:has-text("Speed Reads")', { force: true })
+      await p.click('.sky-link:has-text("Stories")', { force: true })
       await p.click('[aria-label="My stars and charts"], button:has-text("My stars and charts")')
       await p.waitForTimeout(400)
       assert.match(await p.innerText('body'), /You went from \d+ to \d+ words a minute/)
@@ -228,6 +228,40 @@ const want = name => !only || only.includes(name)
       console.log('Speed Reads, charts, quests and teacher report passed')
     }
 
+    // ---- Home screen, today's path, and the Arcade's five paid rounds ----
+    if (want('arcade')) {
+      const p = await open(save({}, 23))
+      assert.deepEqual(await p.$$eval('.sky-link', x => x.map(e => e.innerText.trim())), ['Adventure', 'Stories', 'Arcade', 'My House'])
+      const steps = () => p.$$eval('.sky-step', x => x.map(e => (e.classList.contains('done') ? 'done' : e.classList.contains('now') ? 'now' : '-')).join(' '))
+      const home = () => p.evaluate(() => window.WordForge.showHome())
+      assert.equal(await steps(), 'now - - -')
+      await p.click('.sky-play', { force: true }); await p.waitForSelector('.slots')          // 1. a level
+      await p.evaluate(() => window.WordForgeExtras.pathStep('level')); await home()
+      assert.equal(await steps(), 'done now - -')
+      await p.click('.sky-play', { force: true }); await p.waitForSelector('.story-card')     // 2. a story
+      await p.evaluate(() => window.WordForgeExtras.pathStep('story')); await home()
+      await p.click('.sky-play', { force: true }); await p.waitForSelector('.arcade')         // 3. an Arcade game
+      assert.equal(await p.locator('.arcade-game').count(), 5)
+      const before = await p.read()
+      await p.evaluate(() => { window.WordForgeExtras.actionSeconds = 1 })
+      await p.click('.arcade-game.run'); await p.waitForSelector('.act-results', { timeout: 15000 })
+      await p.click('.act-results .btn.secondary'); await p.waitForSelector('.arcade')        // Done goes back to the Arcade
+      let s = await p.read()
+      assert.equal(s.chests.silver, before.chests.silver + 1); assert(s.path.chest)
+      await home(); assert.equal(await steps(), 'done done done done')
+      await p.click('.sky-play', { force: true }); await p.waitForSelector('.slots')          // then his next level
+      // Repeating a step never pays the chest twice
+      await p.evaluate(() => ['level', 'story', 'game'].forEach(window.WordForgeExtras.pathStep))
+      assert.equal((await p.read()).chests.silver, s.chests.silver)
+      // Rounds 1-5 pay blocks, round 6 is for fun, and a new day starts again
+      assert.deepEqual(await p.evaluate(() => { window.WordForge.state.arcade = null; return [1, 2, 3, 4, 5, 6].map(() => window.WordForgeExtras.arcadePay(9)) }), [9, 9, 9, 9, 9, 0])
+      await p.evaluate(() => { window.WordForge.state.arcade.day = '2020-01-01'; window.WordForge.state.path.day = '2020-01-01' })
+      assert.equal(await p.evaluate(() => window.WordForgeExtras.arcadePay(9)), 9)
+      await home(); assert.equal(await steps(), 'now - - -')
+      await p.done()
+      console.log("Home screen, today's path and Arcade passed")
+    }
+
     // ---- Story questions and the 95% rule for a new best ----
     if (want('quiz')) {
       const run = (wpm, miss) => ({ t: +daysAgo(3), wpm, miss, sec: 50 })
@@ -235,7 +269,7 @@ const want = name => !only || only.includes(name)
       // Read a story with a pretend clock, and mark the first few words as missed
       const readIt = async (title, seconds, misses) => {
         await p.evaluate(() => window.WordForge.showHome())
-        await p.click('.sky-link:has-text("Speed Reads")', { force: true })
+        await p.click('.sky-link:has-text("Stories")', { force: true })
         await p.click(`.story-card:has-text("${title}")`)
         await p.evaluate(sec => {
           const now = Date.now, t = now()
@@ -272,6 +306,7 @@ const want = name => !only || only.includes(name)
       assert.match(await p.innerText('.sr-quiz'), /2 of 3 right first time · \+4 blocks/)
       s = await p.read()
       assert.equal(s.bank, bank + 4); assert.equal(s.quiz.lake.right, 2)
+      assert(s.path.story, 'A finished story must count toward today\'s path')
       const best = s.reads.lake.best
       await readIt('Lake Day', 25, 6)                       // much faster, but 6 words missed
       await p.waitForSelector('.big-score')                 // and no repeat questions
@@ -280,7 +315,7 @@ const want = name => !only || only.includes(name)
       assert.equal(rushed.reads.lake.best, best); assert.equal(rushed.chests.wood, s.chests.wood)
       // A true story: words to know first, then the read itself
       await p.evaluate(() => window.WordForge.showHome())
-      await p.click('.sky-link:has-text("Speed Reads")', { force: true })
+      await p.click('.sky-link:has-text("Stories")', { force: true })
       await p.click('.sr-tab:has-text("Fact Finders")')
       await p.click('.story-card:has-text("How Diamonds Are Found")')
       assert.equal(await p.locator('.word-card').count(), 3)

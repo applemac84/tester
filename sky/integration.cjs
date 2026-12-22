@@ -88,7 +88,10 @@ const server=http.createServer((req,res)=>{
   await p.evaluate(async()=>{await navigator.serviceWorker.ready;return true})
   await context.setOffline(true);await p.reload();await p.waitForSelector('.sky-stage canvas')
   await p.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=()=>null})
-  await p.reload();await p.waitForSelector('.sky-stage .hero-bot');await tap('.sky-play');await p.waitForSelector('.stage')
+  await p.reload();await p.waitForSelector('.sky-stage .hero-bot')
+  // Today's path done, so PLAY goes to the next level (addons/integration.cjs covers the path)
+  await p.evaluate(()=>{WordForge.state.path={day:WordForge.dayKey(),level:true,story:true,game:true,chest:true};WordForge.showHome()})
+  await tap('.sky-play');await p.waitForSelector('.stage')
   console.log('Fight cancels intro, offline and fallback passed')
  }
  assert.deepEqual(errors,[])

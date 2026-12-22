@@ -246,3 +246,15 @@ takes section names (`node integration.cjs dash,reads`), so parts can run side b
   11-inch iPad without scrolling (`gameplay/story-size.cjs` checks this).
 - Audio: `audio/facts-audio.js`. Covers: `reading/books4.webp` (simple ones; Codex
   can replace the file). The background is the Forgotten Wilds scene.
+
+## Arcade and today's path (`arcade.js`, `arcade.css`, v53)
+
+- Bottom bar: Adventure, **Stories** (was Speed Reads), **Arcade**, My House. The
+  Vault opens from Loot. The map no longer holds mini-game buttons.
+- Arcade: Word Dash, Silly or Sensible, Word Run, Glitch Grid, Sky Crossing, with
+  best scores. The first five rounds a day earn blocks; after that it's for fun.
+  The mid-level action break doesn't count.
+- Today's path: PLAY leads to a level, then a story, then an Arcade game. All three,
+  in any order, earn one Silver Chest a day. After that PLAY goes to the next level.
+- `sky/arcade.svg` is a simple icon and the backdrop is `action/neon.webp`: both can
+  be replaced with finished art.

@@ -3,7 +3,7 @@
   No losing: a wrong block just wiggles (and resets the combo). If he is
   stuck for a few seconds, the next block glows. Words come from levels he
   has finished, so it's fast practice of patterns he already knows.
-  Kept in its own file; adds itself to the Adventure screen via extras.js.
+  Kept in its own file; played from the Arcade (arcade.js).
 */
 (() => {
   const WF = window.WordForge, X = window.WordForgeExtras;
@@ -40,7 +40,7 @@
     const hear = h('button', { class: 'speak-btn', 'aria-label': 'Hear the word', onclick: () => WF.say(plain(word.w)) }, '🔊');
 
     const stop = () => { clearInterval(timer); clearTimeout(helpTimer); timer = null; };
-    const leave = () => { over = true; stop(); WF.showAdventure(); };
+    const leave = () => { over = true; stop(); X.showArcade(); };
 
     function intro() {
       WF.clear();
@@ -52,7 +52,7 @@
         h('div', { class: 'prompt' }, (S().dash && S().dash.best) ? `Your best: ${S().dash.best} points` : 'Set your first score!'),
         h('div', { class: 'row' },
           h('button', { class: 'btn dash-go', onclick: countdown }, 'GO!'),
-          h('button', { class: 'btn secondary', onclick: () => WF.showAdventure() }, 'Back'))));
+          h('button', { class: 'btn secondary', onclick: () => X.showArcade() }, 'Back'))));
     }
     function countdown() {
       WF.clear();
@@ -160,10 +160,10 @@
       stop();
       const prev = (S().dash && S().dash.best) || 0;
       const best = score > prev && prev > 0;
-      const blocks = Math.min(20, words) + (best ? 5 : 0);
+      const blocks = X.arcadePay(Math.min(20, words) + (best ? 5 : 0));
       WF.commit({ ...S(), bank: S().bank + blocks, earned: S().earned + blocks,
         dash: { best: Math.max(prev, score), bestWords: Math.max((S().dash && S().dash.bestWords) || 0, words), played: ((S().dash && S().dash.played) || 0) + 1 } });
-      setTimeout(() => WF.track(score >= 15 ? ['dash', 'dash15'] : 'dash'), 0);   // after the results screen, so the quest voice isn't cut off
+      setTimeout(() => { WF.track(score >= 15 ? ['dash', 'dash15'] : 'dash'); X.pathStep('game'); }, 0);   // after the results screen, so the quest voice isn't cut off
       WF.beep(best || !prev ? 'win' : 'good');
       WF.clear();
       app.appendChild(h('div', { class: 'dash-screen dash-results' },
@@ -171,23 +171,14 @@
         h('h1', { class: 'title' }, `${score} points!`),
         h('div', { class: 'prompt big' }, `${words} word${words === 1 ? '' : 's'} built · best combo ×${bestCombo}`),
         h('div', { class: 'prompt big' }, best ? `🎉 NEW BEST! (old best: ${prev})` : prev ? `Your best: ${Math.max(prev, score)}` : 'First score set!'),
-        h('div', { class: 'prompt big' }, h('b', null, `+${blocks} 🧱`)),
+        h('div', { class: 'prompt big' }, X.payLine(blocks)),
         h('div', { class: 'row' },
           h('button', { class: 'btn dash-go', onclick: () => playDash() }, '⚡ Again!'),
-          h('button', { class: 'btn secondary', onclick: () => WF.showHome() }, 'Done'))));
+          h('button', { class: 'btn secondary', onclick: () => X.showArcade() }, 'Done'))));
     }
     intro();
   }
 
   // Add the Word Dash button next to Silly or Sensible on the Adventure screen.
-  const base = X.adventureButtons;
-  X.adventureButtons = () => {
-    const row = base();
-    const best = (S().dash && S().dash.best) || 0;
-    row.prepend(h('button', { class: 'extras-btn dash-btn', onclick: () => { WF.beep('pop'); playDash(); } },
-      h('span', { class: 'extras-icon' }, '⚡'),
-      h('span', null, 'Word Dash', h('small', null, best ? `Best: ${best} points` : '90 seconds · New!'))));
-    return row;
-  };
   X.playDash = playDash;
 })();

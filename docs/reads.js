@@ -89,7 +89,7 @@
   // ---------- Speed Reads list: progress header ----------
   X.readsHeader = () => {
     const runs = allRuns();
-    if (!runs.length) return h('div', { class: 'reads-panel' }, h('div', { class: 'reads-note' }, '📈 Do a Speed Read and your reading speed will show up here!'));
+    if (!runs.length) return h('div', { class: 'reads-panel' }, h('div', { class: 'reads-note' }, '📈 Read a story and your reading speed will show up here!'));
     const days = dailyBest(runs);
     const best = Math.max(...runs.map((r) => r.wpm));
     const total = Object.values(S().reads).reduce((n, rec) => n + Math.max(rec.readCount || 0, (rec.runs || []).length), 0);

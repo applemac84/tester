@@ -8,7 +8,7 @@
   No losing: mistakes only slow things down. Speed adapts to him. Only reading the
   words wins, so random tapping doesn't score. Words come from the current level,
   with review words from earlier levels; every word has a Michael recording.
-  Also playable from the parent screen. Kept in its own file.
+  Also playable from the Arcade and the parent screen. Kept in its own file.
 */
 (() => {
   const WF = window.WordForge, X = window.WordForgeExtras;
@@ -382,8 +382,8 @@
     });
   }
 
-  // From the parent screen: play any of the three on its own.
-  function playAction(type) {
+  // On its own, from the Arcade or the parent screen (exit = where Done goes).
+  function playAction(type, exit = WF.showParent) {
     WF.clear();
     const next = WF.levels.findIndex((l) => !S().completed[l.id]);
     const lvIndex = next < 0 ? WF.levels.length - 1 : Math.max(0, next - 1);   // his latest finished level
@@ -397,15 +397,16 @@
     countdown(stage, `${GAMES[type].icon} ${GAMES[type].name}`, GAMES[type].how, 3, () => {
       play(stage, type, lvIndex, (g) => {
         const best = record(type, g);
-        const n = blocksFor(g);
+        const n = X.arcadePay(blocksFor(g));
         if (n) WF.earn(n);
+        X.pathStep('game');
         stage.innerHTML = '';
         stage.appendChild(h('div', { class: 'act-card act-results' },
           h('div', { class: 'act-card-title' }, best ? '🏆 New best!' : `${g.score} point${g.score === 1 ? '' : 's'}!`),
-          h('div', { class: 'prompt big' }, `+${n} 🧱 · Best: ${S().action[type].best}`),
+          h('div', { class: 'prompt big' }, X.payLine(n), ` · Best: ${S().action[type].best}`),
           h('div', { class: 'row' },
-            h('button', { class: 'btn', onclick: () => playAction(type) }, '⚡ Again!'),
-            h('button', { class: 'btn secondary', onclick: () => WF.showParent() }, 'Done'))));
+            h('button', { class: 'btn', onclick: () => playAction(type, exit) }, '⚡ Again!'),
+            h('button', { class: 'btn secondary', onclick: () => exit() }, 'Done'))));
       });
     });
   }

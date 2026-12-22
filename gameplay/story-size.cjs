@@ -24,7 +24,7 @@ const root = path.resolve(__dirname, '../docs');
       for (const story of GAME_DATA.stories) {
         s.reads[story.id] = {best:58, runs:[{wpm:58,miss:0,sec:60,t:Date.now()}]};
       }
-      [...document.querySelectorAll('.sky-link')].find(b => b.textContent.includes('Speed Reads')).click();
+      [...document.querySelectorAll('.sky-link')].find(b => b.textContent.includes('Stories')).click();
       await document.fonts.ready;
     });
     const failures = [];

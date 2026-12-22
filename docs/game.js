@@ -460,7 +460,7 @@
       { title: 'Phonics sounds', note: 'Say the sound the way his teacher does. These play on the 2nd hint.', lines: sounds },
       { title: 'Announcer', note: 'Go big! These play when chests open, bosses fall and quests finish.', lines: ANNOUNCER.map(([key, text]) => ({ key, label: text, text, max: 5000 })) },
       { title: 'Boss intros', note: 'Plays when a boss shows up.', lines: DATA.levels.filter((l) => l.boss).map((l) => ({ key: 'boss.' + l.id, label: l.boss.name, text: `${l.boss.name} is here!`, max: 6000 })) },
-      { title: 'Speed Read stories', note: 'Read the story at a steady pace. Plays on "Hear it first".', lines: (DATA.stories || []).map((s) => ({ key: 'story.' + s.id, label: s.title, text: s.text, max: 60000 })) }
+      { title: 'Stories', note: 'Read the story at a steady pace. Plays on "Hear it first".', lines: (DATA.stories || []).map((s) => ({ key: 'story.' + s.id, label: s.title, text: s.text, max: 60000 })) }
     ];
   }
 
@@ -780,17 +780,24 @@
     const profile = h('button',{class:'sky-profile sky-panel',onclick:go(showAdventure),'aria-label':player+', '+completed+' of '+total+' levels complete'},
       icon('robot'),h('span',null,player,h('small',null,'Lv '+(next>=0?next+1:total),
         h('i',null,h('b',{style:'width:'+(100*completed/total)+'%'})))));
+    const step = extras().pathStrip ? extras().nextStep() || 'done' : null;
     const lobby = h('main',{class:'sky-home'},title,hero,
       h('div',{class:'sky-head'},profile,counter('🔥',streakNow(),'day streak',showQuests),counter('🧱',state.bank,'blocks',showHouse),
         counter('⭐',forgeProgress().stars,'Forge stars',showLoot),gear),
       side('scroll','Quests',questBadge(),showQuests),side('chest','Loot',chestCount(),showLoot),
+      step ? extras().pathStrip() : '',
       h('button',{class:'sky-play',onclick:go(()=>{
-        if (resume>=0) showCamp(resume);
+        // Today's path (arcade.js): a level, then a story, then an Arcade game
+        if (step==='story') showReads();
+        else if (step==='game') extras().showArcade();
+        else if (resume>=0) showCamp(resume);
         else if (next>=0) playLevel(next);
+        else if (step==='level') playLevel(Math.floor(Math.random()*levels.length));
         else showAdventure();
-      })}, h('span',{'aria-hidden':true},'▶'), 'PLAY'),
-      h('nav',{class:'sky-panel sky-dock'},dock('mountain','Adventure',showAdventure),dock('books','Speed Reads',showReads),
-        dock('chest','The Vault',showLoot),dock('house','My House',showHouse)));
+      })}, h('span',{'aria-hidden':true},'▶'), h('div',null,'PLAY',
+        step==='story'||step==='game' ? h('small',null,step==='story'?'Next: a story':'Next: Arcade') : '')),
+      h('nav',{class:'sky-panel sky-dock'},dock('mountain','Adventure',showAdventure),dock('books','Stories',showReads),
+        extras().showArcade ? dock('arcade','Arcade',()=>extras().showArcade()) : dock('chest','The Vault',showLoot),dock('house','My House',showHouse)));
     app.appendChild(lobby);
     try {
       disposeLobby = window.skyHero?.(hero,{skin:SKIN_BY_ID[state.skin] || SKIN_BY_ID.classic,pet:PET_BY_ID[state.pet],aura:ITEM_BY_ID['aura:'+state.aura]});
@@ -810,7 +817,7 @@
             const mode = state.settings.mode === 'solo' ? 'together' : 'solo';
             if (commitLoot({ ...state, settings: { ...state.settings, mode } })) showAdventure({focus:selected});
           },
-          home: showHome, fallback: showAdventureList, silly: extras().playSilly, dash: extras().playDash,
+          home: showHome, fallback: showAdventureList,
           play: playLevel, camp: showCamp, fight: bossFight, loot: showLoot, house: showHouse
         });
         return;
@@ -848,7 +855,6 @@
       DATA.levels.map((lv, i) => state.battles[lv.id] && levelUnlocked(i)
         ? h('button', { class: 'btn secondary small', onclick: () => showCamp(i) }, '⚔️ Resume ' + lv.boss.name)
         : null),
-      extras().adventureButtons?.() || '',
       levels
     ));
   }
@@ -876,7 +882,7 @@
     });
     app.appendChild(h('div', { class: 'home' },
       h('div', { class: 'home-top' }, h('button', { class: 'icon-btn', onclick: showHome }, '⬅️'), bankPill()),
-      h('h1', { class: 'title' }, 'Speed Reads'),
+      h('h1', { class: 'title' }, 'Stories'),
       h('p', { class: 'lead' }, 'Read the story out loud. Then read it again and beat your time!'),
       extras().readsHeader?.() || '',
       h('div', { class: 'story-list' }, cards)));
@@ -1051,6 +1057,7 @@
 
       function showResult(quiz) {
       track(isBest && prevBest ? ['speedRead', 'speedBest'] : 'speedRead');
+      extras().pathStep?.('story');
       beep(isBest ? 'win' : 'good');
       if (isBest && prevBest) announce('announce.new_best');
       const quizLine = quiz ? h('div', { class: 'sr-quiz' }, `Questions: ${quiz.right} of ${quiz.of} right first time` + (quiz.blocks ? ` · +${quiz.blocks} blocks` : '')) : '';
@@ -1100,7 +1107,7 @@
   };
   const RARITY_ORDER = ['common', 'rare', 'epic', 'legendary'];
   const CHESTS = {
-    wood:   { name: 'Wood Chest',   color: '#a0642c', trim: '#ffd23f', odds: { common: 70, rare: 24, epic: 5, legendary: 1 }, blocks: [3, 8], from: 'Beat a boss or a Speed Read best' },
+    wood:   { name: 'Wood Chest',   color: '#a0642c', trim: '#ffd23f', odds: { common: 70, rare: 24, epic: 5, legendary: 1 }, blocks: [3, 8], from: 'Beat a boss or a story best' },
     silver: { name: 'Silver Chest', color: '#9fb0c8', trim: '#f2f6ff', odds: { common: 45, rare: 38, epic: 14, legendary: 3 }, blocks: [8, 15], from: 'Finish all 3 daily quests' },
     gold:   { name: 'Gold Chest',   color: '#f2b51d', trim: '#fff3b0', odds: { common: 15, rare: 45, epic: 30, legendary: 10 }, blocks: [20, 40], from: 'Weekly quests and streaks' }
   };
@@ -1207,14 +1214,14 @@
     { ev: 'level', text: () => 'Finish a level', n: [1, 1] },
     { ev: 'bossFight', text: (n) => n === 1 ? 'Fight a boss (win or lose!)' : `Fight ${n} bosses (win or lose!)`, n: [1, 2] },
     { ev: 'bossWin', text: () => 'Beat a boss', n: [1, 1] },
-    { ev: 'speedRead', text: (n) => n === 1 ? 'Do a Speed Read' : `Do ${n} Speed Reads`, n: [1, 2] }
+    { ev: 'speedRead', text: (n) => n === 1 ? 'Read a story' : `Read ${n} stories`, n: [1, 2] }
   ];
   const WEEKLY_POOL = [
     { ev: 'dash', text: (n) => `Play Word Dash ${n} times`, n: [4, 5] },
     { ev: 'day', text: (n) => `Play on ${n} different days`, n: [4, 4] },
     { ev: 'bossWin', text: (n) => `Beat ${n} bosses`, n: [5, 7] },
-    { ev: 'speedRead', text: (n) => `Do ${n} Speed Reads`, n: [5, 6] },
-    { ev: 'speedBest', text: (n) => `Beat your Speed Read best ${n} times`, n: [2, 3] },
+    { ev: 'speedRead', text: (n) => `Read ${n} stories`, n: [5, 6] },
+    { ev: 'speedBest', text: (n) => `Beat a story best ${n} times`, n: [2, 3] },
     { ev: 'build', text: (n) => `Build ${n} words`, n: [50, 70] },
     { ev: 'clean', text: (n) => `Get ${n} right with no hints`, n: [50, 70] },
     { ev: 'level', text: (n) => `Finish ${n} levels`, n: [4, 6] }
@@ -1900,6 +1907,7 @@
     state.completed[level.id] = (state.completed[level.id] || 0) + 1;
     save();
     track('level');
+    extras().pathStep?.('level');
     clear(true);
     chapterPlay?.theme(app, index, 'event');
     beep('win');
@@ -2178,6 +2186,7 @@
       }
       earn(REWARD.bossWin);
       track(['bossFight', 'bossWin']);
+      extras().pathStep?.('level');
       pic.classList.add('defeated');
       beep('win');
       narrate('announce.boss_defeated', 'You beat ' + boss.name + '!');
@@ -2709,7 +2718,7 @@
           h('td', null, String(state.bossWins[lv.id] || 0)), h('td', null, state.bossBest[lv.id] ? state.bossBest[lv.id] + 's' : '—')))));
 
     const readRows = (DATA.stories || []).filter((s) => state.reads[s.id]);
-    const reads = h('div', { class: 'card' }, h('h3', null, 'Speed Reads (words correct per minute)'),
+    const reads = h('div', { class: 'card' }, h('h3', null, 'Stories (words correct per minute)'),
       readRows.length ? h('table', null,
         h('tr', null, h('th', null, 'Story'), h('th', null, 'Best'), h('th', null, 'Recent')),
         readRows.map((s) => h('tr', null, h('td', null, s.title), h('td', null, String(state.reads[s.id].best)),

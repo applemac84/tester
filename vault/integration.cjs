@@ -42,7 +42,16 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
  const read=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)),mainKey)
  const tap=text=>p.getByRole('button',{name:text}).first().tap()
  const v=p.frameLocator('iframe'),click=sel=>v.locator(sel).tap()
- const vault=async()=>{await tap(/The Vault/);await v.locator('.chest').first().waitFor()}
+ // With slow software graphics the reel can finish before Skip is tapped
+ const skip=async()=>{
+  for(let i=0;i<12;i++){
+   if(await v.locator('#take').isVisible())return
+   if(await v.locator('#skip').isVisible()&&await v.locator('#skip').tap({timeout:15000}).then(()=>true,()=>false))return
+   await p.waitForTimeout(500)
+  }
+  throw Error('The reel neither finished nor offered Skip')
+ }
+ const vault=async()=>{await tap(/^Loot/);await v.locator('.chest').first().waitFor()}
  const unlock=async i=>{await click('[data-box="'+i+'"]');for(let j=0;j<2;j++){await p.waitForTimeout(220);await click('#target')}}
  await p.goto(url)
  // Seed today's inactive reading timer so its first tick cannot change the baseline.
@@ -94,7 +103,7 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
  post.bank++;assert.deepEqual(await read(),post)
  console.log('failed write and stale tab preserved inventory')
  await click('#back');await tap(/Quests/);await p.locator('.gift button').tap({force:true})
- await v.locator('#target').waitFor();await click('#skip')
+ await v.locator('#target').waitFor();await skip()
  assert.deepEqual(await read(),{...post,chests:{...post.chests,wood:9},daily:{...post.daily,gift:true}})
  await click('#back');await p.waitForSelector('.quest-screen')
  assert.equal(await p.evaluate(k=>localStorage[k],demoKey),'{"bank":99999}')
@@ -188,7 +197,7 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
    })
   }
   assert.deepEqual(await read(),full)
-  await click('[data-tab="0"]');await unlock(1);await click('#skip')
+  await click('[data-tab="0"]');await unlock(1);await skip()
   const duplicate=await read()
   assert.equal(duplicate.chests.silver,2)
   assert.equal(Object.values(duplicate.collection).filter(n=>n===5).length,1)
@@ -197,7 +206,7 @@ const original={v:2,bank:411,earned:1471,owned:['walls','walls_wood','p_fox'],eq
   console.log('all 272 items, empty chest and duplicate bonus passed')
   await click('#done');await click('#back')
   await p.addInitScript(()=>{if(window!==top)HTMLCanvasElement.prototype.getContext=()=>null})
-  await tap(/The Vault/);await p.waitForSelector('.loot-screen')
+  await tap(/^Loot/);await p.waitForSelector('.loot-screen')
   assert.deepEqual(await read(),duplicate)
   console.log('offline and simple fallback passed')
  }

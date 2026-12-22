@@ -29,7 +29,7 @@ const server=http.createServer((req,res)=>{
     const read=()=>p.evaluate(()=>JSON.parse(localStorage['wordforge.v1']))
     const write=s=>p.evaluate(s=>localStorage['wordforge.v1']=JSON.stringify(s),s)
     const tap=sel=>p.locator(sel).first().tap()
-    const enter=()=>p.locator('.sky-link').filter({hasText:'Speed Reads'}).tap()
+    const enter=()=>p.locator('.sky-link').filter({hasText:/Speed Reads|Stories/}).tap()
     const wait=sel=>p.locator(sel).first().waitFor()
     const shot=async name=>{if(process.env.READ_SHOTS)await p.screenshot({path:path.join(process.env.READ_SHOTS,name+'.jpg'),quality:93})}
     await p.goto(url);await wait('.sky-home')

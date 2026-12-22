@@ -53,12 +53,12 @@
         h('h1', null, 'Home reading practice' + (name ? ': ' + name : '')),
         h('div', { class: 'rp-sub' }, 'Word Forge practice game · report made ' + new Date().toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' }))),
       h('div', { class: 'rp-tiles' },
-        tile(days.length ? String(Math.max(...runs.map((r) => r.wpm))) : '–', 'best words/min (Speed Reads)'),
-        tile(avgAcc == null ? '–' : pct(avgAcc), 'average accuracy (Speed Reads)'),
+        tile(days.length ? String(Math.max(...runs.map((r) => r.wpm))) : '–', 'best words/min (timed stories)'),
+        tile(avgAcc == null ? '–' : pct(avgAcc), 'average accuracy (timed stories)'),
         tile(`${mins14} min`, `active reading, last 14 days (${daysPracticed14} days)`),
         tile(`${finished} / ${levels.length}`, 'phonics levels finished')),
 
-      section('Reading speed (Speed Reads)',
+      section('Reading speed (timed stories)',
         days.length >= 2
           ? h('div', { class: 'rp-chart', html: C.lineChart(days.slice(-30), { theme: 'light', height: 200, label: 'Best words correct per minute each day' }) })
           : h('p', null, days.length ? 'One day of timed reading so far. The chart appears after a second day.' : 'No timed reading yet.'),
@@ -77,7 +77,7 @@
 
       section('Words that needed help',
         helpList.length ? h('div', { class: 'rp-words' }, helpList.map(([w, n]) => h('span', null, w + (n > 1 ? ' ×' + n : '')))) : h('p', null, 'None recorded yet.'),
-        h('p', { class: 'rp-note' }, 'Words where a hint was used, a grown-up asked for another try, or a word was misread in a Speed Read.')),
+        h('p', { class: 'rp-note' }, 'Words where a hint was used, a grown-up asked for another try, or a word was misread in a timed story.')),
 
       section('Other reading games',
         table(['Game', 'Rounds', 'Best'], [

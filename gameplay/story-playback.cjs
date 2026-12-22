@@ -29,7 +29,7 @@ for(const file of stories)assert.ok(names.includes(url+'/'+file),file)
 console.log('cached',names.length);
 await ctx.setOffline(true);
 async function menu(p){
- await p.goto(url+'/index.html');await p.locator('.sky-link').filter({hasText:'Speed Reads'}).click();await p.locator('.story-card').first().waitFor()
+ await p.goto(url+'/index.html');await p.locator('.sky-link').filter({hasText:'Stories'}).click();await p.locator('.story-card').first().waitFor()
 }
 await menu(p);
 await p.locator('.sr-tab').last().click()

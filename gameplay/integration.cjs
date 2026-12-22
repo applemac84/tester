@@ -110,6 +110,8 @@ const base=path.resolve(__dirname,'../docs')
  }
  await p.route('**/play/play.js',r=>r.abort())
  await p.reload()
+ // Today's path done, so PLAY goes to the next level
+ await p.evaluate(()=>{WordForge.state.path={day:WordForge.dayKey(),level:true,story:true,game:true,chest:true};WordForge.showHome()})
  await p.locator('.sky-play').tap()
  await p.waitForSelector('.slots')
  assert.equal(await p.locator('#app[data-theme]').count(),0)
