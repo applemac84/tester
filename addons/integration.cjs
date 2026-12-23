@@ -274,7 +274,11 @@ const want = name => !only || only.includes(name)
       const answer = () => p.evaluate(() => {
         const keep = document.querySelector('.giant-banner .btn'); if (keep) return keep.click()
         const w = window.heard, t = [...document.querySelectorAll('.giant-target')], L = window.WordForge.levels
-        if (document.querySelector('.giant-sentence')) return t.find(x => L.some(l => l.signals.some(s => s.options[0] === x.textContent && t.every(y => s.options.includes(y.textContent)))))?.click()
+        if (document.querySelector('.giant-sentence')) { // several sentences share the same choices, so match the sentence itself
+          const shown = document.querySelector('.giant-sentence').textContent
+          const q = L.flatMap(l => l.signals).find(s => s.text.split('___').every(part => shown.includes(part)))
+          return t.find(x => x.textContent === q.options[0])?.click()
+        }
         if (t.length) return t.find(x => x.textContent === w)?.click()
         const boxes = document.querySelectorAll('.slot-box').length, n = document.querySelectorAll('.slot-box.full').length
         const raw = L.flatMap(l => l.forge).find(r => r.replace(/[-|]/g, '') === w && r.split(/[-|]/).length === boxes)

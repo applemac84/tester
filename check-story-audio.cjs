@@ -8,11 +8,13 @@ require('./docs/stories2.js');
 require('./docs/stories3.js');
 require('./docs/facts.js');
 require('./docs/blocks.js');
+require('./docs/sillystories.js');
 require('./docs/audio/manifest.js');
 require('./docs/audio/story-timings.js');
 require('./docs/audio/stories3-audio.js');
 require('./docs/audio/facts-audio.js');
 require('./docs/audio/blocks-audio.js');
+require('./docs/audio/silly-audio.js');
 require('./docs/audio/manifest.js');
 require('./docs/audio/story-timings.js');
 

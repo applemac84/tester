@@ -274,3 +274,10 @@ Art `giant/giants.webp` is enlarged from the chapter bosses. Voices: `audio/gian
 
 Sixth story world: four true stories about Minecraft (sources in `FACTS.md`) and four
 funny ones about kids playing it. Fan-made, unofficial, and no Minecraft artwork.
+
+## Silly Street (`sillystories.js`, v55)
+
+Seventh story world: eight funny stories grown from Silly or Sensible sentences the
+player laughed at (the goat in sunglasses, the dancing pet rock...). Short, easy
+sentences and lots of talking, for speed and re-reading. Audio: `audio/silly-audio.js`.
+Seven worlds: cup counts now show in the trophy window, not on the tabs.
