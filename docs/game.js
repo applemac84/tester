@@ -785,6 +785,7 @@
       h('div',{class:'sky-head'},profile,counter('🔥',streakNow(),'day streak',showQuests),counter('🧱',state.bank,'blocks',showHouse),
         counter('⭐',forgeProgress().stars,'Forge stars',showLoot),gear),
       side('scroll','Quests',questBadge(),showQuests),side('chest','Loot',chestCount(),showLoot),
+      extras().giantHome?.() || '',
       step ? extras().pathStrip() : '',
       h('button',{class:'sky-play',onclick:go(()=>{
         // Today's path (arcade.js): a level, then a story, then an Arcade game
@@ -817,7 +818,7 @@
             const mode = state.settings.mode === 'solo' ? 'together' : 'solo';
             if (commitLoot({ ...state, settings: { ...state.settings, mode } })) showAdventure({focus:selected});
           },
-          home: showHome, fallback: showAdventureList,
+          home: showHome, fallback: showAdventureList, giant: extras().giantMap,
           play: playLevel, camp: showCamp, fight: bossFight, loot: showLoot, house: showHouse
         });
         return;

@@ -6,14 +6,16 @@ window.ReadWorlds = (() => {
     { id: 'race', title: 'Ghost Grand Prix', cup: 'Grand Prix Cup', prize: 'Turbo Bolt', symbol: 'bolt' },
     { id: 'dragon', title: 'Dragon Quest', cup: 'Dragon Cup', prize: 'Dragon Gem', symbol: 'gem' },
     { id: 'cove', title: 'Crystal Cove', cup: 'Crystal Cup', prize: 'Crystal Shell', symbol: 'shell' },
-    { id: 'facts', title: 'Fact Finders', cup: 'Explorer Cup', prize: 'Golden Compass', symbol: 'compass' }
+    { id: 'facts', title: 'Fact Finders', cup: 'Explorer Cup', prize: 'Golden Compass', symbol: 'compass' },
+    { id: 'blocks', title: 'Block Party', cup: 'Block Cup', prize: 'Golden Block', symbol: 'cube' }
   ];
   const groups = [
     ['lake','rain','snow','picnic','knight','farm','moon','coin'],
     ['garden','hawk','bear','city','jungle','jump','quick','butterfly'],
     ['chef','egg','kite2','space','puzzle','snowday','gamenight','turtle'],
     ['skysail','unlucky','picture','dolphin','stormtrack','mixup','raptor','machine'],
-    ['diamonds','obsidian','spaghetti','ocean','churchill','makegame','surtsey','mars']
+    ['diamonds','obsidian','spaghetti','ocean','churchill','makegame','surtsey','mars'],
+    ['creeper','firstnight','mcstart','grandma','denmark','digdown','farlands','roof']
   ];
   const stories = groups.flat();
   const supports = items => items?.length === stories.length && stories.every(id => items.some(s=>s.id===id));
@@ -70,6 +72,7 @@ window.ReadWorlds = (() => {
     gem:'<path d="M7 5h18l6 9-15 16L1 14Z"/><path d="m7 5 4 9 5 16 5-16 4-9M1 14h30" stroke="#115876" fill="none"/>',
     shell:'<path d="M16 28 3 17a13 12 0 0 1 26 0Z"/><path d="M16 28V6M16 28 9 8M16 28l7-20" stroke="#0f4a7a" fill="none"/>',
     compass:'<circle cx="16" cy="16" r="13" fill="none" stroke-width="4"/><path d="m22 9-4 9-8 5 4-9Z"/>',
+    cube:'<path d="M16 2 29 9v14L16 30 3 23V9Z"/><path d="M3 9l13 7 13-7M16 16v14" stroke="#0f3d1c" fill="none"/>',
     chart:'<path d="M3 17h5v11H3zM13 10h5v18h-5zM23 3h5v25h-5z"/>',
     back:'<path fill="none" stroke-width="5" d="M27 16H5M15 6 5 16l10 10"/>',
     cup:'<path d="M8 3h16v7q0 8-6 10v5h5v4H9v-4h5v-5q-6-2-6-10Z"/><path d="M8 6H2q0 10 9 10M24 6h6q0 10-9 10" fill="none" stroke-width="3"/>'

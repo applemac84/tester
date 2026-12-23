@@ -61,7 +61,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(await p.locator('.sr-shelf').count(),1)
     assert.deepEqual(await read(),saved)
     await p.evaluate(async()=>{
-      for(const art of ['sky','race','dragon','books0','books1','books2','books3','books4']){
+      for(const art of ['sky','race','dragon','books0','books1','books2','books3','books4','books5']){
         const img=new Image();img.src='reading/'+art+'.webp';await img.decode()
       }
     })
@@ -122,12 +122,12 @@ const server=http.createServer((req,res)=>{
       all.reads[id]={best:58,runs:[{t:now-i,wpm:58,sec:65,miss:0},{t:now-86400000,wpm:51,sec:70,miss:2},{t:now-172800000,wpm:47,sec:72,miss:3}]}
     })
     await write(all);await p.reload();await enter();await tap('.sr-progress')
-    assert.equal(await p.locator('.sr-awards .earned').count(),5)
-    assert.match(await p.locator('.sr-dialog h2').innerText(),/120 \/ 120/)
+    assert.equal(await p.locator('.sr-awards .earned').count(),6)
+    assert.match(await p.locator('.sr-dialog h2').innerText(),/144 \/ 144/)
     await tap('.sr-dialog .sr-primary')
     for(const [width,height] of [[1024,768],[768,1024],[1180,740],[820,1180],[1024,680]]){
       await p.setViewportSize({width,height})
-      for(let i=0;i<5;i++){
+      for(let i=0;i<6;i++){
         await p.locator('.sr-tab').nth(i).tap()
         assert.equal(await p.locator('.story-card').count(),8)
         await p.evaluate(()=>{
@@ -143,11 +143,11 @@ const server=http.createServer((req,res)=>{
     }
     assert.deepEqual(await read(),all)
     assert.deepEqual(errors,[])
-    console.log('All 120 stars, five trophies, five tablet layouts, save unchanged')
+    console.log('All 144 stars, six trophies, five tablet layouts, save unchanged')
     const fallback=await browser.newPage({serviceWorkers:'block'})
     await fallback.route('**/reading/worlds.js',r=>r.abort())
     await fallback.goto(url);await fallback.locator('.sky-link').nth(1).click()
-    assert.equal(await fallback.locator('.story-card').count(),40)
+    assert.equal(await fallback.locator('.story-card').count(),48)
     console.log('Classic fallback passed')
   }finally{await browser.close()}
 })().catch(e=>{console.error(e.stack.slice(0,1200));process.exitCode=1}).finally(()=>server.close())

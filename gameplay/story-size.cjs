@@ -67,17 +67,18 @@ const root = path.resolve(__dirname, '../docs');
             pane.scrollTop = pane.scrollHeight;
             if (pane.lastElementChild.getBoundingClientRect().bottom>pane.getBoundingClientRect().bottom) errors.push('unreachable');
           }
-          results.push({id:story.id,font:story.fact&&timed.font==='30px'?'35px':timed.font,   // true stories: 30px by design
+          results.push({id:story.id,font:story.words&&timed.font==='30px'?'35px':timed.font,   // true stories and Block Party: 30px by design
             overflow:timed.overflow,errors});
           get('.read-screen .icon-btn').click();
         }
         return results;
       });
-      assert.equal(result.length,40);
+      assert.equal(result.length,48);
       // 11-inch iPad, full screen: nothing scrolls. On smaller windows only the 100-word stories may.
       const roomy = width*height >= 1194*834;
       const long = new Set(['skysail','unlucky','picture','dolphin','stormtrack','mixup','raptor','machine',
-        'diamonds','obsidian','spaghetti','ocean','churchill','makegame','surtsey','mars']);
+        'diamonds','obsidian','spaghetti','ocean','churchill','makegame','surtsey','mars',
+        'creeper','firstnight','mcstart','grandma','denmark','digdown','farlands','roof']);
       const fonts = [...new Set(result.map(r=>r.font))];
       const scroll = result.filter(r=>r.overflow>0);
       console.log(width,height,fonts.join(','),scroll.length,'scrolling, worst overflow',Math.max(...result.map(r=>r.overflow)));

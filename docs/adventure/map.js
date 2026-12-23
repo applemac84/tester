@@ -54,7 +54,7 @@ window.ForgeAdventure = (() => {
       loot.push('🏆 '+w.name+' • '+w.prize);
     }
   }
-  function mount({app,h,state:s,levels,patternLabel,unlocked,sound,home,fallback,changeMode,play,camp,fight,loot,house,focus,victory}) {
+  function mount({app,h,state:s,levels,patternLabel,unlocked,sound,home,fallback,changeMode,giant,play,camp,fight,loot,house,focus,victory}) {
     if(chapter(levels.length-1)<0)return fallback();
     const el=(cls,...kids)=>h('div',{class:'am-'+cls},...kids);
     const btn=(cls,label,fn,...kids)=>h('button',{class:'am-'+cls,'aria-label':label,
@@ -89,7 +89,8 @@ window.ForgeAdventure = (() => {
     const left=arrow(-1,()=>step(-1),'Previous stop'), right=arrow(1,()=>step(1),'Next stop');
     const top=el('header',el('nav',btn('home','Home',home,'←'),btn('chapters','All chapters',menu,'Chapters')),
       el('heading',arrow(-1,()=>turn(-1),'Previous chapter'),title,arrow(1,()=>turn(1),'Next chapter')),counter);
-    const bottom=el('footer',mode,launch);
+    const giantSlot=el('giant');   // this chapter's giant boss (giant.js)
+    const bottom=el('footer',mode,giantSlot,launch);
     root.append(viewport,top,left,right,bottom,replay);
     const vehicles=['sub','kart','jeep'];
     const images=['monsters','rivet',...worlds.flatMap(w=>w.vehicle<3?[w.art+'-map']:
@@ -167,6 +168,7 @@ window.ForgeAdventure = (() => {
     function draw(transition){
       const token=++version, c=worlds.indexOf(world);
       root.dataset.art=world.art;
+      giantSlot.replaceChildren(giant?.(c)||'');
       title.replaceChildren(h('small',null,'CHAPTER '+(c+1)+'  /  '+worlds.length),world.name);
       counter.replaceChildren(monster(null),levels.filter(l=>s.bossWins[l.id]).length+' / '+levels.length);
       scene=el('scene');

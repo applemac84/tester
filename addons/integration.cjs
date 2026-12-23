@@ -262,6 +262,46 @@ const want = name => !only || only.includes(name)
       console.log("Home screen, today's path and Arcade passed")
     }
 
+    // ---- Giant bosses: asleep until a chapter is beaten, saved health, repairs, rewards ----
+    if (want('giant')) {
+      const p = await open(save({}, 14))                                       // Sky Islands beaten, Star Quest one short
+      assert.match(await p.innerText('.sky-giant'), /GIANT BOSS/)
+      await p.evaluate(() => window.WordForge.showAdventure({ focus: 9 }))
+      await p.click('.giant-map'); assert(!(await p.$('.giant-intro')), 'A sleeping giant must not fight')
+      await p.evaluate(() => { const say = window.WordForge.say; window.WordForge.say = w => { window.heard = w; return say(w) }; window.WordForgeExtras.showGiant('sky') })
+      await p.click('.giant-go')
+      // Give one right answer (or press Keep going)
+      const answer = () => p.evaluate(() => {
+        const keep = document.querySelector('.giant-banner .btn'); if (keep) return keep.click()
+        const w = window.heard, t = [...document.querySelectorAll('.giant-target')], L = window.WordForge.levels
+        if (document.querySelector('.giant-sentence')) return t.find(x => L.some(l => l.signals.some(s => s.options[0] === x.textContent && t.every(y => s.options.includes(y.textContent)))))?.click()
+        if (t.length) return t.find(x => x.textContent === w)?.click()
+        const boxes = document.querySelectorAll('.slot-box').length, n = document.querySelectorAll('.slot-box.full').length
+        const raw = L.flatMap(l => l.forge).find(r => r.replace(/[-|]/g, '') === w && r.split(/[-|]/).length === boxes)
+        if (raw) [...document.querySelectorAll('.tile:not(.used)')].find(x => x.textContent === raw.split(/[-|]/)[n])?.click()
+      })
+      const until = async (test, ms = 60000) => { const end = Date.now() + ms; while (!(await test())) { assert(Date.now() < end, 'Giant fight got stuck'); await answer(); await p.waitForTimeout(40) } }
+      const giant = async () => (await p.read()).giants?.sky || {}
+      await until(async () => (await giant()).hp <= 780)                       // a few hits, one of them a power strike
+      const hurt = (await giant()).hp
+      await p.click('.giant-top .icon-btn'); await p.waitForSelector('.sky-home')
+      await p.evaluate(() => window.WordForgeExtras.showGiant('sky'))
+      assert.match(await p.innerText('.giant-facts'), new RegExp(hurt + ' left'))   // leaving keeps its health low
+      await p.click('.giant-go'); await p.waitForSelector('.giant-area .speak-btn')
+      // Let it attack until Rivet needs repairs: health is not lost, and it never heals
+      await p.evaluate(() => { window.WordForgeExtras.giantSpeed = 60 })
+      await p.waitForSelector('.giant-banner.repair', { timeout: 20000 })
+      await p.evaluate(() => { window.WordForgeExtras.giantSpeed = 0.01 })
+      assert.equal((await giant()).hp, hurt); assert.equal((await giant()).repairs, 1)
+      const before = await p.read()
+      await until(async () => !!(await p.$('.giant-won')), 90000)
+      let s = await p.read()
+      assert.equal(s.chests.gold, before.chests.gold + 1); assert.equal(s.bank, before.bank + 50); assert.equal(s.giants.sky.wins, 1); assert.equal(s.giants.sky.hp, undefined)
+      await p.evaluate(() => window.WordForge.showHome()); assert(!(await p.$('.sky-giant')), 'A beaten giant leaves the home screen')
+      await p.done()
+      console.log('Giant bosses passed')
+    }
+
     // ---- Story questions and the 95% rule for a new best ----
     if (want('quiz')) {
       const run = (wpm, miss) => ({ t: +daysAgo(3), wpm, miss, sec: 50 })

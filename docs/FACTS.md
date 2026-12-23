@@ -19,3 +19,14 @@ obsidian trade ([Archaeology Magazine](https://archive.archaeology.org/online/ne
 [World History Encyclopedia](https://www.worldhistory.org/article/2060/obsidian-in-mesoamerica));
 Perseverance landing in February 2021 to look for signs of ancient life
 ([NASA](https://science.nasa.gov/mission/mars-2020-perseverance/)).
+
+# Sources for the true Minecraft stories (`blocks.js`)
+
+The other four stories in Block Party are made up.
+
+| Story | What was checked | Sources |
+|---|---|---|
+| The Monster Made by Mistake | creeper came from a pig model with its numbers mixed up, written directly in code, 2009 | [minecraft.net](https://www.minecraft.net/en-us/article/meet-creeper), [Wikipedia](https://en.wikipedia.org/wiki/Creeper_(Minecraft)) |
+| How Minecraft Began | Markus Persson, May 2009, about a week, first called Cave Game, best-selling game | [Mental Floss](https://www.mentalfloss.com/fun/video-games/15-fun-facts-about-minecraft), [Wikipedia](https://en.wikipedia.org/wiki/Markus_Persson), [EBSCO](https://ebsco.com/research-starters/history/minecraft-game) |
+| The Country Made of Blocks | Danish Geodata Agency, April 2014, full scale, two employees, damage repaired with grass and flowers | [CBC](https://amp.cbc.ca/news/world/minecraft-players-can-now-explore-denmark-1.2622403), [NBC](https://www.nbcnews.com/tech/video-games/denmark-recreates-itself-minecraft-official-map-data-n89991), [Guinness](https://www.guinnessworldrecords.com/world-records/117559-first-country-modelled-at-full-scale-in-a-videogame) |
+| The Longest Walk | Kurt J. Mac, March 2011 to October 2025, wolf, charity total over $478,000 | [PC Gamer](https://www.pcgamer.com/games/survival-crafting/it-took-14-years-for-a-streamer-to-walk-to-the-far-lands-in-minecraft-but-his-long-journey-is-finally-over), [Guinness](https://www.guinnessworldrecords.com/world-records/768724-most-money-raised-by-a-charity-walk-in-a-videogame-individual), [PCGamesN](https://www.pcgamesn.com/minecraft/far-lands-or-bust-ends-kurtjmac) |

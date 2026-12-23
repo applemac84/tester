@@ -258,3 +258,19 @@ takes section names (`node integration.cjs dash,reads`), so parts can run side b
   in any order, earn one Silver Chest a day. After that PLAY goes to the next level.
 - `sky/arcade.svg` is a simple icon and the backdrop is `action/neon.webp`: both can
   be replaced with finished art.
+
+## Giant bosses (`giant.js`, `giant.css`, v54)
+
+One per chapter (Mega Clank, Mega Storm King, Mega Tripod, Mega Colossus, Mega
+Mirrorbot, Mega Hippo), awake once every boss in its chapter is beaten. 900 health
+in three rounds: build words, tap the word you hear, fill the gap. No countdown:
+the giant charges an attack that a right answer stops; five hearts; three in a row
+powers up the next hit. It never heals, leaving saves its health, and each repair
+makes it slower. First win: Gold Chest and 50 blocks. Later: a Wood Chest once a day.
+Found on the map footer and, while one is waiting, on the home screen.
+Art `giant/giants.webp` is enlarged from the chapter bosses. Voices: `audio/giant-audio.js`.
+
+## Block Party (`blocks.js`, v54)
+
+Sixth story world: four true stories about Minecraft (sources in `FACTS.md`) and four
+funny ones about kids playing it. Fan-made, unofficial, and no Minecraft artwork.
