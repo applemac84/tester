@@ -46,21 +46,53 @@
   const theme = (g, screen) => window.ChapterPlay?.theme(app, last(g), screen);
 
   // ---------- the way in ----------
+  const issues = [
+    ['The bridge shakes!', 'Hold the line!', '#e74822'],
+    ['Thunder in space?', 'Ride the storm!', '#1565cf'],
+    ['The rails are hot!', 'Catch that train!', '#9236c9'],
+    ['A wave hits the sub!', 'Dive deeper!', '#007d91'],
+    ['Two tracks. One is fake!', 'Trust the wheels!', '#ce218a'],
+    ['The trees are moving!', 'Into the wild!', '#34821b']
+  ];
+  const tint = g => '--burst:' + issues[GIANTS.indexOf(g)][2];
+  function panel(index, caption, kind) {
+    return h('div', { class: 'issue-panel ' + kind },
+      h('div', { class: 'issue-art', 'aria-hidden': 'true',
+        style: 'background-position:' + [1,50,99][index % 3] + '% ' + [1,50,99][Math.floor(index / 3)] + '%' }),
+      h('b', null, caption));
+  }
   function intro(g) {
     WF.clear();
     theme(g, 'event');
     const s = saved(g), going = s.hp > 0;
-    app.appendChild(h('div', { class: 'giant-intro' },
-      h('div', { class: 'giant-tape' }, '⚠ GIANT BOSS ⚠ GIANT BOSS ⚠ GIANT BOSS ⚠ GIANT BOSS ⚠'),
-      pic(g, 'rise'),
+    const i = GIANTS.indexOf(g), [clue, call] = issues[i];
+    const go = h('button', { class: 'btn giant-go', onclick: () => fight(g) }, going ? 'Keep fighting!' : 'Fight!');
+    const skip = h('button', { class: 'issue-skip', onclick: () => {
+      const focus = document.activeElement === skip;
+      finish();
+      if (focus) go.focus();
+    } }, 'Skip intro »');
+    const page = h('div', { class: 'giant-intro issue', style: tint(g) },
+      h('header', null, h('b', null, 'Rivet vs. the Giants'), h('span', null, 'Issue #0' + (i + 1)), skip),
+      h('div', { class: 'issue-panels' }, panel(6, clue, 'clue'), panel(7, call, 'call'), panel(i, g.name, 'reveal')),
       h('div', { class: 'giant-card' },
-        h('h1', null, g.name),
-        h('div', { class: 'giant-facts' },
+        h('div', null, h('div', { class: 'giant-facts' },
           h('span', null, '❤️ ' + (going ? s.hp + ' left of ' : '') + HP), h('span', null, '3 rounds'), h('span', null, 'No countdown')),
-        h('p', null, 'Every right answer hits it. Get 3 in a row for a power strike!'),
-        h('div', { class: 'giant-actions' },
-          h('button', { class: 'btn giant-go', onclick: () => fight(g) }, going ? '⚔️ Keep fighting!' : '⚔️ Fight!'),
-          h('button', { class: 'btn secondary', onclick: () => WF.showAdventure({ focus: last(g) }) }, 'Not yet')))));
+          h('p', null, 'Get 3 right in a row to power up your next hit!')),
+        h('div', { class: 'giant-actions' }, go,
+          h('button', { class: 'btn secondary', onclick: () => WF.showAdventure({ focus: last(g) }) }, 'Not yet'))));
+    app.appendChild(page);
+    function finish() {
+      if (!page.isConnected || page.classList.contains('ready')) return;
+      page.classList.add('ready');
+      skip.hidden = true;
+    }
+    // No battle clock runs on this page. A resume opens directly on the complete spread.
+    if (going || matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
+    else {
+      page.classList.add('opening');
+      setTimeout(finish, 3600);
+    }
     WF.sfx([60, 52, 44, 38], 0.22, 'sawtooth', 0.12, 0.5);
     line(g.id);
   }
@@ -83,11 +115,11 @@
     const heartEl = h('div', { class: 'giant-hearts' }), comboEl = h('div', { class: 'giant-combo' });
     const body = pic(g), fx = h('div', { class: 'giant-fx' });
     const area = h('div', { class: 'giant-area boss-area' });
-    const screen = h('div', { class: 'giant-screen boss-screen' },
+    const screen = h('div', { class: 'giant-screen boss-screen', style: tint(g) },
       h('div', { class: 'giant-top' },
         h('button', { class: 'icon-btn', 'aria-label': 'Home', onclick: leave }, '🏠'),
         h('div', { class: 'giant-hp' }, hpFill, h('i'), h('i'), h('span', null, g.name), hpText)),
-      h('div', { class: 'giant-stage' }, h('div', { class: 'giant-body' }, body), fx,
+      h('div', { class: 'giant-stage' }, h('b', {class:'issue-round'}), h('div', { class: 'giant-body' }, body), fx,
         h('div', { class: 'giant-charge' }, chargeFill, h('span', null, 'ATTACK'))),
       h('div', { class: 'giant-side' }, h('div', { class: 'giant-mid' }, heartEl, comboEl), area));
     app.appendChild(screen);
@@ -104,6 +136,7 @@
       comboEl.textContent = combo >= 3 ? '⚡ POWER STRIKE READY!' : combo ? '⚡'.repeat(combo) + '·'.repeat(3 - combo) : '';
       comboEl.classList.toggle('ready', combo >= 3);
       screen.dataset.phase = phase + 1;
+      screen.querySelector('.issue-round').textContent = 'Round ' + (phase + 1) + ' / 3';
     }
     function pop(text, cls) {
       const el = h('div', { class: 'giant-pop ' + cls, style: `left:${30 + Math.random() * 40}%;top:${25 + Math.random() * 25}%` }, text);
@@ -147,7 +180,7 @@
       chargeFill.style.width = '0%';
       hp -= dmg;
       if (hp > 0) store();
-      pop('-' + dmg, power ? 'dmg power' : 'dmg');
+      pop((power ? 'POW! ' : '') + '-' + dmg, power ? 'dmg power' : 'dmg');
       bump(body, power ? 'crush' : 'ouch');
       if (power) { bump(screen, 'quake'); WF.sfx([220, 440, 880, 1320], 0.05, 'square', 0.09, 0.2); } else WF.beep('hit');
       draw();
@@ -261,7 +294,7 @@
         WF.beep('win');
         app.appendChild(h('div', { class: 'giant-intro giant-won' },
           h('div', { class: 'giant-confetti', 'aria-hidden': 'true' }, Array.from({ length: 36 }, (_, i) => h('i', { style: `left:${(i * 37) % 100}%;animation-delay:-${(i * 0.37) % 4}s;background:hsl(${i * 47},95%,62%)` }))),
-          pic(g, 'beaten'),
+          panel(8, 'Victory!', 'celebrate'),
           h('div', { class: 'giant-card' },
             h('h1', null, g.name + ' is down!'),
             h('div', { class: 'giant-facts' }, h('span', null, '⏱ ' + Math.floor(time / 60) + ':' + String(time % 60).padStart(2, '0')), h('span', null, '+' + blocks + ' 🧱'),
