@@ -60,3 +60,8 @@ Finished artwork can replace that file, or set `--land` for
 recording, and hint step 2 for 493 long words ("end... less"). Each part is
 cut from the way Michael says the whole word, so "py" in puppy says "pee", not
 "pie". `check-word-audio.cjs` expects both sets.
+
+## Silly or Sensible and story words (live in v58)
+
+Packs x09-x15 in `audio/word-extras.js`: 81 words from the newer Silly or Sensible
+sentences, and 524 story words that can come back for review (`docs/review.js`).

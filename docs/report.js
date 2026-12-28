@@ -41,6 +41,8 @@
     (s.log || []).forEach((e) => { if (/retry|no-match|wrong/.test(e.result || '') && e.word) help[e.word] = (help[e.word] || 0) + 1; });
     const helpList = Object.entries(help).sort((a, b) => b[1] - a[1]).slice(0, 24);
 
+    const back = window.WordReview?.lists(s) || { practising: [], learned: [] };
+    const words3 = (list) => h('div', { class: 'rp-words' }, list.map((w) => h('span', null, w)));
     const tile = (big, small) => h('div', { class: 'rp-tile' }, h('b', null, big), h('span', null, small));
     const section = (title, ...kids) => h('section', { class: 'rp-section' }, h('h2', null, title), ...kids);
     const table = (head, rows) => h('table', { class: 'rp-table' }, h('tr', null, head.map((x) => h('th', null, x))), rows.map((r) => h('tr', null, r.map((c) => h('td', null, String(c))))));
@@ -77,7 +79,10 @@
 
       section('Words that needed help',
         helpList.length ? h('div', { class: 'rp-words' }, helpList.map(([w, n]) => h('span', null, w + (n > 1 ? ' ×' + n : '')))) : h('p', null, 'None recorded yet.'),
-        h('p', { class: 'rp-note' }, 'Words where a hint was used, a grown-up asked for another try, or a word was misread in a timed story.')),
+        h('p', { class: 'rp-note' }, 'Words where a hint was used, a grown-up asked for another try, or a word was misread in a timed story.'),
+        back.practising.length || back.learned.length ? h('p', { class: 'rp-note' }, 'These words come back after 1, 3 and 7 days (spaced review). A word counts as learned after three visits without help.') : '',
+        back.learned.length ? [h('h3', null, 'Learned through review: ' + back.learned.length), words3(back.learned.slice(0, 24))] : '',
+        back.practising.length ? [h('h3', null, 'Still practising: ' + back.practising.length), words3(back.practising.slice(0, 24).map((e) => e.word))] : ''),
 
       section('Other reading games',
         table(['Game', 'Rounds', 'Best'], [

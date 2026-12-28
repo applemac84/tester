@@ -13,6 +13,8 @@ const server = http.createServer((req, res) => {
   const f = path.resolve(docs, relative)
   if (!f.startsWith(docs + path.sep) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { res.writeHead(404); res.end(); return }
   res.setHeader('content-type', types[path.extname(f).slice(1)] || 'application/octet-stream')
+  // The review test needs to know which task is on screen
+  if (relative === 'game.js') return res.end(fs.readFileSync(f, 'utf8').replace('stage.dataset.kind = t.type;', 'window.currentTask = t; stage.dataset.kind = t.type;'))
   res.end(fs.readFileSync(f))
 })
 const pad = n => String(n).padStart(2, '0')
@@ -90,7 +92,7 @@ const want = name => !only || only.includes(name)
           const silly = await p.evaluate(t => window.SILLY.find(x => x.t === t)?.s, text)
           assert.notEqual(silly, undefined, 'Sentence not found: ' + text)
           await p.click(silly ? '.silly-btn.silly' : '.silly-btn.sense')
-        } else if ((await p.innerText('.silly-prompt').catch(() => '')).includes('Which word')) {
+        } else if (await p.evaluate(() => document.querySelector('.silly-prompt')?.textContent.includes('Which word'))) {
           const text = (await p.innerText('.silly-sentence')).replace(/\s+/g, ' ').trim()
           const words = await p.evaluate(t => [].concat(window.SILLY.find(x => x.t === t).w), text)
           for (const s of await p.$$('.silly-sentence .w')) {
@@ -104,6 +106,10 @@ const want = name => !only || only.includes(name)
       const s = await p.read()
       assert.equal(s.silly.played, 1)
       assert(s.silly.best >= 8, 'All 8 answers were right')
+      // Sentences just seen wait: the next round has none of them.
+      assert.equal(s.silly.seen.length, 8)
+      const next = await p.evaluate(() => { window.WordForgeExtras.playSilly(); return document.querySelector('.silly-sentence').innerText.replace(/\s+/g, ' ').trim() })
+      assert(!(await p.evaluate(ids => ids.map(k => window.SILLY[k].t), s.silly.seen)).includes(next), 'Repeated straight away')
       await p.done()
       console.log('Silly or Sensible passed')
     }
@@ -439,6 +445,97 @@ const want = name => !only || only.includes(name)
     }
 
     // ---- Session timer sees the reading screens of every chapter theme ----
+    // ---- Words coming back: the 1, 3, 7 day schedule, then real levels with due words ----
+    if (want('review')) {
+      const p = await open(save({ hints: { cake: 3, made: 1, thought: 2 }, settings: { mode: 'together', sessionMinutes: 0, actionBreaks: false } }, 10))
+      const plan = await p.evaluate(() => {
+        const R = window.WordReview, s = { hints: { cake: 3, made: 1, zake: 9 } }, at = w => s.review[w] && [s.review[w].step, s.review[w].due, !!s.review[w].done]
+        R.seed(s, '2026-12-28')
+        const seeded = Object.keys(s.review)
+        R.miss(s, 'light', '2026-12-30'); const steps = [at('light')]
+        R.pass(s, 'light', '2026-12-30'); steps.push(at('light')) // not due yet: no change
+        R.pass(s, 'light', '2026-12-31'); steps.push(at('light'))
+        R.miss(s, 'light', '2027-01-03'); steps.push(at('light')) // needed help again
+        for (const d of ['2027-01-04', '2027-01-07', '2027-01-14']) { R.pass(s, 'light', d); steps.push(at('light')) }
+        R.miss(s, 'suddenly', '2027-01-01'); R.miss(s, 'zake', '2027-01-01'); R.miss(s, 'the', '2027-01-01'); R.miss(s, 'churchill', '2027-01-01')
+        return { seeded, steps, kept: Object.keys(s.review), learned: R.lists(s).learned, story: R.due(s, '2027-02-01', 9).find(x => x.word === 'suddenly') }
+      })
+      assert.deepEqual(plan.seeded, ['cake'], 'Starts from words that needed help twice, never made-up ones')
+      assert.deepEqual(plan.steps, [[0, '2026-12-31', false], [0, '2026-12-31', false], [1, '2027-01-03', false], [0, '2027-01-04', false], [1, '2027-01-07', false], [2, '2027-01-14', false], [3, '2027-01-14', true]])
+      assert.deepEqual(plan.kept.sort(), ['cake', 'light', 'suddenly'], 'No made-up, tiny or place names')
+      assert.deepEqual(plan.learned, ['light'])
+      assert.deepEqual(plan.story, { word: 'suddenly', plain: true, type: 'read' })
+
+      // Plays one level. help: words to use a hint on. retry: words a grown-up asks to hear again.
+      const play = async (index, { help = [], retry = [] } = {}) => {
+        await p.evaluate(i => { window.currentTask = null; window.WordForge.playLevel(i) }, index)
+        const seen = []
+        for (let n = 0; n < 40; n++) {
+          await p.waitForFunction(prev => window.currentTask && window.currentTask !== prev.t && document.querySelector('.stage')?.children.length || document.querySelector('.boss-screen, .victory, .level-done'), await p.evaluateHandle(() => ({ t: window.lastTask })), { timeout: 20000 })
+          const t = await p.evaluate(() => { if (window.currentTask === window.lastTask) return null; window.lastTask = window.currentTask; const t = window.currentTask; return { type: t.type, word: t.word, plain: t.plain, answer: t.signal?.options[0] } })
+          if (!t) break
+          const word = t.word?.replace(/[-|]/g, '')
+          seen.push({ ...t, word: word || t.answer })
+          if (help.includes(word)) await p.locator('.stage button:has-text("Hint")').click({ force: true })
+          if (t.type === 'signal') await p.locator('.option', { hasText: new RegExp('^' + t.answer + '$') }).click({ force: true })
+          else if (t.type === 'read' || t.type === 'creature') {
+            if (retry.includes(word)) await p.locator('.stage button:has-text("Try again")').click({ force: true })
+            await p.locator('.stage button:has-text("Got it")').click({ force: true })
+          } else {
+            const target = t.word.split(/[-|]/)
+            for (let i = 0; i < target.length; i++) {
+              if ((await p.locator('.slot-box').nth(i).innerText()) !== target[i] && t.type === 'chain') await p.locator('.slot-box').nth(i).click({ force: true })
+            }
+            for (let i = 0; i < target.length; i++) {
+              if ((await p.locator('.slot-box').nth(i).innerText()) === target[i]) continue
+              const k = await p.$$eval('.tile', (els, c) => els.findIndex(e => !e.classList.contains('used') && e.textContent === c), target[i])
+              await p.locator('.tile').nth(k).click({ force: true })
+            }
+          }
+          if (seen.length === await p.evaluate(() => document.querySelectorAll('.bridge .slot').length)) break
+        }
+        // The last word counts once Michael has finished saying it
+        await p.waitForFunction(() => { const s = [...document.querySelectorAll('.bridge .slot')]; return s.every(x => x.classList.contains('filled')) }, null, { timeout: 15000 })
+        return seen
+      }
+      const today = dayKey(new Date()), plus = n => { const d = new Date(); d.setDate(d.getDate() + n); return dayKey(d) }
+      // First level ever: the older hint counts start the schedule, and both words come straight back.
+      let seen = await play(9)
+      const total = seen.length
+      for (const w of ['cake', 'thought']) assert.equal(seen.filter(t => t.word === w).length, 1, w + ' came back once')
+      let r = (await p.read()).review
+      assert.deepEqual([r.cake, r.thought], [{ step: 1, due: plus(3) }, { step: 1, due: plus(3) }])
+      assert(!r.made, 'One old hint is not enough to join')
+      // Nothing due: a normal level of the same length.
+      seen = await play(9)
+      assert(!seen.some(t => t.word === 'thought'), 'Not back before it is due')
+      // Due again, with a story word and a fourth word that must wait its turn.
+      await p.evaluate(([d, old]) => {
+        const s = window.WordForge.state
+        s.review = { cake: { step: 1, due: old }, suddenly: { step: 2, due: d }, thought: { step: 1, due: d }, light: { step: 2, due: d } }
+        window.WordForge.save()
+      }, [today, plus(-2)])
+      seen = await play(5, { help: ['thought'], retry: ['cake'] })
+      const back = seen.filter(t => ['cake', 'suddenly', 'thought', 'light'].includes(t.word) && t.type === 'read')
+      assert.equal(back.length, 3, 'Three words at most')
+      assert.deepEqual([...new Set(back.map(t => t.word))].sort(), ['cake', 'suddenly', 'thought'].sort())
+      r = (await p.read()).review
+      assert.deepEqual(r.cake, { step: 0, due: plus(1) }, 'Try again starts a word over')
+      assert.deepEqual(r.thought, { step: 0, due: plus(1) }, 'A hint starts a word over')
+      assert.equal(r.suddenly.done, today, 'The third clean visit is learned')
+      assert.equal(r.light.step, 2, 'The fourth word waits')
+      assert(Math.abs(seen.length - total) <= 2, 'Level length changed: ' + total + ' to ' + seen.length)
+      // Everything the save holds must pass the backup check, and the parent sees it.
+      await p.evaluate(() => window.WordForge.showParent())
+      const card = await p.innerText('#words-back')
+      assert.match(card, /cake · 0\/3 · tomorrow/); assert.match(card, /light · 2\/3 · next level/); assert.match(card, /Learned: 1 · suddenly/)
+      await p.evaluate(() => window.WordForgeExtras.showReport())
+      const report = await p.innerText('.rp-paper')
+      assert.match(report, /Learned through review: 1/); assert.match(report, /Still practising: 3/)
+      await p.done()
+      console.log('Words coming back passed (' + total + ' tasks a level)')
+    }
+
     if (want('screens')) {
       const p = await open(save({}, 23))
       const levels = await p.evaluate(() => window.WordForge.levels.length)

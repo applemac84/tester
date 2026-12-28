@@ -292,3 +292,23 @@ Seventh story world: eight funny stories grown from Silly or Sensible sentences 
 player laughed at (the goat in sunglasses, the dancing pet rock...). Short, easy
 sentences and lots of talking, for speed and re-reading. Audio: `audio/silly-audio.js`.
 Seven worlds: cup counts now show in the trophy window, not on the tabs.
+
+## Words coming back (`review.js`, v58)
+
+Spaced review. A word joins when he uses a hint on it, a grown-up taps **Try again**,
+or it is marked missed after a story. It returns the next day, 3 days later, then a
+week later. Each clean visit moves it on; help starts it over; three clean visits
+and it is learned. `playLevel` mixes up to 3 due words into a level (they replace
+other tasks, so a level keeps its length). First visit is a build, later ones reading.
+
+- Saved in `state.review` as `{ word: { step, due, done? } }`, created on the first
+  level played. It starts from words with 2 or more old hints, 3 a day.
+- Story words with no blocks come back as reading only. Names, made-up words and
+  words under 4 letters are left out. `check-word-audio.cjs` expects a recording for
+  every word that can come back (packs x10-x15 in `audio/word-extras.js`), so new
+  stories need their new words recorded.
+- The parent screen (**Words coming back**) and the teacher report list both groups.
+- Test: `node addons/integration.cjs review`.
+
+Silly or Sensible has 104 sentences. `silly.seen` holds the last 64 shown, and those
+wait until the others have had a turn.

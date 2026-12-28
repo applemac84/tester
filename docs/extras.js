@@ -159,9 +159,14 @@
   const sillyWords = (item) => (item.w == null ? null : [].concat(item.w).map(norm));
   function playSilly() {
     const bank = window.SILLY || [];
-    const silly = shuffle(bank.filter((x) => x.s)).slice(0, ROUND / 2);
-    const sensible = shuffle(bank.filter((x) => !x.s)).slice(0, ROUND / 2);
-    const round = shuffle(silly.concat(sensible));
+    // Sentences from his last few rounds wait until the others have had a turn.
+    const seen = Array.isArray(S().silly?.seen) ? S().silly.seen : [];
+    const choose4 = (s) => {
+      const list = shuffle(bank.map((x, k) => k).filter((k) => !!bank[k].s === s));
+      return list.filter((k) => !seen.includes(k)).concat(list.filter((k) => seen.includes(k))).slice(0, ROUND / 2);
+    };
+    const ids = choose4(true).concat(choose4(false));
+    const round = shuffle(ids.map((k) => bank[k]));
     let i = 0, score = 0, bonus = 0, askedWord = 0;
     const scoreEl = h('div', { class: 'silly-score' });
     const setScore = () => { scoreEl.textContent = `🎯 ${score + bonus}`; };
@@ -251,7 +256,7 @@
       const prev = (S().silly && S().silly.best) || 0;
       const best = total > prev;
       WF.commit({ ...S(), bank: S().bank + blocks, earned: S().earned + blocks,
-        silly: { best: Math.max(prev, total), played: ((S().silly && S().silly.played) || 0) + 1 } });
+        silly: { best: Math.max(prev, total), played: ((S().silly && S().silly.played) || 0) + 1, seen: ids.concat(seen).slice(0, 64) } });
       setTimeout(() => { WF.track('silly'); window.WordForgeExtras.pathStep('game'); }, 0);   // after the results screen, so the quest voice isn't cut off
       WF.beep(best ? 'win' : 'good');
       screen(

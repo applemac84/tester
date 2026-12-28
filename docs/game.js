@@ -95,9 +95,10 @@
     for (const key of ['completed','hints','collection','chests','bossWins']) {
       if (key in s) check(obj(s[key]) && Object.values(s[key]).every(count));
     }
-    for (const key of ['equipped','battles','comebacks','bossBest','reads','streak','giants','action','sessionLog','quiz','recent','session','arcade','path','silly','dash']) {
+    for (const key of ['equipped','battles','comebacks','bossBest','reads','streak','giants','action','sessionLog','quiz','recent','session','arcade','path','silly','dash','review']) {
       if (key in s) check(obj(s[key]));
     }
+    for (const e of Object.values(s.review || {})) check(obj(e) && count(e.step) && text(e.due) && (!('done' in e) || text(e.done)));
     for (const key of ['playerName','mode','voiceURI','voiceName']) {
       if (key in s.settings) check(text(s.settings[key]));
     }
@@ -178,10 +179,13 @@
     save();
   }
   let taskHinted = false;   // did the current task use a hint?
+  let taskRetried = false;  // did a grown-up ask him to try the word again?
+  const comeBack = (word) => window.WordReview?.miss(state, word, dayKey()); // spaced review (review.js)
   function addHint(word) {
     taskHinted = true;
     if (!word) return;
     state.hints[word] = (state.hints[word] || 0) + 1;
+    comeBack(word);
     save();
   }
   function earn(n) { state.bank += n; state.earned += n; save(); }
@@ -799,15 +803,18 @@
   // ------------------------------------------------------------------
   // Word with hint ladder: 1) split + highlight  2) pattern sound  3) word
   // ------------------------------------------------------------------
-  function hintWord(raw, level) {
+  // plain: a story word with no blocks. It has no pattern to point at, so the hints
+  // are the word said slowly, then the word.
+  function hintWord(raw, level, plain) {
     const chunks = chunksOf(raw);
-    const found = levelForWord(chunks, level);
+    const found = plain ? { idx: [] } : levelForWord(chunks, level);
     const syl = sylStarts(raw);
     const el = h('div', { class: 'big-word' }, chunks.map((c, i) => h('span', { class: 'chunk' + (found.idx.includes(i) ? ' pat' : '') + (syl.has(i) ? ' syl' : '') }, c)));
     let step = 0;
     const next = async () => {
       step = Math.min(step + 1, 3);
       addHint(wordOf(raw));
+      if (plain) return say(raw, step === 1 ? 0.6 : undefined);
       el.classList.add('split');
       if (step === 1) beep('pop');
       // two-part words: hear each part; one-part words: hear the pattern sound
@@ -1149,7 +1156,7 @@
       rec.runs = rec.runs.slice(0, 20);
       rec.best = isBest ? wpm : prevBest;
       state.reads[story.id] = rec;
-      missed.forEach((i) => { const k = norm(words[i]); if (k) state.hints[k] = (state.hints[k] || 0) + 1; });
+      missed.forEach((i) => { const k = norm(words[i]); if (k) { state.hints[k] = (state.hints[k] || 0) + 1; comeBack(k); } });
       const gain = 4 + (isBest && prevBest ? 6 : 0);
       earn(gain);
       if (isBest && prevBest) state.chests.wood++;
@@ -1887,9 +1894,9 @@
     const prev = index > 0 ? DATA.levels[index - 1] : null;
 
     // Variety between runs: words, chain, creatures and sentences from his last run
-    // of this level go to the back of the queue; a word he has needed help with
-    // comes back; the review word can come from any earlier level; and the task
-    // order is mixed (chain steps stay together). More words live in variety.js.
+    // of this level go to the back of the queue; up to 3 words he has needed help
+    // with come back when they are due (review.js), otherwise one review word comes
+    // from any earlier level; and the task order is mixed (chain steps stay together). More words live in variety.js.
     const memo = state.recent || (state.recent = {});
     const last = memo[level.id] || {};
     const freshFirst = (list, seenList, key = (x) => x) => {
@@ -1899,17 +1906,20 @@
     const chains = (level.chains || (level.chain ? [level.chain] : [])).filter((c) => c.length >= 2);
     const chain = chains.length ? freshFirst(chains, [last.chain], (c) => c.join())[0] : null;
     const nBuild = chain ? 3 : 5, nRead = 3;
-    let pool = freshFirst(level.forge, last.words);
+    window.WordReview?.seed(state, dayKey());
+    const back = window.WordReview?.due(state, dayKey(), 3) || [];
+    const backWords = new Set(back.map((b) => wordOf(b.word)));
+    const pool = freshFirst(level.forge, last.words).filter((w) => !backWords.has(wordOf(w)));
     const helped = (w) => state.hints[wordOf(w)] || 0;
-    const tricky = level.forge.filter((w) => helped(w) >= 2).sort((a, b) => helped(b) - helped(a))[0];
-    if (tricky) pool = [tricky].concat(pool.filter((w) => w !== tricky));
-    const buildWords = pool.slice(0, nBuild);
-    const readWords = pool.slice(nBuild, nBuild + nRead);
+    // Words coming back take the review slot first, then one reading and one building slot.
+    const buildWords = pool.slice(0, nBuild - (back.length > 2 ? 1 : 0));
+    const readWords = pool.slice(nBuild, nBuild + nRead - (back.length > 1 ? 1 : 0));
     const earlier = DATA.levels.slice(0, index).filter((l) => !l.locked);
-    if (earlier.length) {
+    if (back.length) { /* the due words are added below */ }
+    else if (earlier.length) {
       // closer levels are more likely; words he needed help with are preferred half the time
       const lv = earlier[earlier.length - 1 - Math.floor(Math.random() ** 2 * earlier.length)];
-      const hard = lv.forge.filter(helped);
+      const hard = lv.forge.filter((w) => helped(w) && !window.WordReview?.learned(state, wordOf(w)));
       buildWords.push(hard.length && Math.random() < 0.5 ? pick(hard, 1)[0] : pick(lv.forge, 1)[0]);
     } else buildWords.push(pool[nBuild + nRead] || pool[0]);
     const creatures = freshFirst(level.creatures, last.creatures).slice(0, 2);
@@ -1921,6 +1931,7 @@
     const rest = shuffle([].concat(
       buildWords.slice(1).map((w) => ({ type: 'forge', word: w, level })),
       readWords.map((w) => ({ type: 'read', word: w, level })),
+      back.map((b) => ({ type: b.type, word: b.word, plain: b.plain, level })),
       creatures.map((w, i) => ({ type: 'creature', word: w, level, seed: Math.floor(Math.random() * 100) + i })),
       signals.map((s) => ({ type: 'signal', signal: s, level }))));
     if (chain) {
@@ -1980,13 +1991,14 @@
     };
 
     const runTask = (t) => {
-      taskHinted = false;
+      taskHinted = taskRetried = false;
       stage.dataset.kind = t.type;
       stage.innerHTML = '';
       let used = false; // a task can only count once, even if a button is tapped twice
       const once = () => {
         if (used || !stage.isConnected) return;
         used = true;
+        if (!taskHinted && !taskRetried && t.word && t.type !== 'creature') window.WordReview?.pass(state, wordOf(t.word), dayKey());
         track([{ forge: 'build', chain: 'build', read: 'read', creature: 'creature', signal: 'signal' }[t.type]].concat(taskHinted ? [] : ['clean']));
         advance();
       };
@@ -2448,7 +2460,7 @@
   // Grown-up listens and taps ✓. The word to read is shown big.
   function taskGrownUpCheck(stage, t, advance, o) {
     const word = wordOf(t.word);
-    const hw = hintWord(t.word, t.level);
+    const hw = hintWord(t.word, t.level, t.plain);
     const fb = h('div', { class: 'feedback' });
     let tries = 0;
     const controls = h('div', { class: 'row' },
@@ -2459,6 +2471,8 @@
       } }, '✓ Got it'),
       h('button', { class: 'btn secondary', onclick: () => {
         tries++;
+        taskRetried = true;
+        comeBack(word);
         logAttempt({ word, heard: '', result: 'parent-retry:' + o.kind, hints: hw.step, tries });
         beep('pop'); fb.className = 'feedback warn'; fb.textContent = 'Try again! Tap 💡 if you want help.';
       } }, '↻ Try again'),
@@ -2477,7 +2491,7 @@
   // Optional (parent screen): the iPad's speech-to-text listens.
   function taskSpeechCheck(stage, t, advance) {
     const word = wordOf(t.word);
-    const hw = hintWord(t.word, t.level);
+    const hw = hintWord(t.word, t.level, t.plain);
     const fb = h('div', { class: 'feedback' });
     const heard = h('div', { class: 'heard' });
     const controls = h('div', { class: 'row' });
@@ -2526,7 +2540,7 @@
   // Record yourself, hear yourself, hear the real thing, decide.
   function taskSayAndCheck(stage, t, advance, o) {
     const word = wordOf(t.word);
-    const hw = hintWord(t.word, t.level);
+    const hw = hintWord(t.word, t.level, t.plain);
     const fb = h('div', { class: 'feedback' });
     const controls = h('div', { class: 'row' });
     let myClip = null;
@@ -2556,7 +2570,7 @@
       fb.textContent = 'Did they match?';
       controls.append(
         h('button', { class: 'btn', onclick: () => { logAttempt({ word, heard: '', result: 'self-match:' + o.kind, hints: hw.step }); beep('good'); advance(); } }, '✓ Matched'),
-        h('button', { class: 'btn secondary', onclick: () => { logAttempt({ word, heard: '', result: 'self-retry:' + o.kind, hints: hw.step }); fb.textContent = ''; step1(); } }, '↻ Try again'),
+        h('button', { class: 'btn secondary', onclick: () => { taskRetried = true; comeBack(word); logAttempt({ word, heard: '', result: 'self-retry:' + o.kind, hints: hw.step }); fb.textContent = ''; step1(); } }, '↻ Try again'),
         myClip ? h('button', { class: 'btn ghost', onclick: () => playBlob(myClip) }, 'Hear me again') : ''
       );
     }
@@ -2830,6 +2844,13 @@
     const hintRows = Object.entries(state.hints).sort((a, b) => b[1] - a[1]).slice(0, 20);
     const hints = h('div', { class: 'card' }, h('h3', null, 'Words that needed hints'),
       hintRows.length ? h('div', { class: 'test-words' }, hintRows.map(([w, n]) => h('span', { class: 'chip' }, `${w} · ${n}`))) : h('p', null, 'None yet.'));
+    const back = window.WordReview?.lists(state) || { practising: [], learned: [] };
+    const dueLabel = (d) => d <= dayKey() ? 'next level' : d === window.WordReview.addDays(dayKey(), 1) ? 'tomorrow' : 'in ' + daysBetween(dayKey(), d) + ' days';
+    const coming = h('div', { class: 'card', id: 'words-back' }, h('h3', null, 'Words coming back'),
+      h('p', null, 'Words he needed help with return the next day, 3 days later, then a week later, up to 3 in a level. Three times without help and a word is learned.'),
+      back.practising.length ? h('div', { class: 'test-words' }, back.practising.slice(0, 30).map((e) => h('span', { class: 'chip' }, `${e.word} · ${e.step}/${window.WordReview.visits} · ${dueLabel(e.due)}`))) : h('p', null, 'Nothing waiting right now.'),
+      back.practising.length > 30 ? h('p', null, `and ${back.practising.length - 30} more`) : '',
+      h('p', null, h('b', null, `Learned: ${back.learned.length}`), back.learned.length ? ' · ' + back.learned.slice(0, 40).join(', ') : ''));
 
     const resultLabel = (r) => {
       if (r.startsWith('parent-yes')) return h('span', { class: 'ok' }, 'grown-up ✓');
@@ -2911,7 +2932,7 @@
         h('p', null, 'Pick the reading voice, and record your own phonics sounds, announcer lines, boss intros and stories.'),
         h('button', { class: 'btn secondary small', onclick: showVoiceStudio }, '🎙 Voices & sounds')),
       window.ForgeCloud?.card(), data,
-      progress, reads, hints, log, settings, extras().parentCards?.() || '', bonus, micTestCard()));
+      progress, reads, coming, hints, log, settings, extras().parentCards?.() || '', bonus, micTestCard()));
     window.wordAudio?.update();
   }
 
