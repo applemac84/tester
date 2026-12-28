@@ -143,6 +143,7 @@
       const mult = combo >= 6 ? 3 : combo >= 3 ? 2 : 1;
       score += mult;
       scoreEl.textContent = String(score);
+      window.WordForgeExtras.comicHit?.(scoreEl, 'Pow!');
       scoreEl.classList.remove('bump'); void scoreEl.offsetWidth; scoreEl.classList.add('bump');
       comboEl.textContent = combo >= 2 ? `🔥 COMBO ×${combo}` + (mult > 1 ? `  (${mult} points a word!)` : '') : '';
       comboEl.className = 'dash-combo' + (mult > 1 ? ' hot' : '');

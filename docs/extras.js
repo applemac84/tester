@@ -169,7 +169,13 @@
     const round = shuffle(ids.map((k) => bank[k]));
     let i = 0, score = 0, bonus = 0, askedWord = 0;
     const scoreEl = h('div', { class: 'silly-score' });
-    const setScore = () => { scoreEl.textContent = `🎯 ${score + bonus}`; };
+    let shown = 0;
+    const setScore = () => {
+      scoreEl.textContent = '🎯 ' + (score + bonus);
+      scoreEl.removeAttribute('data-impact');
+      if (score + bonus > shown) requestAnimationFrame(() => window.WordForgeExtras.comicHit?.(scoreEl, 'Bam!'));
+      shown = score + bonus;
+    };
 
     function screen(...kids) {
       WF.clear();

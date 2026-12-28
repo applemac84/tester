@@ -104,7 +104,7 @@
     stage.appendChild(box);
     const g = { field, prompt, score: 0, miss: 0, sp: 1, over: false, timers: [], raf: 0,
       alive: () => !g.over && box.isConnected,
-      showScore() { scoreEl.textContent = String(g.score); },
+      showScore() { scoreEl.textContent = String(g.score); if (stage.dataset.arcade) X.comicHit?.(scoreEl, type === 'grid' ? 'Zap!' : 'Pow!'); },
       right() { g.score++; g.showScore(); g.sp = clamp(g.sp + 0.06, 0.6, 1.6); WF.sfx([700, 940], 0.01, 'square', 0.06, 0.07); },
       wrong() { g.miss++; g.sp = clamp(g.sp - 0.12, 0.6, 1.6); WF.beep('bad'); },
       later(fn, ms) { g.timers.push(setTimeout(() => { if (g.alive()) fn(); }, ms)); },
@@ -388,6 +388,7 @@
     const next = WF.levels.findIndex((l) => !S().completed[l.id]);
     const lvIndex = next < 0 ? WF.levels.length - 1 : Math.max(0, next - 1);   // his latest finished level
     const stage = h('div', { class: 'stage', 'data-kind': 'action' });
+    if (exit === X.showArcade) stage.dataset.arcade = type;
     app.appendChild(h('div', { class: 'topbar' }, h('button', { class: 'icon-btn', 'aria-label': 'Home', onclick: () => WF.showHome() }, '🏠'), h('div'), WF.bankPill()));
     app.appendChild(stage);
     if (window.ChapterPlay) {

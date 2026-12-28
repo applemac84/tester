@@ -3,7 +3,7 @@
 const VERSION = 'word-forge-v60';
 const FILES = [
   './',
-  'index.html',
+  'index.html', 'comic/panels.webp', 'comic/bangers.woff2',
   'style.css',
   'game.js', 'backup.js', 'firebase-config.js', 'firebase-client.js',
   'review.js', 'adapt.js', 'passages.js', 'reading/worlds.js', 'reading/worlds.css',

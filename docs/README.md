@@ -267,8 +267,8 @@ takes section names (`node integration.cjs dash,reads`), so parts can run side b
   The mid-level action break doesn't count.
 - Today's path: PLAY leads to a level, then a story, then an Arcade game. All three,
   in any order, earn one Silver Chest a day. After that PLAY goes to the next level.
-- `sky/arcade.svg` is a simple icon and the backdrop is `action/neon.webp`: both can
-  be replaced with finished art.
+- The Comic Book Arcade uses one offline sheet (`comic/panels.webp`) for all five games.
+  Bangers is bundled under the SIL Open Font License (`comic/Bangers-LICENSE.txt`).
 
 ## Giant bosses (`giant.js`, `giant.css`, v54)
 
