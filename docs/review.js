@@ -31,7 +31,8 @@ window.WordReview = (() => {
   // Longer words from stories and sentences. Names and very short words are left out.
   function storyWords(D) {
     const seen = new Set(), names = new Set(), lower = new Set();
-    const texts = D.stories.map((s) => s.text).concat(D.levels.flatMap((l) => l.signals.map((s) => s.text)));
+    const texts = D.stories.map((s) => s.text).concat(D.levels.flatMap((l) => l.signals.map((s) => s.text)),
+      Object.values(window.PASSAGES || {}).flat().flatMap((p) => [p.t, p.q]));
     for (const text of texts) {
       let start = true;
       for (const token of text.split(/\s+/)) {

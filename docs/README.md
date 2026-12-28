@@ -312,3 +312,23 @@ other tasks, so a level keeps its length). First visit is a build, later ones re
 
 Silly or Sensible has 104 sentences. `silly.seen` holds the last 64 shown, and those
 wait until the others have had a turn.
+
+## Adaptive difficulty (`adapt.js`, `passages.js`, v60)
+
+Three quiet tiers for each spelling pattern, judged by sound as well as spelling: *ea* in
+*team* and *ea* in *bread* are separate skills (see `SPLIT`).
+
+- **Evidence** is the first try at a word in a level. A hint, a second try or a wrong build
+  counts as needing help. Boss fights, stories and mini-games are not evidence.
+- **Up:** three rounds of five in a row with at most one miss, at least 6 different words and
+  at least 6 answers the game checked itself. If the last 40 tries overall are 95% right, one
+  perfect round moves a pattern he is new to up to stretch. **Down:** one round with two or more misses.
+- **Stretch:** longer words first, 4 look-alike spare blocks, and one building word becomes a
+  short untimed passage with a question. **Extra practice:** easier words, 2 spare blocks, and
+  the review slot stays on this pattern.
+- **Never changes:** blocks earned, level length, boss rules, and words coming back.
+- `SOUNDS_SAME` keeps out spare blocks that would spell a word with the same sound
+  (*night* for *knight*), at every tier and in boss fights.
+- Saved in `state.adapt`, checked by `parseBackup`, included in cloud backups. The parent
+  screen card **Reading challenge** shows the tiers and has the off switch.
+- After editing `passages.js`, run `node check-word-audio.cjs`.

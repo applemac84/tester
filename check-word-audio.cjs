@@ -21,7 +21,7 @@ require('./docs/variety.js');
 require('./docs/audio/word-index.js');
 require('./docs/audio/word-extras.js');
 require('./docs/silly.js');
-for (const f of ['stories2', 'stories3', 'facts', 'blocks', 'sillystories', 'review']) require('./docs/' + f + '.js');
+for (const f of ['stories2', 'stories3', 'facts', 'blocks', 'sillystories', 'passages', 'review']) require('./docs/' + f + '.js');
 loadChapters('audio');
 
 const expected = new Set();
@@ -41,6 +41,9 @@ for (const level of window.GAME_DATA.levels) {
 
 // Silly or Sensible: any word can be tapped to hear it
 for (const { t } of window.SILLY) for (const word of t.toLowerCase().match(/[a-z']+/g)) expected.add(word);
+
+// Short passages: any word in the passage or its question can be tapped
+for (const { t, q } of Object.values(window.PASSAGES).flat()) for (const word of (t + ' ' + q).toLowerCase().match(/[a-z']+/g)) expected.add(word);
 
 // Story words can come back for review (review.js), so each needs a recording
 for (const word of window.WordReview.storyWords(window.GAME_DATA)) expected.add(word);

@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(docs + path.sep) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { res.writeHead(404); res.end(); return }
   res.setHeader('content-type', types[path.extname(f).slice(1)] || 'application/octet-stream')
   // The review test needs to know which task is on screen
-  if (relative === 'game.js') return res.end(fs.readFileSync(f, 'utf8').replace('stage.dataset.kind = t.type;', 'window.currentTask = t; stage.dataset.kind = t.type;'))
+  if (relative === 'game.js') return res.end(fs.readFileSync(f, 'utf8').replace('stage.dataset.kind = t.type;', 'window.currentTask = t; stage.dataset.kind = t.type;').replace('window.ForgeCloud?.connect({', 'window.testParse = parseBackup; window.ForgeCloud?.connect({'))
   res.end(fs.readFileSync(f))
 })
 const pad = n => String(n).padStart(2, '0')
@@ -447,7 +447,7 @@ const want = name => !only || only.includes(name)
     // ---- Session timer sees the reading screens of every chapter theme ----
     // ---- Words coming back: the 1, 3, 7 day schedule, then real levels with due words ----
     if (want('review')) {
-      const p = await open(save({ hints: { cake: 3, made: 1, thought: 2 }, settings: { mode: 'together', sessionMinutes: 0, actionBreaks: false } }, 10))
+      const p = await open(save({ hints: { cake: 3, made: 1, thought: 2 }, settings: { mode: 'together', adaptive: false, sessionMinutes: 0, actionBreaks: false } }, 10))
       const plan = await p.evaluate(() => {
         const R = window.WordReview, s = { hints: { cake: 3, made: 1, zake: 9 } }, at = w => s.review[w] && [s.review[w].step, s.review[w].due, !!s.review[w].done]
         R.seed(s, '2026-12-28')
@@ -560,6 +560,126 @@ const want = name => !only || only.includes(name)
       assert.match(report, /Learned through review: 1/); assert.match(report, /Still practising: 3/)
       await p.done()
       console.log('Words coming back passed (' + total + ' tasks a level)')
+    }
+
+    // ---- Adaptive difficulty: the rules, then real levels at each tier ----
+    if (want('adapt')) {
+      const p = await open(save({ settings: { mode: 'together', sessionMinutes: 0, actionBreaks: false } }, 47))
+      const rules = await p.evaluate(() => {
+        const A = window.Adapt, L = Object.fromEntries(window.WordForge.levels.map(l => [l.id, l])), out = {}
+        const fresh = () => ({ settings: {} })
+        const words = L.ai.forge.filter(w => A.skillOf(w, L.ai) === 'ai')
+        const tries = (s, marks, checked = true) => { [...marks].forEach((m, i) => A.record(s, words[i % words.length], L.ai, m === '1', checked)); return s.adapt.skills.ai.tier }
+        out.sounds = ['t-ea-m', 'b-r-ea-d', 's-n-ow', 'c-ow', 's-ou-p', 't-ou-ch'].map(w => A.skillOf(w))
+        out.three = tries(fresh(), '111')
+        out.ten = tries(fresh(), '1'.repeat(10))
+        out.fifteen = tries(fresh(), '1'.repeat(15))
+        out.oneSlip = tries(fresh(), '111110111111111')
+        out.twoSlips = tries(fresh(), '111110111111110')
+        out.rough = tries(fresh(), '11001')
+        out.upThenRough = tries(fresh(), '1'.repeat(15) + '01101')
+        out.floor = tries(fresh(), '0'.repeat(20))
+        out.ticksOnly = tries(fresh(), '1'.repeat(30), false)
+        let s = fresh(); for (let i = 0; i < 15; i++) A.record(s, 'r-ai-n', L.ai, true, true)
+        out.sameWord = s.adapt.skills.ai.tier
+        // A long strong record: one perfect round is enough for a new pattern, unless it has slipped before.
+        s = fresh(); s.adapt = { skills: {}, last: '1'.repeat(40) }; out.strong = tries(s, '11111')
+        s = fresh(); s.adapt = { skills: {}, last: '1'.repeat(40) }; out.strongFour = tries(s, '11110')
+        s = fresh(); s.adapt = { skills: { ai: { tier: 1, now: [0, 0, 0], rounds: [], words: [], slow: true } }, last: '1'.repeat(40) }; out.strongSlow = tries(s, '11111')
+        s = fresh(); tries(s, '1'.repeat(15)); s.settings.adaptive = false; out.off = A.tier(s, 'ai')
+        // Blocks: never one that spells a word with the same sound, never one the word needs
+        out.unfair = []
+        for (const l of window.WordForge.levels) for (const w of l.forge) for (const t of [0, 1, 2]) {
+          const b = A.spares(w, l.extraTiles, t), need = w.split(/[-|]/)
+          if (!b.length || new Set(b).size !== b.length || b.some(x => need.includes(x)) || b.length > (t === 2 ? 4 : t ? 3 : 2) || A.fair(w, b).length !== b.length) out.unfair.push(w + t + b)
+        }
+        out.knight = [0, 1, 2].some(t => A.spares('kn-igh-t', ['n', 'r', 'k', 'w', 'e'], t).includes('n'))
+        out.passages = window.WordForge.levels.filter(l => (window.PASSAGES[l.id] || []).length !== 2).map(l => l.id)
+        return out
+      })
+      assert.deepEqual(rules, { sounds: ['ee', 'ea2', 'oa', 'ou', 'ou2.oo', 'ou2'], three: 1, ten: 1, fifteen: 2, oneSlip: 2, twoSlips: 1, rough: 0, upThenRough: 1, floor: 0,
+        ticksOnly: 1, sameWord: 1, strong: 2, strongFour: 1, strongSlow: 1, off: 1, unfair: [], knight: false, passages: [] })
+
+      // Plays level 4 (ai, ay). Returns what he saw and the blocks he earned.
+      const play = async (tier, { settings = {}, review = {}, wrong = 0, pick = false } = {}) => {
+        const before = await p.evaluate(([tier, settings, review]) => {
+          const s = window.WordForge.state
+          s.adapt = { skills: { ai: { tier, now: [0, 0, 0], rounds: [], words: [] } }, last: '' }
+          Object.assign(s.settings, { adaptive: true }, settings); s.review = review
+          // Words borrowed from other patterns wait behind this level's own
+          s.recent = { ai: { words: window.WordForge.levels[3].forge.filter(w => !/ai|ay/.test(w)) } }
+          window.lastTask = window.currentTask = null; window.WordForge.playLevel(3)
+          return s.bank
+        }, [tier, settings, review])
+        const seen = []
+        let slips = wrong
+        for (;;) {
+          await p.waitForFunction(() => window.currentTask && window.currentTask !== window.lastTask && document.querySelector('.stage')?.children.length, null, { timeout: 20000 })
+          const t = await p.evaluate(() => { const t = window.lastTask = window.currentTask; return { type: t.type, word: t.word, back: t.back, answer: t.signal?.options[0] || t.passage?.a[0], pool: [...document.querySelectorAll('.pool .tile')].map(e => e.textContent) } })
+          const target = (t.word || '').split(/[-|]/), slot = i => p.locator('.slot-box').nth(i)
+          seen.push({ ...t, spare: t.pool.length - target.length })
+          if (t.type === 'passage') {
+            assert(!await p.$('.option'), 'The question waits until he has read')
+            assert(!await p.$('.time-bar, .timer'), 'Passages are untimed')
+            await p.click('text=I read it')
+          }
+          if (t.answer) {
+            if (pick && t.type === 'passage') { await p.locator('.option').filter({ hasNotText: t.answer }).first().click(); await p.waitForSelector('text=Look back and find it') }
+            await p.locator('.option').getByText(t.answer, { exact: true }).click({ force: true })
+          } else if (t.type === 'read' || t.type === 'creature') {
+            const again = slips > 0 && t.type === 'read' && slips--
+            if (again) await p.locator('.stage button:has-text("Try again")').click({ force: true })
+            await p.locator('.stage button:has-text("Got it")').click({ force: true })
+          } else {
+            if (t.type === 'chain') for (let i = 0; i < target.length; i++) if ((await slot(i).innerText()) !== target[i]) await slot(i).click({ force: true })
+            for (let i = 0; i < target.length; i++) {
+              if ((await slot(i).innerText()) === target[i]) continue
+              const k = await p.$$eval('.tile', (els, c) => els.findIndex(e => !e.classList.contains('used') && e.textContent === c), target[i])
+              await p.locator('.tile').nth(k).click({ force: true })
+            }
+          }
+          const total = await p.evaluate(() => document.querySelectorAll('.bridge .slot').length)
+          await p.waitForFunction(n => document.querySelectorAll('.bridge .slot.filled').length >= n, seen.length, { timeout: 15000 })
+          if (seen.length === total) break
+        }
+        const s = await p.read()
+        parseCheck.push(await p.evaluate(raw => { try { return !!window.testParse(raw).adapt.skills.ai } catch (e) { return e.message } }, JSON.stringify(s)))
+        return { seen, gain: s.bank - before, state: s }
+      }
+      const parseCheck = []
+      const today = dayKey(new Date()), due = { snow: { step: 0, due: today } }
+      const steady = await play(1), stretch = await play(2, { review: due }), easy = await play(0, { review: due })
+      const spare = (r, back) => [...new Set(r.seen.filter(t => t.type === 'forge' && !!t.back === back && /ai|ay/.test(t.word)).map(t => t.spare))]
+      assert.deepEqual([spare(easy, false), spare(steady, false), spare(stretch, false)], [[2], [3], [4]], 'Spare blocks by tier')
+      for (const r of [stretch, easy]) assert.deepEqual(r.seen.filter(t => t.back).map(t => [t.word.replace(/[-|]/g, ''), t.spare]), [['snow', 3]], 'A word coming back never changes')
+      const count = (r, type) => r.seen.filter(t => t.type === type).length
+      assert.deepEqual([count(easy, 'passage'), count(steady, 'passage'), count(stretch, 'passage')], [0, 0, 1])
+      assert.equal(stretch.seen.length, easy.seen.length, 'Same length')
+      const each = r => r.gain / r.seen.length
+      assert(each(easy) === each(steady) && each(steady) === each(stretch), 'Blocks differ by tier: ' + [easy, steady, stretch].map(each))
+      assert.equal(stretch.state.quiz && Object.keys(stretch.state.quiz).length || 0, 0)
+      // Help at the first try counts, and a wrong answer in the passage only costs the no-hint bonus.
+      const helped = await play(2, { wrong: 3, pick: true })
+      assert.equal([...helped.state.adapt.last].filter(x => x === '0').length, 3, 'Try again counted as help: ' + JSON.stringify(helped.state.adapt))
+      assert.notEqual(helped.state.recent.ai.passage, undefined)
+      // Switched off: the normal level, whatever the tiers say.
+      const off = await play(2, { settings: { adaptive: false } })
+      assert.equal(count(off, 'passage'), 0); assert.deepEqual(spare(off, false), [3])
+      assert(parseCheck.length === 5 && parseCheck.every(x => x === true), 'Backup check: ' + parseCheck)
+      const refused = await p.evaluate(raw => [{ skills: [] }, { skills: {}, last: '12' }, { skills: { ai: { tier: 3, now: [0, 0, 0], rounds: [], words: [] } }, last: '' }, { skills: { ai: { tier: 1, now: [0, 0], rounds: [], words: [] } }, last: '' }]
+        .map(adapt => { try { window.testParse(JSON.stringify({ ...JSON.parse(raw), adapt })); return false } catch { return true } }), JSON.stringify(await p.read()))
+      assert.deepEqual(refused, [true, true, true, true], 'Damaged history is refused')
+      // The parent sees the tiers and can switch them off; the save survives a restore check.
+      await p.evaluate(() => { const s = window.WordForge.state; s.settings.adaptive = true; s.adapt = { skills: { ai: { tier: 2, now: [1, 2, 1], rounds: [[5, 5, 3]], words: ['rain'] }, ea2: { tier: 0, now: [0, 0, 0], rounds: [], words: [], slow: true }, two1: { tier: 1, now: [0, 0, 0], rounds: [], words: [] } }, last: '1101' }; window.WordForge.save(); window.WordForge.showParent() })
+      const card = await p.innerText('#adaptive')
+      assert.match(card, /Stretch: 1[\s\S]*ai, ay as in rain[\s\S]*Steady: 1[\s\S]*words like sunset[\s\S]*Extra practice: 1[\s\S]*ea = e as in bread/)
+      await p.evaluate(() => window.WordForgeExtras.showReport())
+      assert.match(await p.innerText('.rp-paper'), /strongly: 1\s+ai, ay as in rain[\s\S]*extra practice: 1\s+ea = e as in bread/)
+      await p.evaluate(() => window.WordForge.showParent())
+      await p.locator('#adaptive input').click({ force: true })
+      assert.equal((await p.read()).settings.adaptive, false)
+      await p.done()
+      console.log('Adaptive difficulty passed')
     }
 
     if (want('screens')) {

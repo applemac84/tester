@@ -218,6 +218,8 @@ button {
   border-bottom: 5px solid var(--accent);
   color: var(--accent);
 }
+.short-passage { text-align: left; justify-content: flex-start; }
+.passage-foot { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .options { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
 .option {
   font-size: 40px; font-weight: 800;

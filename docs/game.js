@@ -95,10 +95,17 @@
     for (const key of ['completed','hints','collection','chests','bossWins']) {
       if (key in s) check(obj(s[key]) && Object.values(s[key]).every(count));
     }
-    for (const key of ['equipped','battles','comebacks','bossBest','reads','streak','giants','action','sessionLog','quiz','recent','session','arcade','path','silly','dash','review']) {
+    for (const key of ['equipped','battles','comebacks','bossBest','reads','streak','giants','action','sessionLog','quiz','recent','session','arcade','path','silly','dash','review','adapt']) {
       if (key in s) check(obj(s[key]));
     }
     for (const e of Object.values(s.review || {})) check(obj(e) && count(e.step) && text(e.due) && (!('done' in e) || text(e.done)));
+    if (s.adapt) {
+      const nums = a => Array.isArray(a) && a.length === 3 && a.every(count);
+      check(obj(s.adapt.skills) && text(s.adapt.last) && /^[01]{0,40}$/.test(s.adapt.last));
+      for (const k of Object.values(s.adapt.skills)) {
+        check(obj(k) && [0, 1, 2].includes(k.tier) && nums(k.now) && Array.isArray(k.rounds) && k.rounds.every(nums) && Array.isArray(k.words) && k.words.every(text));
+      }
+    }
     for (const key of ['playerName','mode','voiceURI','voiceName']) {
       if (key in s.settings) check(text(s.settings[key]));
     }
@@ -1910,13 +1917,16 @@
     window.WordReview?.seed(state, dayKey());
     const back = window.WordReview?.due(state, dayKey(), 3) || [];
     const backWords = new Set(back.map((b) => wordOf(b.word)));
-    const pool = freshFirst(level.forge, last.words).filter((w) => !backWords.has(wordOf(w)));
+    // adapt.js: longer words first when he is reading strongly, easier ones when he needs practice.
+    const seenWords = new Set(last.words || []), harder = (list) => window.Adapt?.order(state, level, shuffle(list)) || shuffle(list);
+    const pool = harder(level.forge.filter((w) => !seenWords.has(w))).concat(harder(level.forge.filter((w) => seenWords.has(w)))).filter((w) => !backWords.has(wordOf(w)));
     const helped = (w) => state.hints[wordOf(w)] || 0;
     // Words coming back take the review slot first, then one reading and one building slot.
     const buildWords = pool.slice(0, nBuild - (back.length > 2 ? 1 : 0));
     const readWords = pool.slice(nBuild, nBuild + nRead - (back.length > 1 ? 1 : 0));
     const earlier = DATA.levels.slice(0, index).filter((l) => !l.locked);
     if (back.length) { /* the due words are added below */ }
+    else if (window.Adapt?.levelTier(state, level) === 0) buildWords.push(pool[nBuild + nRead] || pool[0]); // more of this pattern
     else if (earlier.length) {
       // closer levels are more likely; words he needed help with are preferred half the time
       const lv = earlier[earlier.length - 1 - Math.floor(Math.random() ** 2 * earlier.length)];
@@ -1925,14 +1935,14 @@
     } else buildWords.push(pool[nBuild + nRead] || pool[0]);
     const creatures = freshFirst(level.creatures, last.creatures).slice(0, 2);
     const signals = freshFirst(level.signals, last.signals, (s) => s.text).slice(0, 2);
-    memo[level.id] = { words: buildWords.concat(readWords), chain: chain ? chain.join() : null, creatures, signals: signals.map((s) => s.text) };
+    memo[level.id] = { words: buildWords.concat(readWords), chain: chain ? chain.join() : null, creatures, signals: signals.map((s) => s.text), passage: last.passage };
     save();
 
     const first = { type: 'forge', word: buildWords[0], level };
     const rest = shuffle([].concat(
       buildWords.slice(1).map((w) => ({ type: 'forge', word: w, level })),
       readWords.map((w) => ({ type: 'read', word: w, level })),
-      back.map((b) => ({ type: b.type, word: b.word, plain: b.plain, level })),
+      back.map((b) => ({ type: b.type, word: b.word, plain: b.plain, level, back: true })),
       creatures.map((w, i) => ({ type: 'creature', word: w, level, seed: Math.floor(Math.random() * 100) + i })),
       signals.map((s) => ({ type: 'signal', signal: s, level }))));
     if (chain) {
@@ -1940,6 +1950,9 @@
       rest.splice(1 + Math.floor(Math.random() * (rest.length - 1)), 0, ...steps);
     }
     const tasks = [first].concat(rest);
+    // The last of this level's own building words can become a short passage (adapt.js).
+    const swap = tasks.filter((t) => t.type === 'forge' && t !== first && !t.back && level.forge.includes(t.word)).pop();
+    if (swap) swap.canSwap = true;
 
     const total = tasks.length;
     let done = 0, earnedRun = 0, actionDone = false;
@@ -1992,6 +2005,8 @@
     };
 
     const runTask = (t) => {
+      const passage = t.canSwap && window.Adapt?.levelTier(state, level) === 2 && window.Adapt.passage(level, last.passage);
+      if (passage) { t = { type: 'passage', passage, level }; memo[level.id].passage = passage.q; save(); }
       taskHinted = taskRetried = false;
       taskWrong = 0;
       stage.dataset.kind = t.type;
@@ -2003,10 +2018,12 @@
         if (!taskHinted && !taskRetried && taskWrong < 2 && t.word && t.type !== 'creature') {
           window.WordReview?.[taskWrong ? 'hold' : 'pass'](state, wordOf(t.word), dayKey());
         }
-        track([{ forge: 'build', chain: 'build', read: 'read', creature: 'creature', signal: 'signal' }[t.type]].concat(taskHinted ? [] : ['clean']));
+        const tried = t.word || t.signal?.options[0];
+        if (tried && !t.plain) window.Adapt?.record(state, tried, level, !taskHinted && !taskRetried && !taskWrong, !['read', 'creature'].includes(t.type));
+        track([{ forge: 'build', chain: 'build', read: 'read', passage: 'read', creature: 'creature', signal: 'signal' }[t.type]].concat(taskHinted ? [] : ['clean']));
         advance();
       };
-      ({ forge: taskForge, chain: taskChain, read: taskRead, creature: taskCreature, signal: taskSignal })[t.type](stage, t, once);
+      ({ forge: taskForge, chain: taskChain, read: taskRead, creature: taskCreature, signal: taskSignal, passage: taskPassage })[t.type](stage, t, once);
       chapterPlay?.styleTask(stage);
     };
     runTask(tasks[0]);
@@ -2188,7 +2205,7 @@
       const target = chunksOf(raw);
       const word = wordOf(raw);
       const lv = levelForWord(target, level).level;
-      const extras = pick((lv.extraTiles || []).filter((x) => !target.includes(x)), 2);
+      const extras = pick(fairBlocks(raw, lv.extraTiles || [], level).filter((x) => !target.includes(x)), 2);
       const tiles = shuffle(target.concat(extras));
       const used = tiles.map(() => false);
       let filled = 0;
@@ -2346,13 +2363,21 @@
     if (mirrorLevel < 0 || DATA.levels.indexOf(level) < mirrorLevel) return '';
     return meanings.get(wordOf(raw));
   }
+  // "night" would be a fair answer to the sound of "knight", so that block stays out.
+  const fairBlocks = (raw, tiles, level) => window.Adapt && !spellingClue(raw, level) ? window.Adapt.fair(raw, tiles) : tiles;
+  // Wrong blocks to mix in. A word coming back always gets the usual ones.
+  function spareBlocks(raw, usual, level, back) {
+    const list = shuffle(usual.filter((x) => !chunksOf(raw).includes(x)));
+    if (!window.Adapt || spellingClue(raw, level)) return list.slice(0, 3);
+    return window.Adapt.spares(raw, list, back ? 1 : window.Adapt.wordTier(state, raw, level));
+  }
   function taskForge(stage, t, advance) {
     const target = chunksOf(t.word);
     const lv = levelForWord(target, t.level).level;
     buildTask(stage, {
       prompt: spellingClue(t.word, t.level) || 'Build the word',
       word: wordOf(t.word), target, start: target.map(() => null), syl: sylStarts(t.word),
-      tiles: shuffle(target.concat(pick((lv.extraTiles || t.level.extraTiles).filter((x) => !target.includes(x)), 3))),
+      tiles: shuffle(target.concat(spareBlocks(t.word, lv.extraTiles || t.level.extraTiles, t.level, t.back))),
       advance
     });
   }
@@ -2365,7 +2390,7 @@
       prompt: spellingClue(t.word, t.level) || 'Change one block',
       fromWord: wordOf(t.from),
       word: wordOf(t.word), target, start: from.slice(), syl: sylStarts(t.word),
-      tiles: shuffle(changed.concat(pick(t.level.extraTiles.filter((x) => !changed.includes(x)), 3))),
+      tiles: shuffle(changed.concat(pick(fairBlocks(t.word, t.level.extraTiles, t.level).filter((x) => !changed.includes(x)), 3))),
       chain: true,
       advance
     });
@@ -2653,6 +2678,42 @@
     );
   }
 
+  // ---------- Task: read a short passage, then one question (passages.js, adapt.js) ----------
+  function taskPassage(stage, t, advance) {
+    const { t: text, q, a } = t.passage;
+    let locked = false;
+    const tappable = (s) => s.split(/\s+/).map((w) => h('span', { class: 'w', onclick: () => { if (!locked) { addHint(norm(w)); say(norm(w) || w); } } }, w));
+    const prompt = h('div', { class: 'prompt' }, 'Read this out loud');
+    const story = h('div', { class: 'sentence short-passage' }, tappable(text));
+    const fb = h('div', { class: 'feedback' });
+    const foot = h('div', { class: 'passage-foot' }, h('button', { class: 'btn', onclick: ask }, 'I read it ✓'));
+    function ask() {
+      prompt.textContent = 'What did you find out?';
+      beep('pop');
+      foot.replaceChildren(h('div', { class: 'sentence passage-q' }, tappable(q)),
+        h('div', { class: 'options' }, shuffle(a).map((opt) => {
+          const b = h('button', { class: 'option' }, opt);
+          b.onclick = async () => {
+            if (locked || b.classList.contains('dim')) return;
+            if (opt === a[0]) {
+              locked = true;
+              b.classList.add('right'); beep('good');
+              fb.className = 'feedback good'; fb.textContent = 'You got it!';
+              await wait(700);
+              advance();
+            } else {
+              taskHinted = true;
+              beep('bad'); b.classList.add('shake', 'dim');
+              fb.className = 'feedback warn'; fb.textContent = 'Look back and find it.';
+            }
+          };
+          return b;
+        })));
+      chapterPlay?.styleTask(stage);
+    }
+    stage.append(prompt, story, foot, h('div', { class: 'prompt tap-note' }, 'Tap any word to hear it.'), fb);
+  }
+
   // ------------------------------------------------------------------
   // My House: spend blocks
   // ------------------------------------------------------------------
@@ -2852,6 +2913,16 @@
       hintRows.length ? h('div', { class: 'test-words' }, hintRows.map(([w, n]) => h('span', { class: 'chip' }, `${w} · ${n}`))) : h('p', null, 'None yet.'));
     const back = window.WordReview?.lists(state) || { practising: [], learned: [] };
     const dueLabel = (d) => d <= dayKey() ? 'next level' : d === window.WordReview.addDays(dayKey(), 1) ? 'tomorrow' : 'in ' + daysBetween(dayKey(), d) + ' days';
+    const tiers = window.Adapt?.lists(state) || { practice: [], steady: [], stretch: [] };
+    const tierRow = (name, note, list) => [h('p', null, h('b', null, `${name}: ${list.length}`), ' · ' + note),
+      list.length ? h('div', { class: 'test-words' }, list.map((w) => h('span', { class: 'chip' }, w))) : ''];
+    const adaptive = h('div', { class: 'card', id: 'adaptive' }, h('h3', null, 'Reading challenge'),
+      h('p', null, 'Each spelling pattern quietly gets harder or easier from his first try at each word. Hints, wrong builds and Try again count as needing help. He sees none of this, and earns the same blocks either way.'),
+      tierRow('Stretch', 'longer words, trickier blocks and a short passage', tiers.stretch),
+      tierRow('Steady', 'the usual level', tiers.steady),
+      tierRow('Extra practice', 'easier words and more of the same pattern', tiers.practice),
+      h('label', { class: 'toggle' }, h('span', null, 'Adjust the challenge automatically'),
+        h('input', { type: 'checkbox', checked: state.settings.adaptive !== false ? 'checked' : false, onchange: (e) => { state.settings.adaptive = e.target.checked; save(); } })));
     const coming = h('div', { class: 'card', id: 'words-back' }, h('h3', null, 'Words coming back'),
       h('p', null, 'Words he needed help with return the next day, 3 days later, then a week later, up to 3 in a level. Three times without help and a word is learned.'),
       back.practising.length ? h('div', { class: 'test-words' }, back.practising.slice(0, 30).map((e) => h('span', { class: 'chip' }, `${e.word} · ${e.step}/${window.WordReview.visits} · ${dueLabel(e.due)}`))) : h('p', null, 'Nothing waiting right now.'),
@@ -2938,7 +3009,7 @@
         h('p', null, 'Pick the reading voice, and record your own phonics sounds, announcer lines, boss intros and stories.'),
         h('button', { class: 'btn secondary small', onclick: showVoiceStudio }, '🎙 Voices & sounds')),
       window.ForgeCloud?.card(), data,
-      progress, reads, coming, hints, log, settings, extras().parentCards?.() || '', bonus, micTestCard()));
+      progress, reads, adaptive, coming, hints, log, settings, extras().parentCards?.() || '', bonus, micTestCard()));
     window.wordAudio?.update();
   }
 
