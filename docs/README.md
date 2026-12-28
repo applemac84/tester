@@ -61,7 +61,18 @@ Press and **hold the ⚙️ button for 2 seconds** on the home screen. It has:
 - **Microphone test**: say words right and wrong on purpose to see how well speech-to-text catches mistakes on this iPad.
 - Progress, words that needed hints, and a log of what the iPad heard.
 - A switch to turn the speech check off (it falls back to record-and-compare) and one to unlock all levels.
-- Backup and reset. Progress is stored only on the iPad.
+- Automatic cloud backup is optional. Data also has Copy backup, Restore backup, Undo restore and Reset everything.
+
+## Backing up and moving to a new iPad
+
+1. Open the existing game icon on the iPad that has the progress. In the parent screen, choose **Automatic cloud backup → Set up or restore**.
+2. Enter the approved parent email and a separate game password of at least ten characters. Choose **Create parent account** once. Open the Firebase verification email and tap **I verified my email** in the game. Existing users can sign in.
+3. Tap **Turn on automatic backups**. Check the levels, blocks and purchases shown before confirming. Wait for **Last cloud backup** with a date and time. Use **Back up now** before retiring a device.
+4. On a new device, sign in first and choose the dated snapshot under **View cloud copies**. Tap **Review and restore** and check the preview. Only turn on automatic backups there after restoring. Use one device at a time.
+
+Local play works offline. The game groups changes for about eight seconds and retries while open after reconnecting. It retains the ten most recent snapshots plus daily recovery points for about a month. A competing device pauses uploads instead of overwriting a newer backup. Restoring or resetting also pauses uploads. Re-enable them after checking the save. There is no automatic download over local progress.
+
+For an independent copy, use **Data → Copy backup** and paste into a private note. **Restore backup** checks the pasted save, asks for confirmation and keeps one previous save for **Undo restore** on the same device. Clearing website data erases all local saves and undo copies.
 
 ## Changing the words
 
@@ -73,7 +84,7 @@ The iPad voice says whole words well but single sounds poorly. Record short clip
 
 ## Privacy
 
-No accounts, no tracking, no server. Speech-to-text uses Apple's speech recognition, which may send audio to Apple and usually needs internet. Record-and-compare audio stays on the iPad and is not saved.
+No account is needed to play. If a parent opts in, Firebase Authentication manages the parent sign-in and Cloud Firestore stores progress, rewards, reading results, game settings and secret codes. Only the verified parent email is allowed by the database rules. The automatic copy omits the player name, microphone tests, speech transcripts and device voice selection. Audio recordings stay local. Manual copies include the entire game save, so keep them private. Speech-to-text uses Apple's speech recognition, which may send audio to Apple and usually needs internet. Record-and-compare audio stays on the iPad and is not saved.
 
 ## Speed Reads (timed read-aloud)
 
@@ -133,7 +144,7 @@ Run `node gameplay/worlds-test.cjs` for star and unlock rules. With Playwright C
 
 ## Teacher report
 
-Parent screen → 📄 Teacher report (`report.js`, `report.css`). Reading speed over time, accuracy, practice minutes per day (last 14 days), levels, words that needed help, and game scores. Built on the iPad from the local save and never sent anywhere; **Print / Save as PDF** gives about two pages.
+Parent screen → 📄 Teacher report (`report.js`, `report.css`). Reading speed over time, accuracy, practice minutes per day (last 14 days), levels, words that needed help, and game scores. The report is built on the iPad. **Print / Save as PDF** gives about two pages.
 
 ## Word Dash quests
 

@@ -1,5 +1,5 @@
 /* Word Forge — a small phonics game for iPad.
-   Everything runs in the browser. Progress is saved on this device only. */
+   Progress saves locally first. Parents can opt in to cloud backups. */
 (function () {
   'use strict';
 
@@ -16,7 +16,7 @@
     ? window.ChapterPlay : null;
 
   // ------------------------------------------------------------------
-  // Saved progress (on this device only)
+  // Local progress and optional parent backups
   // ------------------------------------------------------------------
   const defaultState = () => ({
     v: 2,
@@ -51,6 +51,9 @@
     let s = null;
     try { const raw = localStorage.getItem(STORE_KEY); if (raw) s = JSON.parse(raw); } catch (e) {}
     if (!s) return defaultState();
+    return migrate(s);
+  }
+  function migrate(s) {
     const oldVersion = s.v || 1;
     s = Object.assign(defaultState(), s);
     s.settings = Object.assign(defaultState().settings, s.settings || {});
@@ -65,10 +68,108 @@
     }
     return s;
   }
+  // An import is deliberately stricter than normal startup migration. Never
+  // send pasted data through load(), which falls back to a new game.
+  const UNDO_KEY = STORE_KEY + '.beforeRestore';
+  function parseBackup(raw) {
+    const check = ok => { if (!ok) throw Error('Invalid game backup'); };
+    const obj = x => x !== null && typeof x === 'object' && !Array.isArray(x);
+    const count = x => Number.isSafeInteger(x) && x >= 0;
+    const text = x => typeof x === 'string';
+    const records = a => Array.isArray(a) && a.every(obj);
+    check(text(raw) && raw.length <= 4000000);
+    const s = JSON.parse(raw, (key, value) => {
+      check(!['__proto__','prototype','constructor'].includes(key));
+      check(typeof value !== 'number' || Number.isFinite(value));
+      return value;
+    });
+    check(obj(s) && obj(s.completed) && obj(s.settings));
+    if (s.v === 2) {
+      check(count(s.bank) && count(s.earned) && Array.isArray(s.owned) && s.owned.every(text));
+      check(obj(s.reads) && obj(s.bossWins) && obj(s.collection) && obj(s.chests));
+      check(['wood','silver','gold'].every(k => count(s.chests[k])));
+    } else {
+      check((s.v === 1 || s.v === undefined) && Array.isArray(s.blocks));
+      check(!('bank' in s) && !('owned' in s) && !('earned' in s));
+    }
+    for (const key of ['completed','hints','collection','chests','bossWins']) {
+      if (key in s) check(obj(s[key]) && Object.values(s[key]).every(count));
+    }
+    for (const key of ['equipped','battles','comebacks','bossBest','reads','streak','giants','action','sessionLog','quiz','recent','session','arcade','path','silly','dash']) {
+      if (key in s) check(obj(s[key]));
+    }
+    for (const key of ['playerName','mode','voiceURI','voiceName']) {
+      if (key in s.settings) check(text(s.settings[key]));
+    }
+    for (const key of ['pet','skin','aura']) if (s[key] != null) check(text(s[key]));
+    for (const key of ['daily','weekly']) {
+      const q = s[key];
+      if (q !== null && q !== undefined) check(obj(q) && records(q.quests) && q.quests.every(t => text(t.ev) && text(t.text)));
+    }
+    for (const r of Object.values(s.reads || {})) {
+      check(obj(r) && count(r.best) && records(r.runs) && r.runs.every(run => count(run.wpm) && count(run.miss) && Number.isFinite(run.t)));
+    }
+    for (const b of Object.values(s.battles || {})) {
+      check(obj(b) && Number.isFinite(b.hp) && Array.isArray(b.tricky) && b.tricky.every(text));
+    }
+    for (const key of ['giants','action']) if (s[key]) check(Object.values(s[key]).every(obj));
+    if ('log' in s) check(records(s.log) && s.log.every(e => text(e.word) && text(e.result) && (!e.heard || text(e.heard)) && Number.isFinite(e.t)));
+    for (const last of Object.values(s.recent || {})) {
+      check(obj(last));
+      for (const key of ['words','creatures','signals']) if (key in last) check(Array.isArray(last[key]) && last[key].every(text));
+    }
+    if ('micTest' in s) check(records(s.micTest));
+    if ('codes' in s) check(records(s.codes) && s.codes.every(c => text(c.code)));
+    const next = migrate(s);
+    check(count(next.bank) && count(next.earned));
+    return next;
+  }
+  function preview(s) {
+    return Object.values(s.completed).filter(Boolean).length + ' levels · ' + s.bank + ' blocks · ' +
+      s.owned.length + ' house items · ' + Object.keys(s.reads).length + ' stories';
+  }
+  function restoreBackup(raw, cloud = false) {
+    let next;
+    try { next = parseBackup(raw); }
+    catch { alert('This is not a complete, supported Word Forge backup. Your progress is unchanged.'); return false; }
+    if (cloud) {
+      next.settings.playerName = state.settings.playerName || '';
+      next.micTest = state.micTest;
+      for (const k of ['voiceURI','voiceName']) if (k in state.settings) next.settings[k] = state.settings[k];
+    }
+    if (!confirm('Replace progress on this device?\n\nCurrent\n' + preview(state) +
+        '\n\nBackup\n' + preview(next) + '\n\nA copy of the current save will be kept on this device.')) return false;
+    let before;
+    try {
+      before = localStorage.getItem(STORE_KEY);
+      if (!before || before !== lastSaved) throw Error('Save changed');
+      localStorage.setItem(UNDO_KEY, before);
+      if (localStorage.getItem(UNDO_KEY) !== before) throw Error('No undo copy');
+      window.ForgeCloud?.pause();
+      persist(next);
+      state = next;
+    } catch {
+      alert('Could not restore safely. Check storage space, close other game tabs and try again.'); return false;
+    }
+    try {
+      initLoot();
+      showParent();
+    } catch {
+      // A malformed extension field must not leave a broken save installed.
+      try { persist(JSON.parse(before)); state = migrate(JSON.parse(before)); showParent(); }
+      catch { alert('Restore failed. Your previous save is kept in Data → Undo restore.'); return false; }
+      alert('This backup could not be opened. Your previous progress was restored.');
+      return false;
+    }
+    alert('Progress restored. You can undo this in Data on this device.');
+    return true;
+  }
   function persist(next) {
     const raw = JSON.stringify(next);
     localStorage.setItem(STORE_KEY, raw);
     lastSaved = raw;
+    // A backup failure must never turn a successful purchase into a failed one.
+    try { window.ForgeCloud?.changed(raw); } catch {}
   }
   function save() { try { persist(state); } catch (e) {} }
   function logAttempt(entry) {
@@ -2773,7 +2874,7 @@
           state.nextLegend ? '✓ Next chest will be Legendary (tap to cancel)' : 'Make the next chest Legendary')));
 
     const data = h('div', { class: 'card' }, h('h3', null, 'Data'),
-      h('p', null, 'Progress is saved only on this iPad. Clearing Safari website data erases it.'),
+      h('p', null, 'Clearing website data erases local saves and undo copies. Keep a separate backup.'),
       h('div', { class: 'row', style: 'justify-content:flex-start' },
         h('button', { class: 'btn secondary small', onclick: () => {
           const txt = JSON.stringify(state);
@@ -2781,12 +2882,21 @@
           else prompt('Copy this backup:', txt);
         } }, 'Copy backup'),
         h('button', { class: 'btn secondary small', onclick: () => {
-          const txt = prompt('Paste a backup:');
-          if (!txt) return;
-          try { localStorage.setItem(STORE_KEY, txt); state = load(); save(); alert('Restored.'); showParent(); } catch (e) { alert('That backup didn’t work.'); }
+          const area = h('textarea', { 'aria-label': 'Paste a Word Forge backup', placeholder: 'Paste the full backup here', rows: 4, spellcheck: 'false', style: 'width:100%;font-size:16px' });
+          const box = h('div', { class: 'restore-box' }, area,
+            h('button', { class: 'btn small', onclick: () => restoreBackup(area.value.trim()) }, 'Review backup'),
+            h('button', { class: 'btn secondary small', onclick: () => box.remove() }, 'Cancel'));
+          data.querySelector('.restore-box')?.remove();
+          data.appendChild(box); area.focus();
         } }, 'Restore backup'),
         h('button', { class: 'btn secondary small', onclick: () => {
-          if (confirm('Erase all progress, blocks and the house on this iPad?')) { const s = state.settings; state = defaultState(); state.settings = s; save(); showParent(); }
+          let raw;
+          try { raw = localStorage.getItem(UNDO_KEY); } catch {}
+          if (raw) restoreBackup(raw);
+          else alert('There is no earlier restore to undo on this device.');
+        } }, 'Undo restore'),
+        h('button', { class: 'btn secondary small', onclick: () => {
+          if (confirm('Erase all progress, blocks and the house on this iPad?')) { window.ForgeCloud?.pause(); const s = state.settings; state = defaultState(); state.settings = s; save(); showParent(); }
         } }, 'Reset everything')));
 
     app.appendChild(h('div', { class: 'parent' },
@@ -2799,7 +2909,8 @@
       h('div', { class: 'card' }, h('h3', null, 'Voices & sounds'),
         h('p', null, 'Pick the reading voice, and record your own phonics sounds, announcer lines, boss intros and stories.'),
         h('button', { class: 'btn secondary small', onclick: showVoiceStudio }, '🎙 Voices & sounds')),
-      progress, reads, hints, log, settings, extras().parentCards?.() || '', bonus, micTestCard(), data));
+      window.ForgeCloud?.card(), data,
+      progress, reads, hints, log, settings, extras().parentCards?.() || '', bonus, micTestCard()));
     window.wordAudio?.update();
   }
 
@@ -2863,6 +2974,7 @@
     dayKey, weekKey, levels: DATA.levels, chests: CHESTS, items: () => ALL_ITEMS.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity }))
   };
 
+  window.ForgeCloud?.connect({ parseBackup, restoreBackup, preview, key: STORE_KEY });
   initLoot();
   loadClips();
   showHome();
