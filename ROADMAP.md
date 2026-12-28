@@ -33,6 +33,7 @@ These Speed Reads worlds already have playable stories. The remaining work is de
 
 | Version | Work |
 |---|---|
+| v64 | Rivet's six chapter paths, equipped runner and pet, progress count and boss badge. |
 | v63 | Shortened the gap between queued announcements from 1.5 seconds to 0.75 seconds. |
 | v62 | Rivet vs. the Giants. Six skippable comic intros, battle panels, round markers and a victory scene. Saved fights go straight to the complete page. |
 | v61 | Adaptive reading by spelling pattern, stretch passages and parent controls. Includes the Comic Book Arcade. |
@@ -43,4 +44,4 @@ These Speed Reads worlds already have playable stories. The remaining work is de
 
 ## Release checks
 
-Use a test profile. Check an upgrade from the previous release, offline launch and the affected browser suites. Keep physical iPad checks separate from browser results. For new reading content, check every tappable word and run `node check-word-audio.cjs`. For giant changes run `node addons/giant-art.cjs` and `node addons/integration.cjs giant`.
+Use a test profile. Check an upgrade from the previous release, offline launch and the affected browser suites. Keep physical iPad checks separate from browser results. For new reading content, check every tappable word and run `node check-word-audio.cjs`. For level tracker changes run `node gameplay/tracker.cjs` and `node gameplay/integration.cjs`. For giant changes run `node addons/giant-art.cjs` and `node addons/integration.cjs giant`.

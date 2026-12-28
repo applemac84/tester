@@ -1962,10 +1962,10 @@
     const bridge = h('div', { class: 'bridge' });
     for (let i = 0; i < total; i++) bridge.appendChild(h('div', { class: 'slot' }));
     chapterPlay?.theme(app, index, 'level');
-    const classic = state.skin === 'classic' && !state.aura && (!state.pet || state.pet === 'fox');
-    const bot = chapterPlay && classic ? h('span', { class: 'bot rivet', 'aria-label': 'Rivet' }) : botSVG('bot equipped');
+    const bot = chapterPlay?.runner
+      ? chapterPlay.runner(h, SKIN_BY_ID[state.skin] || SKIN_BY_ID.classic, PET_BY_ID[state.pet], ITEM_BY_ID['aura:' + state.aura])
+      : botSVG('bot equipped');
     if (chapterPlay) {
-      bot.querySelector('animateTransform')?.remove();
       bridge.appendChild(h('span', { class: 'destination', 'aria-label': level.boss.name,
         html: window.ForgeAdventure?.picture(index) || bossSVG(level.boss.color) }));
     }
@@ -1976,7 +1976,10 @@
     app.appendChild(stage);
 
     chapterPlay?.bar(app);
-    const placeBot = () => { bot.style.left = (chapterPlay ? 3 + done / total * 88 : (done + 0.5) / total * 100) + '%'; };
+    const placeBot = () => {
+      if (chapterPlay?.progress) chapterPlay.progress(bridge, done, total);
+      else bot.style.left = ((done + 0.5) / total * 100) + '%';
+    };
     placeBot();
 
     const advance = () => {
