@@ -70,7 +70,7 @@ Press and **hold the ⚙️ button for 2 seconds** on the home screen. It has:
 3. Tap **Turn on automatic backups**. Check the levels, blocks and purchases shown before confirming. Wait for **Last cloud backup** with a date and time. Use **Back up now** before retiring a device.
 4. On a new device, sign in first and choose the dated snapshot under **View cloud copies**. Tap **Review and restore** and check the preview. Only turn on automatic backups there after restoring. Use one device at a time.
 
-Local play works offline. The game groups changes for about eight seconds and retries while open after reconnecting. It retains the ten most recent snapshots plus daily recovery points for about a month. A competing device pauses uploads instead of overwriting a newer backup. Restoring or resetting also pauses uploads. Re-enable them after checking the save. There is no automatic download over local progress.
+Local play works offline. The game groups changes for about eight seconds and retries while open after reconnecting. It retains the ten most recent snapshots plus daily recovery points for about a month. A competing device pauses uploads instead of overwriting a newer backup. Restoring or resetting also pauses uploads. Re-enable them after checking the save. If backups that were on stop for any reason except signing out, a yellow dot stays on the ⚙️ and the backup card says when and why, until they are turned on again. There is no automatic download over local progress.
 
 For an independent copy, use **Data → Copy backup** and paste into a private note. **Restore backup** checks the pasted save, asks for confirmation and keeps one previous save for **Undo restore** on the same device. Clearing website data erases all local saves and undo copies.
 

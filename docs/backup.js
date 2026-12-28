@@ -2,6 +2,9 @@
 (() => {
   'use strict';
   const PREF = 'wordforge.cloud.v1';
+  // Set when backups that were on stop for any reason except signing out, so
+  // the parent screen and the gear keep saying so until they are turned on again.
+  const STOPPED = 'wordforge.cloud.stopped';
   const DAY = 86400000;
   let game, client, loading, panel, note = '', history, timer, pending, flight;
   let busy = false, epoch = 0, retry = 15000, previous = '';
@@ -52,7 +55,14 @@
     })().finally(() => { loading = null; });
     return loading;
   }
-  function pause() {
+  function stopped() {
+    try { return JSON.parse(localStorage.getItem(STOPPED)); } catch { return null; }
+  }
+  function pause(reason = 'A restore or reset paused them.') {
+    try {
+      if (!reason) localStorage.removeItem(STOPPED);
+      else if (localStorage.getItem(PREF)) localStorage.setItem(STOPPED, JSON.stringify({ time: Date.now(), reason }));
+    } catch {}
     epoch++;
     clearTimeout(timer);
     binding = null; pending = null; previous = ''; history = null;
@@ -89,7 +99,7 @@
   };
   const errorText = e => errors[e?.code] || 'Could not reach Firebase. Check your connection and try again.';
   function stop(e) {
-    try { pause(); } catch {}
+    try { pause(errorText(e)); } catch {}
     msg(errorText(e));
     render();
   }
@@ -172,6 +182,7 @@
     localStorage.removeItem(PREF);
     const next = {uid:client.user().uid, head:head?.id || null, time:0};
     localStorage.setItem(PREF, JSON.stringify(next));
+    localStorage.removeItem(STOPPED);
     epoch++; binding = next; pending = raw;
     await flush(true);
   }
@@ -193,6 +204,11 @@
         finally { busy = false; render(); }
       }
     }, text);
+    const off = !binding && stopped();
+    if (off && !note.includes(off.reason)) {
+      panel.append(h('p', {class:'cloud-stopped', style:'color:#ffd166;font-weight:700'},
+        '⚠️ Automatic backups stopped on ' + date(off.time) + '. ' + off.reason + ' Turn them on again to keep backing up.'));
+    }
     const user = client?.user();
     if (binding && !client) {
       panel.append(h('p', null, 'Automatic backups are turned on for this device.'));
@@ -255,7 +271,7 @@
       }
     }
     if (user) actions.append(button('Sign out', async () => {
-      pause(); await client.signOut(); msg('Signed out. Cloud backups are off.');
+      pause(null); await client.signOut(); msg('Signed out. Cloud backups are off.');
     }));
     panel.append(actions, h('p',null,'Backs up progress, rewards, reading results, secret codes and settings to Firebase. Player name, speech transcripts and recordings stay here. Use one device at a time. A restore or reset pauses uploads.'));
   }
@@ -265,5 +281,5 @@
     render();
     return panel;
   }
-  window.ForgeCloud = {connect, changed, pause, card, retention};
+  window.ForgeCloud = {connect, changed, pause, card, retention, stopped: () => !binding && !!stopped()};
 })();

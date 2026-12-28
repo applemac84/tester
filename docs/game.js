@@ -864,7 +864,8 @@
     const completed = levels.filter(lv => !lv.locked && state.completed[lv.id]).length;
     const total = levels.filter(lv => !lv.locked).length;
     const icon = id => h('span', {class:'sky-icon sky-'+id,'aria-hidden':true});
-    const gear = h('button', {class:'sky-panel sky-gear', 'aria-label':'Parent settings (hold)'}, h('span', { class: 'gear-fill' }), '⚙');
+    const gear = h('button', {class:'sky-panel sky-gear', 'aria-label':'Parent settings (hold)' + (window.ForgeCloud?.stopped() ? '. Backups stopped' : '')}, h('span', { class: 'gear-fill' }), '⚙',
+      window.ForgeCloud?.stopped() ? h('span', { class: 'gear-alert', 'aria-hidden': true }) : '');
     holdToOpen(gear, showParent);
     const go = fn => () => {
       beep('pop');

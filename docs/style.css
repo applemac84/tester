@@ -545,3 +545,5 @@ html, body { height: auto; min-height: 100%; } html { background-color: var(--sk
 .rec-src.mine { color: #4cd38a; } .rec-src.studio { color: #6fb6ff; } .rec-src.voice { color: var(--muted); }
 .rec-btns { display: flex; gap: 8px; }
 .btn.recording { background: #ff4d5e; color: #fff; animation: pulse 1s ease-in-out infinite; }
+/* Backups that were on have stopped: a small dot for the parent */
+.gear-alert { position: absolute; top: 5px; right: 5px; width: 10px; height: 10px; border-radius: 50%; background: #ffb703; box-shadow: 0 0 0 2px #12214a; pointer-events: none; }

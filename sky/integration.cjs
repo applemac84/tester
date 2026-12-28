@@ -10,7 +10,7 @@ const server=http.createServer((req,res)=>{
  res.setHeader('content-type',({js:'text/javascript',html:'text/html',css:'text/css',png:'image/png',mp3:'audio/mpeg',woff2:'font/woff2'})[path.extname(f).slice(1)]||'application/octet-stream')
  let bytes=fs.readFileSync(f)
  if(relative==='game.js'){
-  bytes=bytes.toString().replace('  initLoot();','  window.checkGame={state,showHome,finishLevel,narrate,track,say,playLevel,showCamp,bossFight}; initLoot();')
+  bytes=bytes.toString().replace('\n  initLoot();','\n  window.checkGame={state,showHome,finishLevel,narrate,track,say,playLevel,showCamp,bossFight}; initLoot();')
    .replace('s.start(start);','window.clips.push({id,start:performance.now()});const clip=window.clips.at(-1);s.addEventListener("ended",()=>clip.end=performance.now());s.start(start);')
  }
  res.end(bytes)

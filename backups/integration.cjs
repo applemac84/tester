@@ -37,7 +37,8 @@ const root = path.resolve(__dirname, '../docs')
           sessionStorage[id]=json
           sessionStorage.historyData=JSON.stringify([{id,time:Date.now(),summary},...rows])
           return id
-        }
+        },
+        signOut:async()=>{}
       })
     })
     await p.goto('http://localhost/')
@@ -111,6 +112,12 @@ const root = path.resolve(__dirname, '../docs')
     await click('Back up now')
     await p.getByText(/Another device backed up/).waitFor()
     assert.equal(await p.evaluate(()=>localStorage.getItem('wordforge.cloud.v1')),null)
+    // Backups that stop on their own must still say so after the game is reopened.
+    await p.reload();await p.waitForSelector('.sky-home')
+    assert.equal(await p.locator('.gear-alert').count(),1)
+    await parent()
+    await p.getByText(/Automatic backups stopped on .*Another device backed up/).waitFor()
+    await click('Set up or restore')
     console.log('PASS offline retry and stale-device guard')
     await click('View cloud copies')
     await p.locator('[aria-label="Cloud copy"]').selectOption('3')
@@ -120,6 +127,16 @@ const root = path.resolve(__dirname, '../docs')
     assert.equal(await p.evaluate(()=>localStorage.getItem('wordforge.cloud.v1')),null)
     await click('Undo restore')
     assert.equal((await read()).bank,433)
+    // Turning backups on again clears the warning, and signing out is not a fault.
+    await click('View cloud copies')
+    await click('Turn on automatic backups')
+    await p.getByText(/Last cloud backup/).first().waitFor()
+    assert.equal(await p.locator('.cloud-stopped').count(),0)
+    await click('Sign out')
+    assert.equal(await p.evaluate(()=>ForgeCloud.stopped()),false)
+    await p.evaluate(()=>WordForge.showHome())
+    assert.equal(await p.locator('.gear-alert').count(),0)
+    await parent()
     const result=await p.evaluate(()=>{
       const rows=Array.from({length:45},(_,i)=>({daily:true,time:Date.now()-86400000*i}))
       const {keep,drop}=ForgeCloud.retention(rows);return [keep.length,drop.length]
