@@ -57,11 +57,14 @@ const server=http.createServer((req,res)=>{
   await p.waitForFunction(()=>window.clips.length>=3 && window.clips[2].end)
   const clips=await p.evaluate(()=>window.clips)
   assert.match(clips[0].id,/quest_complete/);assert.match(clips[1].id,/level_complete/);assert.match(clips[2].id,/boss/)
-  for(let i=1;i<3;i++){
-   const gap=clips[i].start-clips[i-1].end
-   console.log(clips[i-1].id,'to',clips[i].id,Math.round(gap),'ms')
-   assert(gap>=1480&&gap<2200)
+  function checkGaps(sequence){
+   for(let i=1;i<sequence.length;i++){
+    const gap=sequence[i].start-sequence[i-1].end
+    console.log(sequence[i-1].id,'to',sequence[i].id,Math.round(gap),'ms')
+    assert(gap>=730&&gap<1400)
+   }
   }
+  checkGaps(clips)
   await p.reload();await tap('.sky-link')
   await p.evaluate(()=>{
    const {state,track,narrate}=window.checkGame
@@ -75,7 +78,8 @@ const server=http.createServer((req,res)=>{
   const victory=await p.evaluate(()=>window.clips)
   assert.match(victory[1].id,/boss_defeated/)
   assert.match(victory[2].id,/comeback/)
-  assert(victory.slice(1).every((clip,i)=>clip.start-victory[i].end>=1480))
+  assert.match(victory[0].id,/quest_complete/)
+  checkGaps(victory)
   console.log('Quest, boss defeat and comeback separated')
   await p.reload();await tap('.sky-link')
   await p.evaluate(()=>{window.clips=[];window.checkGame.finishLevel(0,1)})

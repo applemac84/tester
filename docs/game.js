@@ -500,7 +500,7 @@
   // Announcer lines that only play when a recording or studio file exists (no robot voice mid-game).
   // Narration is scoped to the current activity. Timers never start a second
   // voice over a recording, and changing screens invalidates pending decodes.
-  const VOICE_GAP = 1500;
+  const VOICE_GAP = 750;
   let narration = Promise.resolve(), voiceEpoch = 0, speaking = null;
   let lastLine = -Infinity, lastPrompt = -Infinity, promptPlayback = Promise.resolve();
   function interruptSpeech() {

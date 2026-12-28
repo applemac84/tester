@@ -33,6 +33,7 @@ These Speed Reads worlds already have playable stories. The remaining work is de
 
 | Version | Work |
 |---|---|
+| v63 | Shortened the gap between queued announcements from 1.5 seconds to 0.75 seconds. |
 | v62 | Rivet vs. the Giants. Six skippable comic intros, battle panels, round markers and a victory scene. Saved fights go straight to the complete page. |
 | v61 | Adaptive reading by spelling pattern, stretch passages and parent controls. Includes the Comic Book Arcade. |
 | v60 | Five illustrated Arcade panels, personal bests and score effects. |
