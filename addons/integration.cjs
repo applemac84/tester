@@ -659,13 +659,15 @@ const want = name => !only || only.includes(name)
       assert(each(easy) === each(steady) && each(steady) === each(stretch), 'Blocks differ by tier: ' + [easy, steady, stretch].map(each))
       assert.equal(stretch.state.quiz && Object.keys(stretch.state.quiz).length || 0, 0)
       // Help at the first try counts, and a wrong answer in the passage only costs the no-hint bonus.
-      const helped = await play(2, { wrong: 3, pick: true })
+      const helped = await play(2, { wrong: 3 })
       assert.equal([...helped.state.adapt.last].filter(x => x === '0').length, 3, 'Try again counted as help: ' + JSON.stringify(helped.state.adapt))
-      assert.notEqual(helped.state.recent.ai.passage, undefined)
+      const picked = await play(2, { pick: true })
+      assert.equal(count(picked, 'passage'), 1)
+      assert.equal(picked.state.recent.ai.passage && picked.state.adapt.last.includes('0'), false, 'A passage answer is not spelling evidence')
       // Switched off: the normal level, whatever the tiers say.
       const off = await play(2, { settings: { adaptive: false } })
       assert.equal(count(off, 'passage'), 0); assert.deepEqual(spare(off, false), [3])
-      assert(parseCheck.length === 5 && parseCheck.every(x => x === true), 'Backup check: ' + parseCheck)
+      assert(parseCheck.length === 6 && parseCheck.every(x => x === true), 'Backup check: ' + parseCheck)
       const refused = await p.evaluate(raw => [{ skills: [] }, { skills: {}, last: '12' }, { skills: { ai: { tier: 3, now: [0, 0, 0], rounds: [], words: [] } }, last: '' }, { skills: { ai: { tier: 1, now: [0, 0], rounds: [], words: [] } }, last: '' }]
         .map(adapt => { try { window.testParse(JSON.stringify({ ...JSON.parse(raw), adapt })); return false } catch { return true } }), JSON.stringify(await p.read()))
       assert.deepEqual(refused, [true, true, true, true], 'Damaged history is refused')
