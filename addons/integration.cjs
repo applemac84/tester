@@ -467,7 +467,7 @@ const want = name => !only || only.includes(name)
       assert.deepEqual(plan.story, { word: 'suddenly', plain: true, type: 'read' })
 
       // Plays one level. help: words to use a hint on. retry: words a grown-up asks to hear again.
-      const play = async (index, { help = [], retry = [] } = {}) => {
+      const play = async (index, { help = [], retry = [], wrong = {} } = {}) => {
         await p.evaluate(i => { window.currentTask = null; window.WordForge.playLevel(i) }, index)
         const seen = []
         for (let n = 0; n < 40; n++) {
@@ -483,6 +483,15 @@ const want = name => !only || only.includes(name)
             await p.locator('.stage button:has-text("Got it")').click({ force: true })
           } else {
             const target = t.word.split(/[-|]/)
+            // Fill every box with the wrong blocks first, as many times as asked
+            for (let k = 0; k < (wrong[word] || 0); k++) {
+              for (let i = 0; i < target.length; i++) {
+                if (await p.locator('.slot-box').nth(i).innerText()) continue
+                const j = await p.$$eval('.tile', (els, c) => els.findIndex(e => !e.classList.contains('used') && e.textContent !== c), target[i])
+                await p.locator('.tile').nth(j).click({ force: true })
+              }
+              await p.waitForFunction(() => /Fix the red blocks/.test(document.querySelector('.stage .feedback').textContent) && [...document.querySelectorAll('.slot-box')].some(x => !x.textContent))
+            }
             for (let i = 0; i < target.length; i++) {
               if ((await p.locator('.slot-box').nth(i).innerText()) !== target[i] && t.type === 'chain') await p.locator('.slot-box').nth(i).click({ force: true })
             }
@@ -525,6 +534,23 @@ const want = name => !only || only.includes(name)
       assert.equal(r.suddenly.done, today, 'The third clean visit is learned')
       assert.equal(r.light.step, 2, 'The fourth word waits')
       assert(Math.abs(seen.length - total) <= 2, 'Level length changed: ' + total + ' to ' + seen.length)
+      // Built wrong: one slip repeats the visit tomorrow, two start it over, and neither counts as learned.
+      await p.evaluate(d => {
+        const s = window.WordForge.state
+        s.review = { knight: { step: 0, due: d }, light: { step: 0, due: d }, cake: { step: 0, due: d } }
+        window.WordForge.save()
+      }, today)
+      seen = await play(5, { wrong: { knight: 1, light: 2 } })
+      r = (await p.read()).review
+      assert(seen.filter(t => ['knight', 'light', 'cake'].includes(t.word)).every(t => t.type === 'forge'))
+      assert.deepEqual(r, { ...r, knight: { step: 0, due: plus(1) }, light: { step: 0, due: plus(1) }, cake: { step: 1, due: plus(3) } }, 'Wrong builds counted as clean')
+      const rule = await p.evaluate(() => {
+        const R = window.WordReview, s = { review: { cake: { step: 2, due: '2027-01-01' }, light: { step: 2, due: '2027-01-05' } } }
+        R.hold(s, 'cake', '2027-01-01'); R.hold(s, 'light', '2027-01-01'); R.hold(s, 'none', '2027-01-01')
+        return s.review
+      })
+      assert.deepEqual(rule, { cake: { step: 2, due: '2027-01-02' }, light: { step: 2, due: '2027-01-05' } }, 'One slip keeps the stage')
+      await p.evaluate(([d, t]) => { window.WordForge.state.review = { cake: { step: 0, due: t }, thought: { step: 0, due: t }, light: { step: 2, due: d }, suddenly: { step: 3, due: d, done: d } }; window.WordForge.save() }, [today, plus(1)])
       // Everything the save holds must pass the backup check, and the parent sees it.
       await p.evaluate(() => window.WordForge.showParent())
       const card = await p.innerText('#words-back')

@@ -180,6 +180,7 @@
   }
   let taskHinted = false;   // did the current task use a hint?
   let taskRetried = false;  // did a grown-up ask him to try the word again?
+  let taskWrong = 0;        // wrong builds of the current word
   const comeBack = (word) => window.WordReview?.miss(state, word, dayKey()); // spaced review (review.js)
   function addHint(word) {
     taskHinted = true;
@@ -1992,13 +1993,16 @@
 
     const runTask = (t) => {
       taskHinted = taskRetried = false;
+      taskWrong = 0;
       stage.dataset.kind = t.type;
       stage.innerHTML = '';
       let used = false; // a task can only count once, even if a button is tapped twice
       const once = () => {
         if (used || !stage.isConnected) return;
         used = true;
-        if (!taskHinted && !taskRetried && t.word && t.type !== 'creature') window.WordReview?.pass(state, wordOf(t.word), dayKey());
+        if (!taskHinted && !taskRetried && taskWrong < 2 && t.word && t.type !== 'creature') {
+          window.WordReview?.[taskWrong ? 'hold' : 'pass'](state, wordOf(t.word), dayKey());
+        }
         track([{ forge: 'build', chain: 'build', read: 'read', creature: 'creature', signal: 'signal' }[t.type]].concat(taskHinted ? [] : ['clean']));
         advance();
       };
@@ -2427,6 +2431,8 @@
         o.advance();
       } else {
         beep('bad');
+        // A second wrong build means the word needed help, hint or not (review.js)
+        if (++taskWrong === 2) { comeBack(o.word); save(); }
         slots.forEach((c, i) => { if (c !== o.target[i]) slotRow.children[i].classList.add('wrong'); });
         fb.className = 'feedback warn'; fb.textContent = 'Close! Fix the red blocks.';
         await wait(650);

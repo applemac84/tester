@@ -4,18 +4,17 @@ const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const {execFileSync}=require('node:child_process')
 const assert=require('node:assert/strict')
 const base=path.resolve(__dirname,'../docs')
-const previous=name=>execFileSync('git',['show','3365596:docs/'+name],{cwd:base})
-const oldFiles=new Map(['audio/word-index.js','variety.js','words.js','sw.js','word-audio.js',
- 'audio/story-timings.js','audio/manifest.js'].map(name=>[name,previous(name)]))
-for(const name of oldFiles.get('audio/word-index.js').toString().match(/audio\/word\/[^"]+\.bin/g)){
- if(!fs.existsSync(path.join(base,name)))oldFiles.set(name,previous(name))
-}
+// The whole v35 release, exactly as published, so no newer file is mixed in.
+const git=(...args)=>execFileSync('git',args,{cwd:base,maxBuffer:1<<28})
+const oldNames=new Set(git('ls-tree','-r','--name-only','3365596','.').toString().trim().split('\n'))
+const oldFiles=new Map()
+const previous=name=>oldFiles.get(name)||oldFiles.set(name,git('show','3365596:docs/'+name)).get(name)
 const requests=[]
 let old=true,fail=true
 const server=http.createServer((req,res)=>{
  const name=req.url.slice(1).split('?')[0]||'index.html'
  const file=path.resolve(base,name)
- if(!file.startsWith(base+path.sep)||(!(old&&oldFiles.has(name))&&!fs.statSync(file,{throwIfNoEntry:false})?.isFile())){
+ if(!file.startsWith(base+path.sep)||!(old?oldNames.has(name):fs.statSync(file,{throwIfNoEntry:false})?.isFile())){
    res.writeHead(404);return res.end()
  }
  if(name.endsWith('.bin')){
@@ -25,7 +24,7 @@ const server=http.createServer((req,res)=>{
  const types={js:'text/javascript',css:'text/css',html:'text/html',mp3:'audio/mpeg',woff2:'font/woff2',webp:'image/webp',webmanifest:'application/manifest+json'}
  res.setHeader('Content-Type',types[name.split('.').pop()]||'application/octet-stream')
  res.setHeader('Cache-Control','no-store')
- res.end(old&&oldFiles.has(name)?oldFiles.get(name):fs.readFileSync(file))
+ res.end(old?previous(name):fs.readFileSync(file))
 })
 ;(async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))

@@ -3,7 +3,8 @@
   A word joins when he uses a hint on it, a grown-up taps "Try again", or a grown-up
   marks it missed after a story. It comes back the next day, 3 days after that, then
   a week after that. Read or built without help each time, it counts as learned.
-  Needing help again starts it over. game.js mixes up to 3 due words into a level.
+  Needing help again starts it over, and so does building it wrong twice in one go.
+  A single wrong build doesn't count either way: the word is tried again the next day. game.js mixes up to 3 due words into a level.
   Saved in state.review: { word: { step, due: 'YYYY-MM-DD', done?: 'YYYY-MM-DD' } }.
 */
 window.WordReview = (() => {
@@ -70,6 +71,11 @@ window.WordReview = (() => {
     if (e.step >= GAPS.length) e.done = today;
     else e.due = addDays(today, GAPS[e.step]);
   }
+  // One slip while building: not a clean visit, but not a fresh start either.
+  function hold(s, word, today) {
+    const e = s.review?.[word];
+    if (e && !e.done && e.due <= today) e.due = addDays(today, 1);
+  }
   function due(s, today, n) {
     ready();
     return Object.entries(s.review || {})
@@ -87,5 +93,5 @@ window.WordReview = (() => {
     };
   }
   const learned = (s, word) => !!s.review?.[word]?.done;
-  return { seed, miss, pass, due, lists, learned, addDays, storyWords, visits: GAPS.length };
+  return { seed, miss, pass, hold, due, lists, learned, addDays, storyWords, visits: GAPS.length };
 })();

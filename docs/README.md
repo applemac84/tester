@@ -297,8 +297,8 @@ Seven worlds: cup counts now show in the trophy window, not on the tabs.
 
 Spaced review. A word joins when he uses a hint on it, a grown-up taps **Try again**,
 or it is marked missed after a story. It returns the next day, 3 days later, then a
-week later. Each clean visit moves it on; help starts it over; three clean visits
-and it is learned. `playLevel` mixes up to 3 due words into a level (they replace
+week later. Each clean visit moves it on; help, or two wrong builds, starts it over;
+one wrong build repeats that visit the next day; three clean visits and it is learned. `playLevel` mixes up to 3 due words into a level (they replace
 other tasks, so a level keeps its length). First visit is a build, later ones reading.
 
 - Saved in `state.review` as `{ word: { step, due, done? } }`, created on the first
