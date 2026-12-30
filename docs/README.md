@@ -341,6 +341,8 @@ Three quiet tiers for each spelling pattern, judged by sound as well as spelling
 - **From memory** (`taskMemory` in `game.js`): the word shows with its tip, hides, and is typed on letter keys. It is untimed. A wrong try shows both spellings with the differences marked; after a second one the player copies the word. **Look again** counts as a hint.
 - **Progress:** `state.everyday[word] = { b, m, last, as? }`. A word is ready to spell the day after a clean build and again 3 days later. Two clean spellings and it counts as learned; a miss starts it over. With nothing ready, the memory task uses a word built without help earlier in the level.
 - **Added words:** `state.custom[word] = { as }`, from the parent screen. They join the review schedule (`review.js`) as a build, then as spelling from memory. The way the player spelled it supplies the wrong blocks.
+- **Foods** (`FOODS`, v66): 70 foods, five steps a level. Each food is read, then built, then spelled from memory like the everyday words. A level has two builds and three reads, or two reads and one from memory when a food is ready. `r` counts readings. Hints say the word slowly, not the level's pattern sound.
+- Everyday words and foods already used elsewhere in a level are skipped.
 - Everyday words are not evidence for adaptive difficulty. `state.settings.everyday = false` turns the extra tasks off.
 - Every bank word, and the `VOICE` list of words a grown-up may well add, has a recording. Anything else uses the iPad voice.
 - Test: `node addons/integration.cjs everyday`.

@@ -33,6 +33,7 @@ These Speed Reads worlds already have playable stories. The remaining work is de
 
 | Version | Work |
 |---|---|
+| v66 | Five food steps in every level: 70 foods to read, build and spell from memory. |
 | v65 | Everyday words in every level (two builds and one spelled from memory), and a parent box for adding misspelled words. |
 | v64 | Rivet's six chapter paths, equipped runner and pet, progress count and boss badge. |
 | v63 | Shortened the gap between queued announcements from 1.5 seconds to 0.75 seconds. |

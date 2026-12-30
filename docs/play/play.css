@@ -203,3 +203,5 @@
  [data-theme] .big-word.split{font-size:min(12vw,calc(71vw / var(--letters)))}
 }
 @media(prefers-reduced-motion:reduce){[data-theme] *{animation:none!important;transition:none!important}}
+/* Levels have 23 or so steps: on a phone the stones sit edge to edge */
+@media (max-width:600px){[data-theme] .bridge{gap:0;padding-left:0;padding-right:0}[data-theme] .bridge .slot{margin:0;min-width:0}}

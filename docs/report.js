@@ -42,7 +42,7 @@
     const helpList = Object.entries(help).sort((a, b) => b[1] - a[1]).slice(0, 24);
 
     const back = window.WordReview?.lists(s) || { practising: [], learned: [] };
-    const every = window.Everyday?.lists(s) || { learned: [], total: 0 };
+    const every = window.Everyday?.lists(s) || { learned: [], total: 0, foods: { learned: [], total: 0 } };
     const tiers = window.Adapt?.lists(s) || { practice: [], stretch: [] };
     const words3 = (list) => h('div', { class: 'rp-words' }, list.map((w) => h('span', null, w)));
     const tile = (big, small) => h('div', { class: 'rp-tile' }, h('b', null, big), h('span', null, small));
@@ -86,6 +86,7 @@
         back.learned.length ? [h('h3', null, 'Learned through review: ' + back.learned.length), words3(back.learned.slice(0, 24))] : '',
         back.practising.length ? [h('h3', null, 'Still practising: ' + back.practising.length), words3(back.practising.slice(0, 24).map((e) => e.word))] : '',
         every.learned.length ? [h('h3', null, `Everyday words spelled from memory: ${every.learned.length} of ${every.total}`), words3(every.learned)] : '',
+        every.foods.learned.length ? [h('h3', null, `Foods spelled from memory: ${every.foods.learned.length} of ${every.foods.total}`), words3(every.foods.learned)] : '',
         tiers.stretch.length ? [h('h3', null, 'Spelling patterns read and built strongly: ' + tiers.stretch.length), words3(tiers.stretch)] : '',
         tiers.practice.length ? [h('h3', null, 'Spelling patterns getting extra practice: ' + tiers.practice.length), words3(tiers.practice)] : '',
         tiers.stretch.length || tiers.practice.length ? h('p', { class: 'rp-note' }, 'Judged from the first try at each word in the last several rounds of five. The game adjusts its words to match.') : ''),

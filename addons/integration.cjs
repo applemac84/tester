@@ -713,10 +713,22 @@ const want = name => !only || only.includes(name)
         const x = E.plan(all, '2027-02-01'); out.allLearned = x.build.length + (x.memory.length || !!x.extra)
         E.slip(s, 'because', 'becuz'); out.slip = E.spares(s, 'because')
         out.long = E.chunk('necessary')
+        // Foods: always five different ones; read, then built, then spelled on a later day
+        const f = { custom: {} }, stage = {}, order = []
+        out.foodBad = []
+        for (let i = 0; i < 90; i++) {
+          const d = R.addDays('2027-01-01', i), x = E.foods(f, d, new Set(['bacon'])), all = [...x.memory, ...x.build, ...x.read]
+          if (all.length !== 5 || new Set(all).size !== 5 || all.includes('bacon') || (i === 0 && (x.build.length !== 2 || x.read.length !== 3))) out.foodBad.push([d, x])
+          for (const v of x.memory) { if (stage[v] !== 'built' && stage[v] !== 'spelled') order.push(v); stage[v] = 'spelled'; E.done(f, v, 'memory', true, d) }
+          for (const v of x.build) { stage[v] = stage[v] === 'spelled' ? 'spelled' : 'built'; E.done(f, v, 'forge', true, d) }
+          for (const v of x.read) E.done(f, v, 'read', true, d)
+        }
+        out.order = order
+        const fl = E.lists(f); out.foodsLearned = fl.foods.learned.length > 10 && !fl.learned.length
         return out
       })
       assert.deepEqual(rules, { bad: [], first: [['something', 'forge'], ['coming', 'forge'], ['everything', 'forge']], his: [['u', 'in'], ['u', 'in'], ['r', 'in']], busy: false, start: [2, 0], sameDay: [2, 0], nextDay: [2, 1],
-        tooSoon: ['come'], later: ['some'], learned: ['some'], backlog: [1, 2], allLearned: 3, slip: ['u', 'z', 'k'], long: 'n-e-c-e-ss-ar-y' })
+        tooSoon: ['come'], later: ['some'], learned: ['some'], backlog: [1, 2], allLearned: 3, slip: ['u', 'z', 'k'], long: 'n-e-c-e-ss-ar-y', foodBad: [], order: [], foodsLearned: true })
 
       // Types a word on the letter keys
       const type = async w => { for (const c of w) await p.locator('.key').getByText(c, { exact: true }).click({ force: true }) }
@@ -762,17 +774,24 @@ const want = name => !only || only.includes(name)
       let seen = await play(1), s = await p.read()
       assert.deepEqual(seen.filter(t => t.back).map(t => t.word).sort(), ['coming', 'everything', 'something'])
       assert(seen.find(t => t.word === 'something').pool.includes('u') && seen.find(t => t.word === 'coming').pool.includes('in'))
-      const extra = seen.filter(t => t.everyday)
+      const foods = await p.evaluate(() => { const E = window.Everyday; return E.bank.map(x => x.replace(/[-|]/g, '')).filter(w => !E.plan({ custom: {}, everyday: {} }, '2027-01-01', new Set(E.bank.map(x => x.replace(/[-|]/g, '')).filter(x => x !== w))).build.length) })
+      assert(foods.length >= 65 && foods.includes('pizza') && !foods.includes('some'))
+      const isFood = t => t.everyday && foods.includes(t.word), extra = seen.filter(t => t.everyday && !isFood(t))
+      assert.deepEqual(seen.filter(isFood).map(t => t.type).sort(), ['forge', 'forge', 'read', 'read', 'read'])
+      assert.equal(new Set(seen.filter(t => t.everyday).map(t => t.word)).size, 7, 'Only the spelled word repeats')
+      assert(seen.filter(t => t.type !== 'chain').every(t => !isFood(t) || !t.back))
       assert.deepEqual(extra.map(t => t.type), ['forge', 'forge', 'memory'])
       assert(extra.slice(0, 2).some(t => t.word === extra[2].word), 'He spells a word he built in this level')
       for (const w of ['something', 'coming', 'everything']) assert.deepEqual(s.review[w], { step: 1, due: plus(3) })
       assert.equal(s.everyday[extra[2].word].m, 1)
+      for (const t of seen.filter(isFood)) assert.deepEqual([s.everyday[t.word].r || 0, s.everyday[t.word].b], t.type === 'read' ? [1, 0] : [0, 1])
       assert(!Object.keys(s.adapt.skills).some(k => /homo|four/.test(k)), 'Everyday words are not evidence for a spelling pattern')
       const withWords = seen.length
       // Two misses: he copies it, it counts as needing help, and his spelling is kept for next time.
       await p.evaluate(d => { const st = window.WordForge.state; st.review = {}; st.everyday = { because: { b: 1, m: 0, last: d } }; window.WordForge.save() }, plus(-1))
       seen = await play(1, { slip: 2 }); s = await p.read()
-      const mem = seen.find(t => t.type === 'memory')
+      const mem = seen.find(t => t.type === 'memory' && t.word === 'because')
+      assert(mem, 'The word he built yesterday is spelled today')
       assert.equal(mem.word, 'because')
       assert.deepEqual(s.review.because, { step: 0, due: plus(1) })
       assert.deepEqual([s.everyday.because.m, s.everyday.because.as], [0, 'becausz'])
@@ -782,7 +801,7 @@ const want = name => !only || only.includes(name)
       seen = await play(1); s = await p.read()
       assert.deepEqual(seen.filter(t => t.back).map(t => [t.word, t.type]), [['something', 'memory']])
       assert.equal(s.review.something.step, 2)
-      assert(!seen.some(t => t.everyday)); assert(withWords - seen.length >= 2, 'Three more tasks: ' + withWords + ' and ' + seen.length)
+      assert(!seen.some(t => t.everyday)); assert(withWords - seen.length >= 6, 'Eight more steps: ' + withWords + ' and ' + seen.length)
       // The parent adds, sees and removes words
       await p.evaluate(() => { window.WordForge.state.settings.everyday = true; window.WordForge.showParent() })
       const add = async (w, as) => { await p.fill('#add-word', w); await p.fill('#add-as', as); await p.locator('#everyday').getByText('Add', { exact: true }).click(); return p.innerText('#everyday [role=status]') }

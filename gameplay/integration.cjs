@@ -113,6 +113,11 @@ const base=path.resolve(__dirname,'../docs')
        for(const word of level.creatures)run('creature',{word,level,seed:4})
        for(const chain of level.chains||[level.chain||[]])chain.slice(1).forEach((word,i)=>run('chain',{word,level,from:chain[i]}))
      })
+     // Everyday words and foods, in each chapter's theme
+     for(const index of [0,8,15,23,31,39]){
+       ChapterPlay.theme(document.querySelector('#app'),index,'level')
+       for(const word of Everyday.bank){run('forge',{word,level:GAME_DATA.levels[index],everyday:true});run('read',{word,level:GAME_DATA.levels[index],everyday:true})}
+     }
      return {count,n:errors.length,errors:errors.slice(0,7)}
    })
    console.log(width,result)
