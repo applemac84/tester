@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(docs + path.sep) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { res.writeHead(404); res.end(); return }
   res.setHeader('content-type', types[path.extname(f).slice(1)] || 'application/octet-stream')
   // The review test needs to know which task is on screen
-  if (relative === 'game.js') return res.end(fs.readFileSync(f, 'utf8').replace('stage.dataset.kind = t.type;', 'window.currentTask = t; stage.dataset.kind = t.type;').replace('window.ForgeCloud?.connect({', 'window.testParse = parseBackup; window.ForgeCloud?.connect({'))
+  if (relative === 'game.js') return res.end(fs.readFileSync(f, 'utf8').replace('stage.dataset.kind = t.type;', 'window.currentTask = t; stage.dataset.kind = t.type;').replace('  function taskMemory(', '  window.testMemory = (i, word) => { playLevel(i); const st = document.querySelector(".stage"); st.dataset.kind = "memory"; st.innerHTML = ""; taskMemory(st, { word, level: DATA.levels[i] }, () => {}); };\n  function taskMemory(').replace('window.ForgeCloud?.connect({', 'window.testParse = parseBackup; window.ForgeCloud?.connect({'))
   res.end(fs.readFileSync(f))
 })
 const pad = n => String(n).padStart(2, '0')
@@ -22,12 +22,13 @@ const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate
 const daysAgo = (n, h = 16) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(h, 0, 0, 0); return d }
 const weekKey = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dayKey(d) }
 const LEVELS = ['a_e', 'i_e', 'o_e', 'ai', 'ee', 'oa', 'igh', 'kn', 'two1', 'ar', 'er', 'oo', 'ou', 'oi', 'two2', 'aw', 'air', 'soft', 'le', 'ed', 'ing', 'ly', 'three']
-function save(extra = {}, finished = 8) {
+function save({ settings = {}, ...extra } = {}, finished = 8) {
   const completed = {}, bossWins = {}
   LEVELS.slice(0, finished).forEach(id => { completed[id] = 1; bossWins[id] = 1 })
   return { v: 2, completed, bossWins, bank: 100, earned: 500, owned: [], equipped: {}, bossBest: {}, reads: {}, hints: {}, log: [], micTest: [],
     lootIntro: true, nextLegend: false, opened: 5, chests: { wood: 0, silver: 0, gold: 0 }, collection: { 'skin:classic': 1 },
-    settings: { mode: 'together', sessionMinutes: 0 }, ...extra }
+    // Everyday words have their own section below; other sections play the level without them
+    custom: {}, settings: { mode: 'together', sessionMinutes: 0, everyday: false, ...settings }, ...extra }
 }
 
 // Name sections to run only those, e.g. node integration.cjs dash,reads (they can run side by side)
@@ -682,6 +683,144 @@ const want = name => !only || only.includes(name)
       assert.equal((await p.read()).settings.adaptive, false)
       await p.done()
       console.log('Adaptive difficulty passed')
+    }
+
+    // ---- Everyday words: the plan, a real first level, spelling from memory, and words a grown-up adds ----
+    if (want('everyday')) {
+      const today = dayKey(new Date()), plus = n => { const d = new Date(); d.setDate(d.getDate() + n); return dayKey(d) }
+      const old = save({ settings: { everyday: true, actionBreaks: false } }, 47)
+      delete old.custom // a save from before v65
+      const p = await open(old)
+      const rules = await p.evaluate(() => {
+        const E = window.Everyday, R = window.WordReview, out = {}, w = x => x.replace(/[-|]/g, '')
+        out.bad = E.bank.filter(raw => { const s = {}, sp = E.spares(s, w(raw)), need = raw.split(/[-|]/); return sp.length !== 3 || new Set(sp).size !== 3 || sp.some(x => need.includes(x)) || !E.tip(w(raw)) })
+        const s = {}
+        E.start(s, '2026-12-30')
+        out.first = R.due(s, '2026-12-30', 3).map(x => [w(x.word), x.type])
+        out.his = ['something', 'coming', 'everything'].map(x => E.spares(s, x).slice(0, 2))
+        const plan = d => { const x = E.plan(s, d); return [x.build.length, x.memory.length] }
+        out.busy = E.plan(s, '2026-12-30').build.some(x => ['something', 'coming', 'everything'].includes(x))
+        out.start = plan('2026-12-30')
+        for (const x of ['some', 'come']) E.done(s, x, 'forge', true, '2026-12-30')
+        out.sameDay = plan('2026-12-30'); out.nextDay = plan('2026-12-31')
+        E.done(s, 'some', 'memory', true, '2026-12-31')
+        out.tooSoon = E.plan(s, '2027-01-02').memory; E.done(s, 'come', 'memory', false, '2027-01-02')
+        out.later = E.plan(s, '2027-01-03').memory
+        E.done(s, 'some', 'memory', true, '2027-01-03'); out.learned = E.lists(s).learned
+        for (const x of ['because', 'people', 'making', 'friend', 'having']) E.done(s, x, 'forge', true, '2027-01-03')
+        out.backlog = plan('2027-01-04')
+        const all = { custom: {}, everyday: Object.fromEntries(E.bank.map(x => [w(x), { b: 1, m: 2, last: '2027-01-01' }])) }
+        const x = E.plan(all, '2027-02-01'); out.allLearned = x.build.length + (x.memory.length || !!x.extra)
+        E.slip(s, 'because', 'becuz'); out.slip = E.spares(s, 'because')
+        out.long = E.chunk('necessary')
+        return out
+      })
+      assert.deepEqual(rules, { bad: [], first: [['something', 'forge'], ['coming', 'forge'], ['everything', 'forge']], his: [['u', 'in'], ['u', 'in'], ['r', 'in']], busy: false, start: [2, 0], sameDay: [2, 0], nextDay: [2, 1],
+        tooSoon: ['come'], later: ['some'], learned: ['some'], backlog: [1, 2], allLearned: 3, slip: ['u', 'z', 'k'], long: 'n-e-c-e-ss-ar-y' })
+
+      // Types a word on the letter keys
+      const type = async w => { for (const c of w) await p.locator('.key').getByText(c, { exact: true }).click({ force: true }) }
+      const play = async (index, { slip = 0 } = {}) => {
+        await p.evaluate(i => { window.lastTask = window.currentTask = null; window.WordForge.playLevel(i) }, index)
+        const seen = []
+        for (;;) {
+          await p.waitForFunction(() => window.currentTask && window.currentTask !== window.lastTask && document.querySelector('.stage')?.children.length, null, { timeout: 20000 })
+          const t = await p.evaluate(() => { const t = window.lastTask = window.currentTask; return { type: t.type, word: t.word, back: t.back, everyday: t.everyday, answer: t.signal?.options[0] || t.passage?.a[0], pool: [...document.querySelectorAll('.pool .tile')].map(e => e.textContent), prompt: document.querySelector('.stage .prompt').innerText } })
+          const word = t.word?.replace(/[-|]/g, ''), target = (t.word || '').split(/[-|]/), slot = i => p.locator('.slot-box').nth(i)
+          seen.push({ ...t, word })
+          if (t.type === 'passage') await p.click('text=I read it')
+          if (t.answer) await p.locator('.option').getByText(t.answer, { exact: true }).click({ force: true })
+          else if (t.type === 'read' || t.type === 'creature') await p.locator('.stage button:has-text("Got it")').click({ force: true })
+          else if (t.type === 'memory') {
+            assert.match(await p.innerText('.big-word'), new RegExp('^' + target.join('\\s*') + '$'))
+            await p.click('text=Hide it and spell')
+            assert(!await p.$('.big-word'), 'The word is hidden')
+            for (let k = 0; k < slip; k++) {
+              await type(word.slice(0, -1) + 'z'); await p.click('text=Check')
+              assert.equal((await p.innerText('.spell-line.real')).replace(/\s/g, ''), word)
+              assert.equal((await p.innerText('.spell-line.yours .off')).trim(), 'z')
+              if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, 'slip' + k + '.png') })
+              await p.click(k ? 'text=Copy it' : 'text=Try again')
+              assert.equal(await p.locator('.spell-line.right').count(), k ? 1 : 0, 'The word shows only after two misses')
+            }
+            await type(word.slice(0, 1) + 'q'); await p.click('[aria-label=Delete]')
+            await type(word.slice(1)); await p.click('text=Check')
+          } else {
+            if (t.type === 'chain') for (let i = 0; i < target.length; i++) if ((await slot(i).innerText()) !== target[i]) await slot(i).click({ force: true })
+            for (let i = 0; i < target.length; i++) {
+              if ((await slot(i).innerText()) === target[i]) continue
+              const k = await p.$$eval('.tile', (els, c) => els.findIndex(e => !e.classList.contains('used') && e.textContent === c), target[i])
+              await p.locator('.tile').nth(k).click({ force: true })
+            }
+          }
+          const total = await p.evaluate(() => document.querySelectorAll('.bridge .slot').length)
+          await p.waitForFunction(n => document.querySelectorAll('.bridge .slot.filled').length >= n, seen.length, { timeout: 15000 })
+          if (seen.length === total) return seen
+        }
+      }
+      // First level after the update: his three words come up, plus two builds and one from memory.
+      let seen = await play(1), s = await p.read()
+      assert.deepEqual(seen.filter(t => t.back).map(t => t.word).sort(), ['coming', 'everything', 'something'])
+      assert(seen.find(t => t.word === 'something').pool.includes('u') && seen.find(t => t.word === 'coming').pool.includes('in'))
+      const extra = seen.filter(t => t.everyday)
+      assert.deepEqual(extra.map(t => t.type), ['forge', 'forge', 'memory'])
+      assert(extra.slice(0, 2).some(t => t.word === extra[2].word), 'He spells a word he built in this level')
+      for (const w of ['something', 'coming', 'everything']) assert.deepEqual(s.review[w], { step: 1, due: plus(3) })
+      assert.equal(s.everyday[extra[2].word].m, 1)
+      assert(!Object.keys(s.adapt.skills).some(k => /homo|four/.test(k)), 'Everyday words are not evidence for a spelling pattern')
+      const withWords = seen.length
+      // Two misses: he copies it, it counts as needing help, and his spelling is kept for next time.
+      await p.evaluate(d => { const st = window.WordForge.state; st.review = {}; st.everyday = { because: { b: 1, m: 0, last: d } }; window.WordForge.save() }, plus(-1))
+      seen = await play(1, { slip: 2 }); s = await p.read()
+      const mem = seen.find(t => t.type === 'memory')
+      assert.equal(mem.word, 'because')
+      assert.deepEqual(s.review.because, { step: 0, due: plus(1) })
+      assert.deepEqual([s.everyday.because.m, s.everyday.because.as], [0, 'becausz'])
+      assert.equal(s.log.filter(e => e.result === 'spelled' && e.word === 'because' && e.heard === 'becausz').length, 2)
+      // A review word he has already built comes back to be spelled. Switched off: no extra tasks.
+      await p.evaluate(d => { const st = window.WordForge.state; st.review = { something: { step: 1, due: d } }; st.settings.everyday = false; window.WordForge.save() }, today)
+      seen = await play(1); s = await p.read()
+      assert.deepEqual(seen.filter(t => t.back).map(t => [t.word, t.type]), [['something', 'memory']])
+      assert.equal(s.review.something.step, 2)
+      assert(!seen.some(t => t.everyday)); assert(withWords - seen.length >= 2, 'Three more tasks: ' + withWords + ' and ' + seen.length)
+      // The parent adds, sees and removes words
+      await p.evaluate(() => { window.WordForge.state.settings.everyday = true; window.WordForge.showParent() })
+      const add = async (w, as) => { await p.fill('#add-word', w); await p.fill('#add-as', as); await p.locator('#everyday').getByText('Add', { exact: true }).click(); return p.innerText('#everyday [role=status]') }
+      assert.match(await add('two words', ''), /one word/)
+      assert.equal(await add(' Necessary ', 'nesesary'), 'Added “necessary”.')
+      assert.match(await add('sasquatch', 'saskwach'), /check the spelling/)
+      s = await p.read()
+      assert.deepEqual(s.custom.necessary, { as: 'nesesary' }); assert.deepEqual(s.review.necessary, { step: 0, due: plus(-1) })
+      assert.match(await p.innerText('#everyday'), /necessary \(nesesary\) · 0\/3/)
+      await p.click('[aria-label="Remove sasquatch"]')
+      s = await p.read(); assert(!s.custom.sasquatch && !s.review.sasquatch)
+      seen = await play(3)
+      const own = seen.find(t => t.word === 'necessary')
+      assert.equal(own.type, 'forge'); assert(own.pool.includes('s'), 'His spelling is in the wrong blocks')
+      // Backups carry it, and damaged copies are refused
+      const parse = await p.evaluate(raw => { const ok = x => { try { window.testParse(JSON.stringify(x)); return true } catch { return false } }, s = JSON.parse(raw)
+        return [ok(s), ok({ ...s, custom: { 'x<b>': { as: '' } } }), ok({ ...s, custom: { word: {} } }), ok({ ...s, everyday: { some: { b: -1, m: 0, last: '' } } })] }, JSON.stringify(await p.read()))
+      assert.deepEqual(parse, [true, false, false, false])
+      // Every screen fits, in every chapter theme and size
+      for (const [width, height] of [[1194, 834], [834, 1194], [1024, 768], [768, 1024], [390, 844]]) {
+        await p.setViewportSize({ width, height })
+        const off = await p.evaluate(async () => {
+          const out = [], d = new Date(), y = window.WordReview.addDays(window.WordForge.dayKey(), -1)
+          for (const [i, w] of [[0, 'everything'], [9, 'something'], [17, 'everywhere'], [25, 'everybody'], [33, 'different'], [44, 'favourite']]) {
+            const st = window.WordForge.state
+            st.review = {}; st.everyday = {}
+            window.testMemory(i, window.Everyday.rawFor(st, w))
+            const check = name => { for (const e of document.querySelectorAll('.stage .prompt,.stage .big-word,.stage .key,.stage .btn,.stage .spell-line')) { const r = e.getBoundingClientRect(); if (r.left < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.top < document.querySelector('.bridge').getBoundingClientRect().bottom || e.scrollWidth > r.width + 3) out.push([name, w, e.className, Math.round(r.right), Math.round(r.bottom)]) } }
+            const press = t => [...document.querySelectorAll('.stage button')].find(b => b.textContent.includes(t)).click()
+            const type = t => [...t].forEach(c => [...document.querySelectorAll('.key')].find(k => k.textContent === c).click())
+            check('look'); press('Hide it'); type(w + 'ing'); check('spell'); press('Check'); check('slip'); press('Try again'); type(w + 'ing'); press('Check'); press('Copy it'); check('copy')
+          }
+          return out
+        })
+        assert.deepEqual(off, [], width + 'px')
+      }
+      await p.done()
+      console.log('Everyday words passed (' + withWords + ' tasks in the first level)')
     }
 
     if (want('screens')) {

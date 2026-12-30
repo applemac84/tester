@@ -95,10 +95,12 @@
     for (const key of ['completed','hints','collection','chests','bossWins']) {
       if (key in s) check(obj(s[key]) && Object.values(s[key]).every(count));
     }
-    for (const key of ['equipped','battles','comebacks','bossBest','reads','streak','giants','action','sessionLog','quiz','recent','session','arcade','path','silly','dash','review','adapt']) {
+    for (const key of ['equipped','battles','comebacks','bossBest','reads','streak','giants','action','sessionLog','quiz','recent','session','arcade','path','silly','dash','review','adapt','everyday','custom']) {
       if (key in s) check(obj(s[key]));
     }
     for (const e of Object.values(s.review || {})) check(obj(e) && count(e.step) && text(e.due) && (!('done' in e) || text(e.done)));
+    for (const e of Object.values(s.everyday || {})) check(obj(e) && count(e.b) && count(e.m) && text(e.last) && (!('as' in e) || text(e.as)));
+    for (const [word, c] of Object.entries(s.custom || {})) check(/^[a-z']{2,16}$/.test(word) && obj(c) && text(c.as));
     if (s.adapt) {
       const nums = a => Array.isArray(a) && a.length === 3 && a.every(count);
       check(obj(s.adapt.skills) && text(s.adapt.last) && /^[01]{0,40}$/.test(s.adapt.last));
@@ -1915,6 +1917,7 @@
     const chain = chains.length ? freshFirst(chains, [last.chain], (c) => c.join())[0] : null;
     const nBuild = chain ? 3 : 5, nRead = 3;
     window.WordReview?.seed(state, dayKey());
+    window.Everyday?.start(state, dayKey());
     const back = window.WordReview?.due(state, dayKey(), 3) || [];
     const backWords = new Set(back.map((b) => wordOf(b.word)));
     // adapt.js: longer words first when he is reading strongly, easier ones when he needs practice.
@@ -1953,6 +1956,19 @@
     // The last of this level's own building words can become a short passage (adapt.js).
     const swap = tasks.filter((t) => t.type === 'forge' && t !== first && !t.back && level.forge.includes(t.word)).pop();
     if (swap) swap.canSwap = true;
+    // Three everyday words in every level: build, build, then spell one from memory (everyday.js).
+    const everyday = window.Everyday && state.settings.everyday !== false ? window.Everyday.plan(state, dayKey()) : null;
+    if (everyday) {
+      const raw = (w) => window.Everyday.rawFor(state, w);
+      const items = everyday.build.map((w) => ({ type: 'forge', word: raw(w), level, everyday: true }))
+        .concat(everyday.memory.length ? everyday.memory.map((w) => ({ type: 'memory', word: raw(w), level, everyday: true }))
+          : everyday.extra ? [{ type: 'forge', word: raw(everyday.extra), level, everyday: true, spell: everyday.build }] : []);
+      const spots = [0.25, 0.55, 0.85].slice(0, items.length).map((f) => Math.round(tasks.length * f));
+      items.map((t, i) => [t, spots[i]]).reverse().forEach(([t, i]) => {
+        while (tasks[i]?.type === 'chain' && tasks[i - 1]?.type === 'chain') i++; // chains stay together
+        tasks.splice(i, 0, t);
+      });
+    }
 
     const total = tasks.length;
     let done = 0, earnedRun = 0, actionDone = false;
@@ -2010,6 +2026,9 @@
     const runTask = (t) => {
       const passage = t.canSwap && window.Adapt?.levelTier(state, level) === 2 && window.Adapt.passage(level, last.passage);
       if (passage) { t = { type: 'passage', passage, level }; memo[level.id].passage = passage.q; save(); }
+      // No older word is ready to spell from memory: use one he just built without help.
+      const built = t.spell?.find((w) => state.everyday?.[w]?.b && state.everyday[w].last === dayKey() && !state.everyday[w].m);
+      if (built) t = { type: 'memory', word: window.Everyday.rawFor(state, built), level, everyday: true };
       taskHinted = taskRetried = false;
       taskWrong = 0;
       stage.dataset.kind = t.type;
@@ -2022,11 +2041,13 @@
           window.WordReview?.[taskWrong ? 'hold' : 'pass'](state, wordOf(t.word), dayKey());
         }
         const tried = t.word || t.signal?.options[0];
-        if (tried && !t.plain) window.Adapt?.record(state, tried, level, !taskHinted && !taskRetried && !taskWrong, !['read', 'creature'].includes(t.type));
-        track([{ forge: 'build', chain: 'build', read: 'read', passage: 'read', creature: 'creature', signal: 'signal' }[t.type]].concat(taskHinted ? [] : ['clean']));
+        const clean = !taskHinted && !taskRetried && !taskWrong;
+        if (t.everyday || t.type === 'memory') window.Everyday.done(state, wordOf(t.word), t.type, clean, dayKey());
+        else if (tried && !t.plain && !(t.back && window.Everyday?.has(state, tried.replace(/[-|]/g, '')))) window.Adapt?.record(state, tried, level, clean, !['read', 'creature'].includes(t.type));
+        track([{ forge: 'build', memory: 'build', chain: 'build', read: 'read', passage: 'read', creature: 'creature', signal: 'signal' }[t.type]].concat(taskHinted ? [] : ['clean']));
         advance();
       };
-      ({ forge: taskForge, chain: taskChain, read: taskRead, creature: taskCreature, signal: taskSignal, passage: taskPassage })[t.type](stage, t, once);
+      ({ forge: taskForge, chain: taskChain, read: taskRead, creature: taskCreature, signal: taskSignal, passage: taskPassage, memory: taskMemory })[t.type](stage, t, once);
       chapterPlay?.styleTask(stage);
     };
     runTask(tasks[0]);
@@ -2377,10 +2398,11 @@
   function taskForge(stage, t, advance) {
     const target = chunksOf(t.word);
     const lv = levelForWord(target, t.level).level;
+    const own = (t.back || t.everyday) && window.Everyday?.has(state, wordOf(t.word)); // its own wrong blocks
     buildTask(stage, {
-      prompt: spellingClue(t.word, t.level) || 'Build the word',
+      prompt: spellingClue(t.word, t.level) || own && window.Everyday.clue(wordOf(t.word)) || 'Build the word',
       word: wordOf(t.word), target, start: target.map(() => null), syl: sylStarts(t.word),
-      tiles: shuffle(target.concat(spareBlocks(t.word, lv.extraTiles || t.level.extraTiles, t.level, t.back))),
+      tiles: shuffle(target.concat(own ? window.Everyday.spares(state, wordOf(t.word)) : spareBlocks(t.word, lv.extraTiles || t.level.extraTiles, t.level, t.back))),
       advance
     });
   }
@@ -2482,6 +2504,69 @@
     setTimeout(() => {
       if (epoch === voiceEpoch) afterNarration(() => speakBtn.isConnected && !locked, () => say(o.word));
     }, 300);
+  }
+
+  // ---------- Task: look, hide, then spell it from memory (everyday.js) ----------
+  // Which letters of a match b in order (longest common run of letters).
+  function matched(a, b) {
+    const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => Array(m + 1).fill(0)), hit = new Set();
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    for (let i = 0, j = 0; i < n && j < m;) { if (a[i] === b[j]) { hit.add(i); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+    return hit;
+  }
+  function taskMemory(stage, t, advance) {
+    const word = wordOf(t.word), E = window.Everyday;
+    let typed = '', locked = false;
+    const speaker = () => h('button', { class: 'speak-btn', 'aria-label': 'Hear the word', onclick: () => say(word) }, '🔊');
+    const letters = (text, good, cls) => h('div', { class: 'spell-line ' + cls }, [...text].map((c, i) => h('span', { class: good.has(i) ? '' : 'off' }, c)));
+    const show = (...kids) => { stage.replaceChildren(...kids); chapterPlay?.styleTask(stage); };
+
+    function look() {
+      const syl = sylStarts(t.word);
+      show(h('div', { class: 'prompt' }, 'Look at it. Say it.', speaker()),
+        h('div', { class: 'big-word split' }, chunksOf(t.word).map((c, i) => h('span', { class: 'chunk' + (syl.has(i) ? ' syl' : '') }, c))),
+        h('div', { class: 'prompt spell-tip' }, E.tip(word)),
+        h('button', { class: 'btn', onclick: () => { beep('pop'); spell(); } }, '🙈 Hide it and spell'));
+    }
+    function spell(copy) {
+      typed = ''; locked = false;
+      const line = h('div', { class: 'spell-line', 'aria-live': 'polite' });
+      const draw = () => { line.replaceChildren(...(typed ? [...typed].map((c) => h('span', null, c)) : []), h('i')); done.disabled = typed.length < 2; };
+      const press = (c) => { if (locked || typed.length >= word.length + 4) return; typed += c; beep('pop'); draw(); };
+      const done = h('button', { class: 'btn', onclick: check }, 'Check ✓');
+      const rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm' + (word.includes("'") ? "'" : '')];
+      const keys = h('div', { class: 'spell-keys' }, rows.map((r, n) => h('div', null, [...r].map((c) => h('button', { class: 'key', onclick: () => press(c) }, c)),
+        n === 2 ? h('button', { class: 'key wide', 'aria-label': 'Delete', onclick: () => { if (!locked && typed) { typed = typed.slice(0, -1); beep('pop'); draw(); } } }, '⌫') : '')));
+      show(h('div', { class: 'prompt' }, copy ? 'Copy it this time' : E.clue(word) || 'Now spell it', speaker()),
+        copy ? letters(word, new Set([...word].keys()), 'right') : '', line, keys,
+        h('div', { class: 'row' }, copy ? '' : h('button', { class: 'btn secondary small', onclick: () => { if (!locked) { addHint(word); look(); say(word); } } }, '👀 Look again'), done));
+      draw();
+    }
+    async function check() {
+      if (locked) return;
+      locked = true;
+      if (typed === word) {
+        stage.querySelector('.spell-line:not(.right)').classList.add('right');
+        beep('good');
+        await say(word);
+        if (stage.isConnected) advance();
+        return;
+      }
+      beep('bad');
+      logAttempt({ word, heard: typed, result: 'spelled' });
+      E.slip(state, word, typed);
+      // The same rule as building: a second wrong try means the word needed help.
+      const again = ++taskWrong >= 2;
+      if (taskWrong === 2) comeBack(word);
+      save();
+      show(h('div', { class: 'prompt' }, taskWrong > 1 ? 'Nearly!' : 'So close! Look at the difference.', speaker()),
+        letters(typed, matched(typed, word), 'yours'), letters(word, matched(word, typed), 'real'),
+        h('div', { class: 'prompt spell-tip' }, E.tip(word)),
+        h('button', { class: 'btn', onclick: () => { beep('pop'); spell(again); } }, again ? 'Copy it' : 'Try again'));
+    }
+    look();
+    const epoch = voiceEpoch;
+    setTimeout(() => { if (epoch === voiceEpoch) afterNarration(() => stage.isConnected && !!stage.querySelector('.big-word'), () => say(word)); }, 300);
   }
 
   // ---------- Task: read a real word aloud ----------
@@ -2916,6 +3001,37 @@
       hintRows.length ? h('div', { class: 'test-words' }, hintRows.map(([w, n]) => h('span', { class: 'chip' }, `${w} · ${n}`))) : h('p', null, 'None yet.'));
     const back = window.WordReview?.lists(state) || { practising: [], learned: [] };
     const dueLabel = (d) => d <= dayKey() ? 'next level' : d === window.WordReview.addDays(dayKey(), 1) ? 'tomorrow' : 'in ' + daysBetween(dayKey(), d) + ' days';
+    const words = window.Everyday?.lists(state) || { total: 0, learned: [], practising: [], added: [] };
+    const right = h('input', { type: 'text', id: 'add-word', autocapitalize: 'none', autocomplete: 'off', autocorrect: 'off', spellcheck: 'true', maxlength: 16, placeholder: 'because' });
+    const his = h('input', { type: 'text', id: 'add-as', autocapitalize: 'none', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', maxlength: 20, placeholder: 'becuz' });
+    const addNote = h('p', { role: 'status' });
+    const addList = h('div', { class: 'test-words' });
+    const drawAdded = () => {
+      const review = state.review || {};
+      addList.replaceChildren(...window.Everyday.lists(state).added.map(({ word, as }) => h('span', { class: 'chip' }, word + (as ? ` (${as})` : '') + (review[word]?.done ? ' ✓' : ` · ${review[word]?.step || 0}/${window.WordReview.visits} `),
+        h('button', { class: 'chip-x', 'aria-label': 'Remove ' + word, onclick: () => { window.Everyday.remove(state, word); save(); drawAdded(); } }, '✕'))));
+    };
+    const tidy = (el) => el.value.trim().toLowerCase().replace(/[‘’]/g, "'");
+    const everydayCard = window.Everyday ? h('div', { class: 'card', id: 'everyday' }, h('h3', null, 'Everyday words and spelling'),
+      h('p', null, 'Common words that break the rules, like something and because. Every level has three: he builds two, then spells one from memory.'),
+      h('p', null, h('b', null, `Spelled from memory: ${words.learned.length} of ${words.total}`), words.learned.length ? ' · ' + words.learned.join(', ') : ''),
+      words.practising.length ? h('p', null, h('b', null, 'Practising: '), words.practising.join(', ')) : '',
+      h('label', { class: 'toggle' }, h('span', null, 'Everyday words in levels'),
+        h('input', { type: 'checkbox', checked: state.settings.everyday !== false ? 'checked' : false, onchange: (e) => { state.settings.everyday = e.target.checked; save(); } })),
+      h('h3', null, 'Add a word he misspelled'),
+      h('p', null, 'It comes up in his next level, then after 1, 3 and 7 days. His own spelling becomes the wrong blocks.'),
+      h('div', { class: 'add-word' },
+        h('label', null, 'Right spelling', right), h('label', null, 'How he spelled it (optional)', his),
+        h('button', { class: 'btn small', onclick: () => {
+          const word = tidy(right), as = tidy(his);
+          if (!/^[a-z][a-z']{1,15}$/.test(word)) { addNote.textContent = 'Type one word, letters only.'; return; }
+          window.Everyday.add(state, word, /^[a-z']{1,20}$/.test(as) && as !== word ? as : '', dayKey());
+          save(); beep('coin'); right.value = his.value = '';
+          addNote.textContent = `Added “${word}”.` + (!(window.WORD_PACKS || []).some((p) => p.words.some(([w]) => w === word)) ? ' Please check the spelling: there is no recording of this word, so the iPad voice will say it.' : '');
+          drawAdded();
+        } }, 'Add')),
+      addNote, addList) : '';
+    if (window.Everyday) drawAdded();
     const tiers = window.Adapt?.lists(state) || { practice: [], steady: [], stretch: [] };
     const tierRow = (name, note, list) => [h('p', null, h('b', null, `${name}: ${list.length}`), ' · ' + note),
       list.length ? h('div', { class: 'test-words' }, list.map((w) => h('span', { class: 'chip' }, w))) : ''];
@@ -2940,13 +3056,14 @@
       if (r === 'self-said') return h('span', { class: 'meh' }, 'tapped “I said it”');
       if (r.startsWith('self-match')) return h('span', { class: 'ok' }, 'self-check ✓');
       if (r.startsWith('self-retry')) return h('span', { class: 'meh' }, 'self-check: retry');
+      if (r === 'spelled') return h('span', { class: 'meh' }, 'spelled from memory');
       if (r === 'sentence-wrong-pick') return h('span', { class: 'meh' }, 'sentence: wrong pick');
       if (r.startsWith('mic-error')) return h('span', { class: 'no' }, r.replace('mic-error:', 'mic problem: '));
       return r;
     };
     const log = h('div', { class: 'card' }, h('h3', null, 'Recent reading'),
       state.log.length ? h('table', null,
-        h('tr', null, h('th', null, 'When'), h('th', null, 'Word'), h('th', null, 'Heard / picked'), h('th', null, 'Result')),
+        h('tr', null, h('th', null, 'When'), h('th', null, 'Word'), h('th', null, 'Heard / picked / spelled'), h('th', null, 'Result')),
         state.log.slice(0, 40).map((e) => h('tr', null, h('td', null, fmt(e.t)), h('td', null, h('b', null, e.word)), h('td', null, e.heard || '—'), h('td', null, resultLabel(e.result))))
       ) : h('p', null, 'Nothing yet.'));
 
@@ -3012,7 +3129,7 @@
         h('p', null, 'Pick the reading voice, and record your own phonics sounds, announcer lines, boss intros and stories.'),
         h('button', { class: 'btn secondary small', onclick: showVoiceStudio }, '🎙 Voices & sounds')),
       window.ForgeCloud?.card(), data,
-      progress, reads, adaptive, coming, hints, log, settings, extras().parentCards?.() || '', bonus, micTestCard()));
+      progress, reads, everydayCard, adaptive, coming, hints, log, settings, extras().parentCards?.() || '', bonus, micTestCard()));
     window.wordAudio?.update();
   }
 

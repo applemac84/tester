@@ -50,7 +50,7 @@ const base=path.resolve(__dirname,'../docs')
    assert.equal(await p.locator('.trail-count').textContent(),i+' / '+total)
    assert.equal(await p.locator('.bridge').getAttribute('aria-valuenow'),String(i))
    const start=await stage.locator('button').first().elementHandle()
-   const t=await p.evaluate(()=>currentTask)
+   const t=await p.evaluate(()=>window.playedTask=currentTask)
    kinds.add(t.type)
    if(t.type==='chain'||t.type==='forge'){
      const chunks=await p.evaluate(()=>probe.chunksOf(currentTask.word))
@@ -63,17 +63,24 @@ const base=path.resolve(__dirname,'../docs')
        await p.locator('.tile:not(.used)').nth(tile).tap()
      }
    }else if(t.type==='signal')await stage.getByRole('button',{name:t.signal.options[0],exact:true}).tap()
+   else if(t.type==='memory'){
+     await stage.getByText('Hide it and spell').tap()
+     for(const c of t.word.replace(/[-|]/g,''))await stage.getByRole('button',{name:c,exact:true}).tap()
+     await stage.getByText('Check').tap()
+   }
    else await stage.locator('.good-btn').tap()
    await start.waitForElementState('hidden')
+   // Spelling from memory swaps its own buttons, so wait for the task itself to finish
+   if(t.type==='memory'&&i<total-1)await p.waitForFunction(()=>currentTask!==playedTask)
  }
  await p.waitForSelector('.boss-go')
- assert.equal(kinds.size,5)
+ assert.equal(kinds.size,6)
  assert.equal(await p.evaluate(()=>WordForge.state.completed[GAME_DATA.levels[0].id]),1)
  await p.locator('.boss-go').tap()
  await p.waitForSelector('.boss-slots')
  await shot('game-boss')
  await p.locator('.boss-head button').tap()
- console.log('47 chapter assignments, equipment, full level with all five activities and boss entry passed')
+ console.log('47 chapter assignments, equipment, full level with all six activities and boss entry passed')
  await p.evaluate(()=>WordForge.playLevel(0))
  for(const [width,height] of [[1024,768],[768,1024],[1180,740]]){
    await p.setViewportSize({width,height})

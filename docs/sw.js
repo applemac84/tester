@@ -1,12 +1,12 @@
 // Offline support. Bump VERSION whenever you edit any file (e.g. words.js)
 // so the iPad downloads the new copy next time it is online.
-const VERSION = 'word-forge-v64';
+const VERSION = 'word-forge-v65';
 const FILES = [
   './',
   'index.html', 'comic/panels.webp', 'comic/bangers.woff2',
   'style.css',
   'game.js', 'backup.js', 'firebase-config.js', 'firebase-client.js',
-  'review.js', 'adapt.js', 'passages.js', 'reading/worlds.js', 'reading/worlds.css',
+  'review.js', 'everyday.js', 'adapt.js', 'passages.js', 'reading/worlds.js', 'reading/worlds.css',
   'reading/sky.webp', 'reading/race.webp', 'reading/dragon.webp',
   'reading/books0.webp', 'reading/books1.webp', 'reading/books2.webp',
   'play/play.css', 'play/play.js', 'play/sky.webp', 'play/space.webp', 'play/forge.webp', 'play/creatures.webp',

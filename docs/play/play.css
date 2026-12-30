@@ -147,6 +147,14 @@
 [data-theme] .sentence{font-family:var(--font);font-size:calc(5.4 * var(--u));line-height:1.34;gap:.18em .26em;max-width:94%;font-weight:700}
 [data-theme] .sentence.long{font-size:calc(4.7 * var(--u))}
 [data-theme] .stage[data-kind=signal] .prompt:nth-child(4){font-size:calc(2.7 * var(--u))!important;color:#c4ddff}
+[data-theme] .stage[data-kind=memory]{gap:calc(1.8 * var(--u));padding:calc(2 * var(--u))}
+[data-theme] .spell-tip{font-size:calc(3.1 * var(--u))!important;color:#ffe58a!important;min-height:1.2em}
+[data-theme] .spell-line{font-size:calc(8 * var(--u));gap:.05em}
+[data-theme] .spell-keys{gap:calc(.9 * var(--u));--k:min(calc(8.2 * var(--u)),7.9vw)}
+[data-theme] .spell-keys>div{gap:calc(.1 * var(--k))}
+[data-theme] .key{width:var(--k);height:var(--k);font-size:calc(.56 * var(--k));border-radius:calc(.2 * var(--k));background:linear-gradient(#fffaf0,#ffe9c4);color:#0b1b3d;box-shadow:0 .1em 0 #c98a45,0 .16em .2em #0006}
+[data-theme] .key.wide{width:calc(1.6 * var(--k))}
+[data-theme] .stage[data-kind=memory] .btn{font-size:calc(3.6 * var(--u))}
 [data-theme] .stage[data-kind=passage]{gap:calc(2.2 * var(--u))}
 [data-theme] .sentence.short-passage{font-size:calc(4.2 * var(--u));line-height:1.4}
 [data-theme] .sentence.passage-q{font-size:calc(3.6 * var(--u));justify-content:center}

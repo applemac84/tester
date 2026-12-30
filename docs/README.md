@@ -332,3 +332,15 @@ Three quiet tiers for each spelling pattern, judged by sound as well as spelling
 - Saved in `state.adapt`, checked by `parseBackup`, included in cloud backups. The parent
   screen card **Reading challenge** shows the tiers and has the off switch.
 - After editing `passages.js`, run `node check-word-audio.cjs`.
+
+## Everyday words (`everyday.js`, v65)
+
+62 common words that break the spelling patterns (something, coming, because). Every level gains three tasks: two builds and one spelled from memory. When more than four words are waiting to be spelled, it is one build and two from memory.
+
+- **Data:** `[blocks, wrong blocks, tip, clue]`. Wrong blocks are what the word sounds like. The clue sentence is for words with a sound-alike (some / sum).
+- **From memory** (`taskMemory` in `game.js`): the word shows with its tip, hides, and is typed on letter keys. It is untimed. A wrong try shows both spellings with the differences marked; after a second one the player copies the word. **Look again** counts as a hint.
+- **Progress:** `state.everyday[word] = { b, m, last, as? }`. A word is ready to spell the day after a clean build and again 3 days later. Two clean spellings and it counts as learned; a miss starts it over. With nothing ready, the memory task uses a word built without help earlier in the level.
+- **Added words:** `state.custom[word] = { as }`, from the parent screen. They join the review schedule (`review.js`) as a build, then as spelling from memory. The way the player spelled it supplies the wrong blocks.
+- Everyday words are not evidence for adaptive difficulty. `state.settings.everyday = false` turns the extra tasks off.
+- Every bank word, and the `VOICE` list of words a grown-up may well add, has a recording. Anything else uses the iPad voice.
+- Test: `node addons/integration.cjs everyday`.

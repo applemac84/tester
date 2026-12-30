@@ -21,6 +21,7 @@ window.WordReview = (() => {
   function build() {
     const D = window.GAME_DATA;
     raws = new Map(); plain = new Set();
+    for (const w of window.Everyday?.bank || []) raws.set(wordOf(w), w);
     const invented = new Set();
     for (const l of D.levels) {
       for (const w of [...l.forge, ...(l.chain || []), ...(l.chains || []).flat()]) if (!raws.has(wordOf(w))) raws.set(wordOf(w), w);
@@ -49,18 +50,19 @@ window.WordReview = (() => {
     return [...seen].filter((w) => lower.has(w) || !names.has(w));
   }
   const ready = () => { if (!raws) build(); };
-  const known = (w) => { ready(); return raws.has(w) || plain.has(w); };
+  const known = (w, s) => { ready(); return raws.has(w) || plain.has(w) || !!s.custom?.[w]; };
+  const rawOf = (w, s) => raws.get(w) || window.Everyday?.rawFor(s, w);
   const book = (s) => s.review || (s.review = {});
 
   // The first time, start from the words he has already needed help with.
   function seed(s, today) {
     if (s.review) return;
-    const old = Object.entries(s.hints || {}).filter(([w, n]) => n >= 2 && known(w)).sort((a, b) => b[1] - a[1]).slice(0, SEED_MAX);
+    const old = Object.entries(s.hints || {}).filter(([w, n]) => n >= 2 && known(w, s)).sort((a, b) => b[1] - a[1]).slice(0, SEED_MAX);
     s.review = {};
     old.forEach(([w], i) => { s.review[w] = { step: 0, due: addDays(today, Math.floor(i / 3)) }; });
   }
   function miss(s, word, today) {
-    if (!known(word)) return;
+    if (!known(word, s)) return;
     seed(s, today);
     book(s)[word] = { step: 0, due: addDays(today, GAPS[0]) };
   }
@@ -80,11 +82,15 @@ window.WordReview = (() => {
   function due(s, today, n) {
     ready();
     return Object.entries(s.review || {})
-      .filter(([w, e]) => !e.done && e.due <= today && known(w))
+      .filter(([w, e]) => !e.done && e.due <= today && known(w, s))
       .sort((a, b) => a[1].due.localeCompare(b[1].due) || a[1].step - b[1].step)
       .slice(0, n)
-      // The first visit is a build when the word has blocks; later visits are reading.
-      .map(([w, e]) => ({ word: raws.get(w) || w, plain: !raws.has(w), type: raws.has(w) && e.step === 0 ? 'forge' : 'read' }));
+      // The first visit is a build when the word has blocks; later visits are reading,
+      // or spelling from memory for an everyday word or one a grown-up added.
+      .map(([w, e]) => {
+        const raw = rawOf(w, s);
+        return { word: raw || w, plain: !raw, type: raw && e.step === 0 ? 'forge' : window.Everyday?.has(s, w) ? 'memory' : 'read' };
+      });
   }
   function lists(s) {
     const all = Object.entries(s.review || {});
