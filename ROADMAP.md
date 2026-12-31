@@ -36,6 +36,7 @@ In suggested order. Keep reading panels plain, still and high contrast, and leav
 
 | Version | Work |
 |---|---|
+| v72 | Cloud backup setup works straight after verifying the email, and shows which account is signed in. |
 | v71 | 92 harder everyday words (said, which, enough, occasion, definitely) that turn up now and then and more often as the first 62 are learned. Everyday words that fit a level's pattern appear there first. |
 | v70 | Boss help arrives one step per loss: saved damage, then half healing, then Power Up, then no clock or mistake limit. |
 | v69 | Block Fortress camera focus, tilt, pan and pinch zoom. The moat opens Pet Cove with a free three-pet dock, ten habitats for 4,675 blocks total, local nicknames and six Perfect flags. [Try the demo](https://applemac84.github.io/tester/fortress/?cove&full) |

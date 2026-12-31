@@ -88,7 +88,7 @@
     'auth/weak-password':'Choose a longer password.',
     'auth/invalid-credential':'Check your email and game password.',
     'auth/too-many-requests':'Too many attempts. Please try again later.',
-    'permission-denied':'This account cannot access the backups. Use the verified parent account.',
+    'permission-denied':'This account cannot access the backups. Check the email shown below, or sign out and sign in again.',
     'changed-head':'Another device backed up progress. Review the available copies before continuing.',
     'bad-index':'The cloud history could not be verified. No backup was replaced.',
     'bad-save':'Progress could not be validated. Cloud copies were left alone. Keep a manual copy in Data.',
@@ -171,7 +171,13 @@
     window.addEventListener('pagehide', () => flush());
   }
   async function refresh() {
-    history = await client.history();
+    try { history = await client.history(); }
+    catch (e) {
+      if (e?.code !== 'permission-denied') throw e;
+      // The email may have been verified after this sign-in: get a fresh pass and try once more.
+      await client.refresh();
+      history = await client.history();
+    }
     msg(history.length ? 'Latest cloud copy · ' + date(history[0].time) : 'No cloud copies yet. Start with the device that has your progress.');
   }
   async function enable(head) {
@@ -210,6 +216,7 @@
         '⚠️ Automatic backups stopped on ' + date(off.time) + '. ' + off.reason + ' Turn them on again to keep backing up.'));
     }
     const user = client?.user();
+    if (user?.email) panel.append(h('p', {class:'cloud-user'}, 'Signed in as ' + user.email));
     if (binding && !client) {
       panel.append(h('p', null, 'Automatic backups are turned on for this device.'));
     }

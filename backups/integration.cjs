@@ -26,8 +26,9 @@ const root = path.resolve(__dirname, '../docs')
     })
     await p.addInitScript(()=>{
       window.openForgeFirebase=async()=>({
-        user:()=>({uid:'parent',emailVerified:true}),
-        history:async()=>JSON.parse(sessionStorage.historyData||'[]'),
+        user:()=>({uid:'parent',email:'parent@example.com',emailVerified:true}),
+        refresh:async()=>{sessionStorage.fresh=+(sessionStorage.fresh||0)+1;if(!sessionStorage.wrong)delete sessionStorage.stale},
+        history:async()=>{if(sessionStorage.stale)throw {code:'permission-denied'};return JSON.parse(sessionStorage.historyData||'[]')},
         read:async id=>sessionStorage[id],
         write:async(expected,json,summary,current)=>{
           const rows=JSON.parse(sessionStorage.historyData||'[]')
@@ -91,7 +92,16 @@ const root = path.resolve(__dirname, '../docs')
     await click('Undo restore')
     assert.deepEqual(await read(),original)
     console.log('PASS invalid, cancelled, quota failure, valid restore and undo')
+    // Verified after signing in: the old pass is refused once, then refreshed without signing out.
+    await p.evaluate(()=>{sessionStorage.stale=1;sessionStorage.wrong=1})
     await click('Set up or restore')
+    await p.getByText(/cannot access the backups. Check the email shown below/).waitFor()
+    await p.getByText('Signed in as parent@example.com').waitFor()
+    assert.equal(await p.evaluate(()=>sessionStorage.fresh),'1')
+    await p.evaluate(()=>sessionStorage.removeItem('wrong'))
+    await click('View cloud copies')
+    assert.equal(await p.evaluate(()=>sessionStorage.fresh),'2')
+    console.log('PASS refused pass is refreshed once; the wrong account says so')
     await click('Turn on automatic backups')
     await p.getByText(/Last cloud backup/).first().waitFor()
     const first=await p.evaluate(()=>sessionStorage.snapshot0)

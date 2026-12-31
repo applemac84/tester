@@ -4,7 +4,7 @@ The main save remains in localStorage under `wordforge.v1`. The game calls `Forg
 
 The public Firebase Web configuration lives in `docs/firebase-config.js`. Never commit a parent email, password, service account or private key. The deployed Firestore rules hold the verified parent email. Keep those rules private and do not replace them with Firebase test mode.
 
-The client uses email/password sign-in with verified email and a Firestore Lite transaction. `backup/index` contains head, history and server updated time. Each immutable `snapshots/{id}` has payload, daily and server creation time. The transaction checks the previous head and updates the index, creates the new snapshot and prunes old snapshots together. Database rules require verified parent access and protect daily snapshots for 30 days. No list access is needed. Backups are for recovery, not multi-device syncing.
+The client uses email/password sign-in with verified email and a Firestore Lite transaction. `backup/index` contains head, history and server updated time. Each immutable `snapshots/{id}` has payload, daily and server creation time. The transaction checks the previous head and updates the index, creates the new snapshot and prunes old snapshots together. Database rules require verified parent access and protect daily snapshots for 30 days. No list access is needed. A pass issued before the email was verified is refused, so the game refreshes it once and tries again (v72). Backups are for recovery, not multi-device syncing.
 
 ## Rebuild and test
 
