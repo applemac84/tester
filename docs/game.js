@@ -1964,7 +1964,7 @@
     if (window.Everyday && state.settings.everyday !== false) {
       const E = window.Everyday, used = new Set(tasks.filter((t) => t.word).map((t) => wordOf(t.word)));
       const step = (type) => (w) => ({ type, word: E.rawFor(state, w), level, everyday: true });
-      const words = E.plan(state, dayKey(), used), food = E.foods(state, dayKey(), used);
+      const words = E.plan(state, dayKey(), used, level.id), food = E.foods(state, dayKey(), used);
       const spell = words.memory.length ? words.memory.map(step('memory')) : words.extra ? [{ ...step('forge')(words.extra), spell: words.build }] : [];
       const lists = [words.build.map(step('forge')).concat(spell), food.read.map(step('read')), [...food.build.map(step('forge')), ...food.memory.map(step('memory'))]];
       // Take turns, reads first: read, build, build, and so on. The spelling steps come last in their lists.
@@ -3031,7 +3031,7 @@
       hintRows.length ? h('div', { class: 'test-words' }, hintRows.map(([w, n]) => h('span', { class: 'chip' }, `${w} · ${n}`))) : h('p', null, 'None yet.'));
     const back = window.WordReview?.lists(state) || { practising: [], learned: [] };
     const dueLabel = (d) => d <= dayKey() ? 'next level' : d === window.WordReview.addDays(dayKey(), 1) ? 'tomorrow' : 'in ' + daysBetween(dayKey(), d) + ' days';
-    const words = window.Everyday?.lists(state) || { total: 0, learned: [], practising: [], foods: { total: 0, learned: [] }, added: [] };
+    const words = window.Everyday?.lists(state) || { total: 0, learned: [], practising: [], harder: { total: 0, learned: [], practising: [] }, foods: { total: 0, learned: [] }, added: [] };
     const right = h('input', { type: 'text', id: 'add-word', autocapitalize: 'none', autocomplete: 'off', autocorrect: 'off', spellcheck: 'true', maxlength: 16, placeholder: 'because' });
     const his = h('input', { type: 'text', id: 'add-as', autocapitalize: 'none', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', maxlength: 20, placeholder: 'becuz' });
     const addNote = h('p', { role: 'status' });
@@ -3043,9 +3043,11 @@
     };
     const tidy = (el) => el.value.trim().toLowerCase().replace(/[‘’]/g, "'");
     const everydayCard = window.Everyday ? h('div', { class: 'card', id: 'everyday' }, h('h3', null, 'Everyday words and spelling'),
-      h('p', null, 'Every level has three common words that break the rules, like something and because, and five foods. He reads them, builds them from blocks, then spells them from memory.'),
+      h('p', null, 'Every level has three common words that break the rules, like something and because, and five foods. Harder ones, like enough and occasion, turn up now and then, and more often as he learns the first set. He reads them, builds them from blocks, then spells them from memory.'),
       h('p', null, h('b', null, `Spelled from memory: ${words.learned.length} of ${words.total}`), words.learned.length ? ' · ' + words.learned.join(', ') : ''),
       words.practising.length ? h('p', null, h('b', null, 'Practising: '), words.practising.join(', ')) : '',
+      h('p', null, h('b', null, `Harder words spelled from memory: ${words.harder.learned.length} of ${words.harder.total}`), words.harder.learned.length ? ' · ' + words.harder.learned.join(', ') : ''),
+      words.harder.practising.length ? h('p', null, h('b', null, 'Practising: '), words.harder.practising.join(', ')) : '',
       h('p', null, h('b', null, `Foods spelled from memory: ${words.foods.learned.length} of ${words.foods.total}`), words.foods.learned.length ? ' · ' + words.foods.learned.join(', ') : ''),
       h('label', { class: 'toggle' }, h('span', null, 'Everyday and food words in levels'),
         h('input', { type: 'checkbox', checked: state.settings.everyday !== false ? 'checked' : false, onchange: (e) => { state.settings.everyday = e.target.checked; save(); } })),

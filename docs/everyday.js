@@ -1,6 +1,6 @@
 /*
   EVERYDAY WORDS AND FOODS: common words that break the spelling patterns (something,
-  coming, because) and foods he meets on menus and boxes. Eight steps are added to every
+  coming, because), harder ones that turn up now and then (occasion, definitely) and foods he meets on menus and boxes. Eight steps are added to every
   level: three everyday words (two builds, one spelled from memory) and five foods (reads,
   builds, and one from memory when it is ready). More in README.md.
     [blocks, wrong blocks, tip, clue]
@@ -75,6 +75,105 @@ window.Everyday = (() => {
     ['p-r-e-t-t-y', 'i d ee', 'The e sounds like i.'],
     ['t-o|g-e-th-er', 'oo a u', 'to + get + her.'],
     ['b-e|f-ore', 'ee or ar', 'be + fore.']
+  ];
+  // A step up: words he writes often, but with harder spellings. These turn up now and then
+  // from the start, and more often as he gets through the bank (see `stretch`).
+  const TRICKY = [
+    ['s-ai-d', 'e ay a', 'The ai sounds like e.'],
+    ['s-ay-s', 'e ez ai', 'say + s, but it sounds like sez.'],
+    ['o-n|l-y', 'oa ee i', 'on + ly.'],
+    ['y-ou-r', 'or er u', 'It has the word you in it.', 'Is this ___ hat?'],
+    ['wh-i-ch', 'w t tch', 'It starts with wh, and there is no t.', '___ one do you want?'],
+    ['a|b-ou-t', 'u ow d', 'a + bout.'],
+    ['u-n|t-i-l', 'o e a', 'un + til, with just one l.'],
+    ['s-u-re', 'sh oo er', 'The s sounds like sh.'],
+    ['th-ei-r', 'e air ere', 'It starts with the.', 'It is ___ house, not ours.'],
+    ['th-ere', 'ei air are', 'It has the word here in it.', 'Put the box over ___.'],
+    ['wh-e-n', 'w i a', 'It has the word hen in it.'],
+    ['th-e-s-e', 'z ee i', 'It ends with a quiet e.'],
+    ['th-o-s-e', 'z oa u', 'It ends with a quiet e.'],
+    ['b-o-th', 'oa f u', 'The o says its name.'],
+    ['g-r-ea-t', 'ai a ay', 'The ea sounds like ay.', 'We had a ___ time at the park.'],
+    ['w-or-l-d', 'er ir ur', 'The or sounds like er.'],
+    ['w-or-k', 'er ir ur', 'The or sounds like er.'],
+    ['w-a-tch', 'o ch sh', 'The a sounds like o, and it ends with t-c-h.'],
+    ['w-a-sh', 'o ch u', 'The a sounds like o.'],
+    ['h-ear-d', 'er ur e', 'It has the word hear in it.', 'I ___ a loud bang.'],
+    ['h-ear-t', 'ar er a', 'It has the word ear in it.'],
+    ['ear|l-y', 'er ir ee', 'ear + ly.'],
+    ['l-ear-n', 'er ur ir', 'It has the word ear in it.'],
+    ['f-r-o-n-t', 'u a k', 'The o sounds like u.'],
+    ['m-o-n-th', 'u f a', 'The o sounds like u.'],
+    ['m-o-n|ey', 'u ee y', 'The o sounds like u, and it ends with e-y.'],
+    ['b-u-s|y', 'i z ee', 'The u sounds like i.'],
+    ['b-ui-l-t', 'i u d', 'It has a silent u.'],
+    ['b-uy', 'i y ie', 'It has a silent u.', 'I want to ___ a new game.'],
+    ['eigh-t', 'ai a ay', 'The gh is silent.', 'Seven, ___, nine.'],
+    ['ch-i-l-d|r-e-n', 'j u in', 'child + ren.'],
+    ['m-i-n|u-t-e', 'o it ee', 'It ends like cute.'],
+    ['h-ou-r', 'ow er a', 'The h is silent.', 'The movie is an ___ long.'],
+    ['a-n|s-w-er', 'c ur e', 'It has a silent w.'],
+    ['l-i-s|t-e-n', 'u a in', 'It has a silent t.'],
+    ['o-f|t-e-n', 'au u in', 'of + ten. You can hardly hear the t.'],
+    ['kn-ow', 'n o oa', 'The k is silent.', 'I ___ the answer.'],
+    ['kn-ew', 'n oo ue', 'The k is silent.', 'She ___ all the words.'],
+    ['r-igh-t', 'wr ie y', 'The gh is silent.', 'Turn left, then ___.'],
+    ['p-ie-ce', 'ea ee se', 'It has the word pie in it.', 'I ate a ___ of pie.'],
+    ['b-r-ea-k', 'ai ay a', 'The ea sounds like ay.', 'Be careful not to ___ it.'],
+    ['th-r-ough', 'oo ew u', 'The ough sounds like oo.', 'We drove ___ the tunnel.'],
+    ['th-ough-t', 'au aw o', 'The ough sounds like aw.'],
+    ['e|n-ough', 'u ff f', 'The ough sounds like uff.'],
+    ['l-au-gh', 'a ff f', 'The gh sounds like f.'],
+    ['c-l-o-th-e-s', 'oa z u', 'It has the word cloth in it.', 'I put on clean ___.'],
+    ['p-l-ea-se', 'ee z i', 'It has the word plea in it.'],
+    ['h-u-n-g|r-y', 'o i ee', 'hung + ry.']
+  ];
+  // Less common words that still come up in real life.
+  const RARE = [
+    ['n-e|c-e-s|s-ar-y', 'er z k', 'One c, then two s letters.'],
+    ['o-c|c-a|sion', 'k ay tion', 'Two c letters, but just one s.'],
+    ['d-e-f|i-n|i-t-e|l-y', 'a ee u', 'It has the word finite in it.'],
+    ['s-e-p|a|r-a-t-e', 'er i u', 'There is a rat in it: sep-a-rate.'],
+    ['e-m|b-a-rr|a-s-s', 'i er u', 'Two r letters and two s letters.'],
+    ['d-i-s|a-p|p-ear', 'ee er u', 'dis + appear. One s, two p letters.'],
+    ['d-i-s|a-p|p-oi-n-t', 'oy u e', 'dis + appoint. One s, two p letters.'],
+    ['r-e-s|t-au|r-a-n-t', 'o aw ar', 'The middle is t-a-u.'],
+    ['v-e-g|e|t-a|b-l-e', 'j i u', 'You can hardly hear the second e.'],
+    ['v-a|c-a|tion', 'k sion ai', 'va + ca + tion.'],
+    ['e-x|c-i|t-ed', 's ee id', 'There is a c after the x.'],
+    ['e-x|c-e-p-t', 's a k', 'There is a c after the x.', 'Everyone came ___ Sam.'],
+    ['e-x|p-e|r-i|e-n-ce', 's ee a', 'It ends with e-n-c-e.'],
+    ['e-x|p-l-ai-n', 'ay a s', 'ex + plain.'],
+    ['e-x|er|c-i-s-e', 's z y', 'There is a c in the middle.'],
+    ['r-e-c|o-g|n-i-z-e', 'k s u', 'rec + og + nize.'],
+    ['r-e|m-e-m|b-er', 'i a ur', 're + mem + ber.'],
+    ['b-e|l-ie-v-e', 'ee ea i', 'It has the word lie in it.'],
+    ['d-e|c-i-d-e', 's ee y', 'The c sounds like s.'],
+    ['s-ur|p-r-i-s-e', 'er z y', 'It has two r letters: sur + prise.'],
+    ['p-r-o-b|a-b|l-y', 'u i le', 'prob + ab + ly.'],
+    ['i|m-a-g|i-n-e', 'j ee u', 'The g sounds like j.'],
+    ['b-eau|t-i|f-u-l', 'ew y ee', 'b, e, a, u, then ti + ful.'],
+    ['i-n|t-er|e-s-t', 'ur a u', 'inter + est.'],
+    ['b-u-s|i|n-e-ss', 'z a ee', 'busy + ness. The y changes to i.'],
+    ['p-er|h-a-p-s', 'ur e z', 'per + haps.'],
+    ['h-o-s|p-i|t-a-l', 'le e u', 'It ends with a-l.'],
+    ['l-i|b-r-ar|y', 'er a ee', 'There is an r on both sides of the a.'],
+    ['s-e|c-r-e-t', 'k i a', 'se + cret.'],
+    ['b-i|c-y|c-l-e', 's k ie', 'bi + cycle.'],
+    ['l-a-n|g-u-a-g-e', 'w i j', 'The u sounds like w.'],
+    ['k-i-tch|e-n', 'ch in a', 'kitch + en.'],
+    ['n-eigh|b-our', 'ay ai er', 'The gh is silent.'],
+    ['s-c-i|e-n-ce', 'sh y a', 'The c after the s is silent.'],
+    ['s-c-i-s|s-or-s', 'z er e', 'The c is silent.'],
+    ['s-t-r-aigh-t', 'ay ey ei', 'The gh is silent.'],
+    ['h-eigh-t', 'igh i y', 'It looks like eight, but sounds like ite.'],
+    ['m-u-s|c-l-e', 'el o k', 'The c is silent.'],
+    ['w-ei-r-d', 'ie ee ea', 'e before i, because it is weird.'],
+    ['f-or|t-y', 'our ur ee', 'There is no u, even though four has one.'],
+    ['t-w-e-l-f-th', 'v i a', 'It has an f where twelve has a v.'],
+    ['p-ur|p-o-s-e', 'er i u', 'pur + pose.'],
+    ['c-er|t-ai-n', 's i a', 'The c sounds like s, and it ends like rain.'],
+    ['t-o|m-o-r|r-ow', 'oo a oa', 'One m, then two r letters.']
   ];
   // Foods, same layout. He reads each one first, then builds it, then spells it from memory.
   const FOODS = [
@@ -166,11 +265,25 @@ window.Everyday = (() => {
     'together told tomatoes tomorrow tongue tonight too touch toward tried trouble truly try trying Tuesday turn twelve twelfth twenty uncle under understand until upon upstairs usual usually vacation ' +
     'vegetable visit voice wait walk walked wanted warm wash wasn\'t watch wear weather Wednesday week weird weren\'t when where whether which while whole whose window winter without woman women ' +
     'wonder won\'t word work world worse worst write written wrong wrote yesterday you\'re young your yourself').split(' ');
+  // Words that fit what a level teaches go in that level first; any word can still turn up anywhere.
+  // Only real fits: said has ai in it, but it breaks the rule the ai level teaches.
+  const FITS = Object.fromEntries(Object.entries({
+    a_e: 'making taking', i_e: 'writing riding driving sometimes', o_e: 'hoping those using', ai: 'always explain', ee: 'really please leaving these',
+    oa: 'know tomorrow', igh: 'right height', kn: 'know knew writing', two1: 'something nothing someone sometimes anyone', ar: 'before forty',
+    er: 'other mother brother another surprise purpose', oo: 'school knew', ou: 'about hour', oi: 'disappoint', two2: 'somewhere everyone nobody somebody anybody',
+    aw: 'because restaurant', air: 'there their somewhere everywhere', soft: 'once piece decide science certain imagine language', le: 'people muscle bicycle',
+    ed: 'excited', ing: 'coming having giving making taking using hoping leaving writing riding driving', ly: 'only really early probably',
+    three: 'everything everybody together remember hospital another', ful: 'beautiful', tion: 'vacation', ph: 'enough laugh', four: 'definitely necessary experience vegetable',
+    silent: 'listen often answer hour could should would muscle science', ou2: 'enough', dismis: 'disappear disappoint', ment: 'business', sion: 'occasion',
+    homo: 'there their which right piece know knew hour buy eight break heard great one some would', open: 'secret library favourite', orar: 'scissors',
+    stack: 'beautiful', roots: 'bicycle', ough: 'enough laugh through thought', five: 'definitely necessary experience vegetable'
+  }).map(([id, words]) => [id, words.split(' ')]));
   const STARTERS = ['something', 'coming', 'everything'];
 
   const wordOf = (w) => w.replace(/[-|]/g, '');
-  const entry = (food) => ([raw, wrong, tip, clue]) => [wordOf(raw), { raw, wrong: wrong.split(' '), tip, clue, food }];
-  const entries = new Map([...BANK.map(entry(false)), ...FOODS.map(entry(true))]);
+  const entry = (kind) => ([raw, wrong, tip, clue]) => [wordOf(raw), { raw, wrong: wrong.split(' '), tip, clue, kind }];
+  const entries = new Map([...BANK.map(entry('bank')), ...TRICKY.map(entry('tricky')), ...RARE.map(entry('rare')), ...FOODS.map(entry('food'))]);
+  const kindOf = (w) => entries.get(w).kind;
   const book = (s) => s.everyday || (s.everyday = {});
   const daysApart = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 86400000);
 
@@ -211,22 +324,34 @@ window.Everyday = (() => {
 
   // ---- What goes in a level ----
   const learned = (e) => !!e && e.m >= 2;
+  // The chance that a level's everyday words include a harder one: 1 in 4 at first, rising to
+  // 3 in 4 as he builds more of the bank. Once the bank is finished they are all harder ones.
+  const stretch = (s) => 0.25 + 0.5 * BANK.filter((x) => s.everyday?.[wordOf(x[0])]?.b).length / BANK.length;
   // Two builds and one from memory, or one and two when many are waiting to be spelled.
   // `skip` holds words the level already uses.
-  function waiting(s, today, food, skip) {
+  function waiting(s, today, kinds, skip) {
     const b = book(s);
-    const all = [...entries.keys()].filter((w) => entries.get(w).food === food && !(s.review?.[w] && !s.review[w].done) && !skip?.has(w));
+    const all = [...entries.keys()].filter((w) => kinds.includes(kindOf(w)) && !(s.review?.[w] && !s.review[w].done) && !skip?.has(w));
     const open = all.filter((w) => !learned(b[w]));
     const ready = open.filter((w) => b[w]?.b && (b[w].m ? daysApart(b[w].last, today) >= 3 : b[w].last < today))
       .sort((x, y) => b[x].last.localeCompare(b[y].last));
     return { b, all, open, ready };
   }
-  function plan(s, today, skip) {
-    const { b, all, open, ready } = waiting(s, today, false, skip);
+  function plan(s, today, skip, levelId) {
+    const { b, all, open, ready } = waiting(s, today, ['bank', 'tricky', 'rare'], skip);
+    const fits = (w) => !!FITS[levelId]?.includes(w);
+    ready.sort((x, y) => fits(y) - fits(x)); // the sort keeps the oldest first within each half
     // Any of the next few in the list, words he has met first, so two visits differ.
-    const next = open.filter((w) => !b[w]?.b).map((w, i) => [w, i + Math.random() * 6 - (b[w] ? 4 : 0)]).sort((x, y) => x[1] - y[1]).map((x) => x[0]);
+    const upNext = (kind) => open.filter((w) => kindOf(w) === kind && !b[w]?.b).map((w, i) => [w, i + Math.random() * 6 - (b[w] ? 4 : 0)]).sort((x, y) => x[1] - y[1]).map((x) => x[0]);
+    const basic = upNext('bank'), tricky = upNext('tricky'), rare = upNext('rare');
+    // One of his builds is sometimes a harder word, and one in four of those is a rarer one.
+    const harder = rare.length && Math.random() < 0.25 ? rare.splice(0, 1).concat(tricky, rare) : tricky.concat(rare);
+    const next = harder.length && Math.random() < stretch(s) ? harder.splice(0, 1).concat(basic, harder) : basic.concat(harder);
     // All met: keep the oldest ones fresh.
     const old = all.filter((w) => b[w] && !ready.includes(w) && !next.includes(w)).sort((x, y) => b[x].last.localeCompare(b[y].last));
+    // A word that suits this level goes first; the other build stays a surprise.
+    const suits = next.filter(fits);
+    if (suits.length) { const w = suits[Math.floor(Math.random() * suits.length)]; next.splice(next.indexOf(w), 1); next.unshift(w); }
     const memory = ready.slice(0, ready.length > 4 ? 2 : 1);
     const build = next.concat(old).slice(0, 3 - Math.max(1, memory.length));
     // Nothing waiting: he spells a word he builds in this level, or builds a third one.
@@ -236,7 +361,7 @@ window.Everyday = (() => {
   // Five foods: one to spell when it is ready, two to build (ones he has read before
   // when there are any), and the rest to read, least-read first.
   function foods(s, today, skip) {
-    const { b, all, open, ready } = waiting(s, today, true, skip);
+    const { b, all, open, ready } = waiting(s, today, ['food'], skip);
     const near = (list, score) => list.map((w, i) => [w, score(w) * 100 + i + Math.random() * 8]).sort((x, y) => x[1] - y[1]).map((x) => x[0]);
     const memory = ready.slice(0, 1);
     const free = (list) => list.filter((w) => !memory.includes(w));
@@ -259,11 +384,11 @@ window.Everyday = (() => {
   }
   function lists(s) {
     const all = Object.entries(s.everyday || {}).filter(([w]) => entries.has(w));
-    const group = (food) => {
-      const mine = all.filter(([w]) => entries.get(w).food === food);
-      return { total: (food ? FOODS : BANK).length, learned: mine.filter(([, e]) => learned(e)).map(([w]) => w), practising: mine.filter(([, e]) => !learned(e)).map(([w]) => w) };
+    const group = (...kinds) => {
+      const mine = all.filter(([w]) => kinds.includes(kindOf(w)));
+      return { total: [...entries.values()].filter((e) => kinds.includes(e.kind)).length, learned: mine.filter(([, e]) => learned(e)).map(([w]) => w), practising: mine.filter(([, e]) => !learned(e)).map(([w]) => w) };
     };
-    return { ...group(false), foods: group(true), added: Object.entries(s.custom || {}).map(([word, c]) => ({ word, as: c.as })) };
+    return { ...group('bank'), harder: group('tricky', 'rare'), foods: group('food'), added: Object.entries(s.custom || {}).map(([word, c]) => ({ word, as: c.as })) };
   }
-  return { has, rawFor, chunk, tip, clue, spares, start, add, remove, plan, foods, done, slip, lists, bank: [...BANK, ...FOODS].map((x) => x[0]), voice: VOICE.map((w) => w.toLowerCase()) };
+  return { fits: FITS, has, rawFor, chunk, tip, clue, spares, start, add, remove, plan, foods, done, slip, lists, stretch, kindOf, bank: [...BANK, ...TRICKY, ...RARE, ...FOODS].map((x) => x[0]), voice: VOICE.map((w) => w.toLowerCase()) };
 })();
