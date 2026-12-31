@@ -1,4 +1,4 @@
-import {plots,islandCove,pathFor} from './cove.js'
+import {plots,islandCove,pathFor,elevation} from './cove.js'
 import * as T from 'three';
 import {companions} from '../vault/companions.js'
 import {displayCard} from './portraits.js'
@@ -690,7 +690,7 @@ function lighting(){
  hemi.intensity=night?.92:1.72;hemi.color.set(night?0xaac3ff:0xfff9f4);
  dir.color.set(night?0x92bcff:0xffeed7);dir.intensity=night?1.53:2.43;
  rim.color.set(night?0xda93ff:0xffbd6e);scene.fog.color.set(night?0x655291:0xffd9be);
- $('#light').textContent=night?'Day':'Night';
+ $('#coveLight').textContent=night?'☀ Day':'☾ Night';$('#light').textContent=night?'Day':'Night';
 }
 function rebuild(){
  if(root){scene.remove(root);root.traverse(o=>{if(o.isMesh)o.geometry.dispose()})}
@@ -717,7 +717,7 @@ function rebuild(){
 let yaw,pitch,dist,base,dt=.016,last=0;
 function home(){
  aim.set(0,gallery?(galleryItems().length<=1?1.14:galleryItems().length<=4?1.54:galleryItems().length<=9?2.29:3.14):inside?2.92:state.building&&has('floor3')?5.2:state.tier>=4?4.11:state.tier===3?3.11:2.03,inside?1.4:0)
- if(cove){aim.set(0,1.4,.4);yaw=-.055;pitch=.74;dist=41*max(1,1.38/camera.aspect);return}
+ if(cove){aim.set(0,2.17,.4);yaw=-.055;pitch=.627;dist=43*max(1,1.38/camera.aspect);return}
  if(gallery){
   const n=galleryItems().length;
   yaw=-.072;pitch=.32;dist=(n<=1?13:n<=3?22:n<=7?29:n<=9?33:42)*max(1,1.09/camera.aspect);return
@@ -763,6 +763,7 @@ icons.Cove=icons.Pets;icons.HQ=icons.home;icons.Crew=icons.Pets;icons.Flags=icon
 function hud(){
  $('#hud').classList.toggle('inCove',cove)
  $('#focus').hidden=!!gallery||inside
+ $('#coveLight').hidden=!cove
  $('#viewCove').hidden=!state.building||!has('moat')||inside||!!gallery||cove
  if(cove){
    $('h1').textContent='Pet Cove'
@@ -912,7 +913,7 @@ $('nav').onclick=e=>{
  }else if(k)show(k===tab?'':k)
 };
 $('#bank').onclick=()=>{if(cove)section='Pet Cove';closeGallery();show(state.building?'Build':'Awards')};
-$('#light').onclick=()=>{state.night=!state.night;if(!save())return;rebuild();$('#help').hidden=true};
+$('#coveLight').onclick=$('#light').onclick=()=>{state.night=!state.night;if(!save())return;rebuild();$('#help').hidden=true};
 function openHelp(){
  closeGallery();
  if(LIVE_HOUSE){$('#help').hidden=false;return}
@@ -1129,11 +1130,44 @@ function inhabitants(){
  return occupied
 }
 function coveScene(){
- scenery()
+ env=batch();env.userData.noShadow=true
+ if(!state.night){
+   for(let j=0;j<15;j++){
+     const x=rand()*60-30,y=-19+rand()*14
+     if(abs(x)<12)continue
+     for(let i=-2;i<=2;i++)b(x+i*1.45,y,-24,1.54,2.3-.81*abs(i),1.7,0xfff8e9)
+   }
+ }
  const homes=inhabitants()
- islandCove({batch,b,beam,animate,hit,tree,flower,rand,pick,has,perfect:state.perfect||0,resident(site,x,z){
+ const moving=!matchMedia('(prefers-reduced-motion: reduce)').matches
+ if(state.night){
+   for(let i=0;i<190;i++)spark((rand()-.5)*68,-24+rand()*28,-24,.07+rand()*.17,0xfff8dc)
+ }
+ const players=['dock1','dock2','dock3'].filter(k=>homes[k])
+ const volley=moving&&players.length>=2
+ const pass=t=>(t*.67)%players.length
+ if(volley){
+   const ball=batch()
+   for(let i=-1;i<=1;i++)b(i*.19,0,0,.19,.55,.55,i===0?cream:i>0?scarlet:lemon)
+   animate(ball,t=>{
+     const i=Math.floor(pass(t)),u=pass(t)-i
+     const a=plots[players[i]][0],end=plots[players[(i+1)%players.length]][0]
+     ball.position.set(a+(end-a)*u,2.08+1.37*sin(PI*u),6.39)
+     ball.rotation.z=t*4
+   })
+ }
+ let phase=0
+ islandCove({batch,b,beam,animate,hit,tree,flower,rand,pick,has,glow,night:state.night,moving,perfect:state.perfect||0,resident(site,x,z){
    const id=homes[site]
    if(!id)return
+   const offset=(phase++*6.3)%17
+   const progress=t=>{
+     const elapsed=age(site)
+     if(elapsed<3.6)return elapsed/3.6
+     if(!moving||volley&&players.includes(site))return 0
+     const cycle=times[site]==null?(t+offset)%17:elapsed%17
+     return cycle<3.6?cycle/3.6:0
+   }
    const size=site.startsWith('dock')?1.68:1.55
    const pet=id==='p_dragon'?dragon(0,true):exhibit(byId[id],x,0,z,size,0,true)
    if(id==='p_dragon')pet.scale.setScalar(.38)
@@ -1144,7 +1178,7 @@ function coveScene(){
        const splash=site==='c_pool',a=TAU*i/7
        b(0,0,0,.12,.17,.12,splash?0xe0ffff:i%2?lemon:scarlet,true)
        animate(particle,t=>{
-         particle.visible=age(site)<3.6
+         particle.visible=progress(t)>0
          if(!particle.visible)return
          const f=(t*2+i/7)%1
          particle.position.set(pet.position.x+cos(a)*(.42+.31*f),
@@ -1154,14 +1188,30 @@ function coveScene(){
        })
      }
    }
+   if(site==='c_pool'&&moving){
+     const ripple=batch()
+     for(let i=0;i<12;i++){
+       const edge=k=>[.61*cos(k*TAU/12),0,.46*sin(k*TAU/12)]
+       beam(edge(i),edge(i+.76),.045,0xccffff,.05,true)
+     }
+     animate(ripple,t=>{
+       const [dx,,dz]=pathFor(site,progress(t))
+       ripple.position.set(x+dx,.787,z+dz)
+       ripple.scale.setScalar(.96+.15*sin(5*t))
+     })
+   }
    let fruit
    if(site==='c_feed'){
      fruit=batch();b(0,0,0,.35,.35,.35,scarlet);b(.08,.22,0,.16,.11,.16,0x9adc29)
    }
    animate(pet,t=>{
-     const u=Math.min(1,age(site)/3.6),[dx,y,dz,roll]=pathFor(site,u)
-     pet.position.set(x+dx,y+.035*(1+sin(t*3+x)),z+dz)
+     const u=progress(t),[dx,y,dz,roll]=pathFor(site,u)
+     pet.position.set(x+dx,elevation(z)+y+.035*(1+sin(t*3+x)),z+dz)
      pet.rotation.set(0,site==='c_reef'?PI*sin(u*PI):site==='c_pool'?.84*cos(u*TAU)*sin(u*PI):-.045*x+.14*sin(t*1.8+z),roll)
+     if(volley&&players.includes(site)&&age(site)>3.6){
+       const d=abs(pass(t)-players.indexOf(site))
+       pet.position.y+=.29*max(0,1-4*min(d,players.length-d))
+     }
      if(fruit)fruit.position.set(x+1.35*sin(TAU*u+.7),y+.34,z+1.34)
    })
  }})
@@ -1177,8 +1227,8 @@ function visit(on){
 function siteName(site){return byId[site]?.name||'Dock '+site.slice(-1)}
 function focusSite(site){
  const [x,z]=plots[site]
- show();aim.set(x,site==='c_hero'||site==='c_dragon'?2.4:1.32,z)
- yaw=-.09;pitch=.56;dist=(site==='c_hero'||site==='c_dragon'?17:11)*max(1,.86/camera.aspect)
+ show();aim.set(x,elevation(z)+(site==='c_hero'?3.2:site==='c_dragon'||site==='c_tree'?2.4:1.32),z)
+ yaw=-.09;pitch=.56;dist=(site==='c_hero'?19:site==='c_dragon'||site==='c_tree'?17:11)*max(1,.86/camera.aspect)
 }
 function playSite(site){
  const pet=inhabitants()[site]
