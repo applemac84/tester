@@ -2110,9 +2110,12 @@
   function stopBossTimer() { if (bossTimer) { clearInterval(bossTimer); bossTimer = null; } }
 
   const SHIELD = '🛡️ Shield', LIGHTNING = '⚡ Lightning', CRYSTAL = '⏳ Time Crystal';
+  // One more kind of help after each loss, never several at once. Damage is always kept.
+  //   1 loss: nothing else   2: healing at half speed   3: Power Up   4: no timer, no mistake limit
+  const HALF_HEAL = 2, POWER_UP = 3, NO_LIMITS = 4;
   // Keep every practice reward useful once mistakes and time are unlimited.
   function availablePowers(rounds) {
-    return [rounds >= 2 ? LIGHTNING : SHIELD, LIGHTNING, rounds >= 3 ? LIGHTNING : CRYSTAL];
+    return rounds >= NO_LIMITS ? [LIGHTNING, LIGHTNING, LIGHTNING] : [SHIELD, LIGHTNING, CRYSTAL];
   }
   function showCamp(index, gain = 0, retreat = false, medal = null) {
     clear(true);
@@ -2121,19 +2124,17 @@
     const battle = state.battles[level.id];
     const { rounds, hp, trained } = battle;
     const headline = retreat ? level.boss.name + ' took a break!' : 'Ready when you are!';
-    const help = rounds >= 3 ? 'Take your time. Tap Hint for help.'
-      : rounds >= 2 ? 'Try as many letters as you like!'
-      : 'Every word you build counts.';
+    const help = rounds >= NO_LIMITS ? 'Take your time. Tap Hint for help.' : 'Every word you build counts.';
     // Recorded lines only; the words stay on screen, so no robot voice is needed.
     narrateRecorded(['camp.' + level.id + (retreat ? '_break' : '_ready'), retreat ? 'camp.break' : 'camp.ready']);
-    narrateRecorded(rounds >= 3 ? 'camp.hint' : rounds >= 2 ? 'camp.letters' : 'camp.counts');
+    narrateRecorded(rounds >= NO_LIMITS ? 'camp.hint' : 'camp.counts');
     app.appendChild(h('div', { class: 'stage' },
       medalRow(medal) || botSVG('hero-bot small-bot'),
       h('h1', { class: 'title' }, headline),
       h('div', { class: 'prompt big' }, level.boss.name + ' ❤️ ' + hp + (gain ? '   +' + gain + ' 🧱' : '')),
       h('div', { class: 'prompt' }, help),
       trained ? h('div', { class: 'prompt' }, availablePowers(rounds).slice(0, trained).join('  ·  ')) : '',
-      rounds && trained < availablePowers(rounds).length ? h('button', { class: 'btn', onclick: () => bossFight(index, true) }, '⚡ Power Up') : '',
+      rounds >= POWER_UP && trained < availablePowers(rounds).length ? h('button', { class: 'btn', onclick: () => bossFight(index, true) }, '⚡ Power Up') : '',
       h('div', { class: 'row' },
         h('button', { class: 'btn secondary', onclick: () => bossFight(index) }, rounds ? '⚔️ Fight Again' : '⚔️ Continue'),
         h('button', { class: 'btn secondary', onclick: showHome }, '🏠 Take a Break'))));
@@ -2154,12 +2155,12 @@
     const maxHp = Math.min(BOSS.hpMax || 999, BOSS.hp + index * (BOSS.hpPerLevel || 0));
     const battle = state.battles[level.id] || { hp: maxHp, rounds: 0, trained: 0, tricky: [] };
     const assisted = battle.rounds > 0 || battle.hp < maxHp;
-    const untimed = training || battle.rounds >= 3;
-    const unlimited = training || battle.rounds >= 2;
+    const untimed = training || battle.rounds >= NO_LIMITS;
+    const unlimited = untimed;
     const rewards = availablePowers(battle.rounds);
     const earned = rewards.slice(0, battle.trained);
     const duration = Math.round(BOSS.seconds * pace) + (earned.includes(CRYSTAL) ? 20 : 0);
-    const healRate = assisted ? 0 : BOSS.healPerSecond / pace;
+    const healRate = BOSS.healPerSecond / pace / (battle.rounds >= HALF_HEAL ? 2 : 1); // untimed fights never heal
     let hp = battle.hp;
     let timeLeft = duration;
     let shield = earned.includes(SHIELD);

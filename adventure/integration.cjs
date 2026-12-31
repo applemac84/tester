@@ -136,7 +136,7 @@ const server=http.createServer((req,res)=>{
  console.log('All maps work offline at four tablet sizes')
  await ctx.setOffline(false)
  const boundary=structuredClone(saved)
- boundary.battles={[ids[14]]:{hp:1,rounds:3,trained:0,tricky:[]}}
+ boundary.battles={[ids[14]]:{hp:1,rounds:4,trained:0,tricky:[]}}
  for(const id of ids.slice(0,15))boundary.completed[id]=1
  for(const id of ids.slice(0,14))boundary.bossWins[id]=1
  await write(boundary);await p.reload();await enter()
@@ -177,7 +177,7 @@ const server=http.createServer((req,res)=>{
    const theme=['depths','neon','wilds'][chapter]
    const id=ids[i]
    dive.completed[id]=3
-   dive.battles={[id]:{hp:1,rounds:3,trained:0,tricky:[]}}
+   dive.battles={[id]:{hp:1,rounds:4,trained:0,tricky:[]}}
    await write(dive);await p.reload();await enter()
    assert.match(await text('.am-play'),/Resume/)
    if(i>22){

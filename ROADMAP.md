@@ -14,10 +14,6 @@ After each release, move finished work to **Shipped** with its version. Before s
 | Investigate small-tablet Speed Reads scrolling | Open | Identify the two reported stories and affected viewports. Keep the text still during timed reads and preserve scoring. |
 | Review offline size and speed | Open | Record first download size, cached launch time and missing assets before the next large art release. |
 
-## Game balance
-
-- [ ] **Keep half the boss healing after a loss (Claude).** Healing now stops completely on the second try, at the same moment saved damage and Power Ups arrive, so too much pressure goes at once. Heal at half speed (0.6 health a second instead of 1.2) after a loss. Keep saved damage: a break or a loss still returns to the lowest health reached. Untimed fights after three losses have no healing. Leave the Power Ups alone until this has been tried. Code: `healRate` in `bossFight`, `docs/game.js`.
-
 ## Art queue
 
 In suggested order. Keep reading panels plain, still and high contrast, and leave rules, timing, saves and class names unchanged.
@@ -40,6 +36,7 @@ In suggested order. Keep reading panels plain, still and high contrast, and leav
 
 | Version | Work |
 |---|---|
+| v70 | Boss help arrives one step per loss: saved damage, then half healing, then Power Up, then no clock or mistake limit. |
 | v69 | Block Fortress camera focus, tilt, pan and pinch zoom. The moat opens Pet Cove with a free three-pet dock, ten habitats for 4,675 blocks total, local nicknames and six Perfect flags. [Try the demo](https://applemac84.github.io/tester/fortress/?cove&full) |
 | v68 | Boss words come mostly from the level just finished, with more time for long words. Giants build up to the chapter's longest words, and their attack timers are half as long. |
 | v67 | Level badges for two, one or no mistakes. Perfect stands on the Adventure map. |

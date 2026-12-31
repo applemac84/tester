@@ -19,11 +19,21 @@ Each run starts with building a word. The other activities come in a different o
 3. **Word chain** (when available): change one block to turn one word into the next (cake → make → made → fade).
 4. **Creature names** (2): made-up words, checked the same way as reading out loud.
 5. **Fix the signal** (2): choose the word that makes a sentence make sense.
-6. **Boss fight** starts with 60 seconds and 3 tries. The boss heals 1.2 HP per second during the first fight. Rematches and resumed fights start at the lowest health reached and have no healing. Tap Home to pause and use Resume on the home screen to return with a fresh clock.
+6. **Boss fight** starts with 60 seconds and 3 tries. The boss heals 1.2 HP per second. Rematches and resumed fights start at the lowest health reached. Healing halves after two losses. Tap Home to pause and use Resume on the home screen to return with a fresh clock.
 
 ## Boss comebacks
 
-After a retreat, choose Fight Again, Power Up or Take a Break. Power Up uses three untimed words, starting with tricky ones. Earn a shield (one free mistake), lightning (double damage on the first hit) and a time crystal (+20 seconds). After another retreat you can train again. Attempt three has unlimited tries. From attempt four there is no clock and Hint lights the next tile. Extra lightning replaces the shield and time crystal when those limits disappear.
+Each loss adds one kind of help, so the pressure never goes all at once (v70). Limits are the constants above `availablePowers` in `game.js`.
+
+| Attempt | What is new |
+|---|---|
+| 1 | Full healing, 3 mistakes, the clock |
+| 2 | Starts at the lowest health he reached |
+| 3 | Healing at half speed |
+| 4 | Power Up is offered |
+| 5 and later | No clock (so no healing), no mistake limit, and a Hint button |
+
+Power Up uses three untimed words, starting with tricky ones. Earn a shield (one free mistake), lightning (double damage on the first hit) and a time crystal (+20 seconds). After another retreat you can train again. Extra lightning replaces the shield and time crystal once the limits are gone.
 
 The first comeback win against each boss earns a 🏆 and a Silver Chest alongside the usual rewards. Only uninterrupted first-attempt wins count toward best times.
 
@@ -362,6 +372,5 @@ Finishing a level with two mistakes, one or none earns a badge. The best one is 
 - **Level bosses:** about 60% of words from the level just finished, 25% from the levels just before it in the chapter (a chapter's first levels borrow from the one before) and 15% from older levels, words that needed help first. The first word is always from the level itself.
 - **Time:** the 60 seconds were set for words of about four blocks. `pace` lengthens the clock for longer words, up to double, and slows the healing by the same amount.
 - **Giant bosses** use only their chapter. The building round goes from short to long and ends on two of the longest words, which also give more time before the next attack.
-- Retreats, camps, power-ups and comeback help are unchanged.
 - Test: `node addons/integration.cjs bosswords`.
 - **Giant attack timers** were halved in v68: 13 seconds to build a word, 7 to tap a word, 16 for a sentence. Words over six blocks get proportionally longer. Each repair still adds 35%, and after the third the giant stops attacking.

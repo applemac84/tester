@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(docs + path.sep) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { res.writeHead(404); res.end(); return }
   res.setHeader('content-type', types[path.extname(f).slice(1)] || 'application/octet-stream')
   // The review test needs to know which task is on screen
-  if (relative === 'game.js') return res.end(fs.readFileSync(f, 'utf8').replace('stage.dataset.kind = t.type;', 'window.currentTask = t; stage.dataset.kind = t.type;').replace('  function taskMemory(', '  window.testBoss = bossFight;\n  window.testFinish = finishLevel;\n  window.testMemory = (i, word) => { playLevel(i); const st = document.querySelector(".stage"); st.dataset.kind = "memory"; st.innerHTML = ""; taskMemory(st, { word, level: DATA.levels[i] }, () => {}); };\n  function taskMemory(').replace('      current = raw;', '      current = window.bossWord = raw;').replace('window.ForgeCloud?.connect({', 'window.testParse = parseBackup; window.ForgeCloud?.connect({'))
+  if (relative === 'game.js') return res.end(fs.readFileSync(f, 'utf8').replace('stage.dataset.kind = t.type;', 'window.currentTask = t; stage.dataset.kind = t.type;').replace('  function taskMemory(', '  window.testBoss = bossFight;\n  window.testCamp = showCamp;\n  window.testFinish = finishLevel;\n  window.testMemory = (i, word) => { playLevel(i); const st = document.querySelector(".stage"); st.dataset.kind = "memory"; st.innerHTML = ""; taskMemory(st, { word, level: DATA.levels[i] }, () => {}); };\n  function taskMemory(').replace('      current = raw;', '      current = window.bossWord = raw;').replace('window.ForgeCloud?.connect({', 'window.testParse = parseBackup; window.ForgeCloud?.connect({'))
   res.end(fs.readFileSync(f))
 })
 const pad = n => String(n).padStart(2, '0')
@@ -728,6 +728,37 @@ const want = name => !only || only.includes(name)
       assert(own / seen.length >= 0.5, own + ' of ' + seen.length + ' words from the level')
       await p.done()
       console.log('Boss words passed: level 35 is ' + r.shares[35].join('% own, ') + '% near')
+    }
+
+    // ---- Boss help: one new thing after each loss ----
+    if (want('ladder')) {
+      const p = await open(save({}, 47))
+      const camp = rounds => p.evaluate(rounds => {
+        window.WordForge.state.battles.a_e = { hp: 40, rounds, trained: 0, tricky: [] }; window.testCamp(0)
+        return !!document.querySelector('.stage')?.innerText.includes('Power Up')
+      }, rounds)
+      assert.deepEqual([await camp(1), await camp(2), await camp(3), await camp(4)], [false, false, true, true])
+      const read = () => p.evaluate(() => ({ hp: Number(document.querySelector('.hp-text').textContent.replace(/\D/g, '')), clock: Number(document.querySelector('.time-text')?.textContent.replace(/\D/g, '') || 0),
+        tries: document.querySelector('.strikes').textContent, hint: document.querySelector('.boss-area').innerText.includes('Hint') }))
+      const fight = async rounds => {
+        await p.evaluate(rounds => { window.WordForge.state.battles.a_e = { hp: 40, rounds, trained: 0, tricky: [] }; window.testBoss(0) }, rounds)
+        await p.waitForSelector('.boss-slots', { timeout: 8000 })
+        const a = await read(), t = Date.now(); await p.waitForTimeout(7000)
+        const b = await read(); return { ...a, rate: (b.hp - a.hp) / ((Date.now() - t) / 1000) }
+      }
+      const r = []; for (const n of [1, 2, 3, 4]) r.push(await fight(n))
+      assert(r.every(x => x.hp <= 41), 'Damage is kept: ' + JSON.stringify(r))
+      assert(Math.abs(r[0].rate - 1.2) < 0.3 && Math.abs(r[1].rate - 0.6) < 0.25 && Math.abs(r[2].rate - 0.6) < 0.25 && r[3].rate === 0, 'Healing: ' + r.map(x => x.rate.toFixed(2)))
+      assert.deepEqual(r.map(x => [x.clock > 0, x.tries.includes('∞'), x.hint]), [[true, false, false], [true, false, false], [true, false, false], [false, true, true]])
+      // Losing moves up one step and keeps the lowest health, even after the boss heals above it
+      await p.evaluate(() => { window.WordForge.state.battles.a_e = { hp: 40, rounds: 1, trained: 0, tricky: [] }; window.testBoss(0) })
+      await p.waitForSelector('.boss-slots', { timeout: 8000 }); await p.waitForTimeout(3000)
+      for (let k = 0; k < 3; k++) await p.evaluate(() => { const need = window.bossWord.split(/[-|]/)[0]; [...document.querySelectorAll('.boss-area .tile:not(.used)')].find(x => x.textContent !== need).click() })
+      await p.waitForSelector('text=Fight Again')
+      const lost = (await p.read()).battles.a_e
+      assert.deepEqual([lost.hp, lost.rounds, lost.trained], [40, 2, 0])
+      await p.done()
+      console.log('Boss help ladder passed: healing ' + r.map(x => x.rate.toFixed(1)).join(', ') + ' a second')
     }
 
     // ---- Level badges: mistakes counted once per step, best kept, Perfect on the map ----
