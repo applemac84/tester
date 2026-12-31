@@ -29,12 +29,12 @@
     { name: 'Finish it!', how: 'Fill the gap', until: 0, charge: 16, hit: HIT * 2 }
   ];
   const GIANTS = [
-    { id: 'sky', name: 'Mega Clank', start: 0, size: 8 },
-    { id: 'space', name: 'Mega Storm King', start: 8, size: 7 },
-    { id: 'rail', name: 'Mega Tripod', start: 15, size: 8 },
-    { id: 'depths', name: 'Mega Colossus', start: 23, size: 8 },
-    { id: 'neon', name: 'Mega Mirrorbot', start: 31, size: 8 },
-    { id: 'wilds', name: 'Mega Hippo', start: 39, size: 8 }
+    { id: 'sky', name: 'Skybreaker', start: 0, size: 8 },
+    { id: 'space', name: 'Void Emperor', start: 8, size: 7 },
+    { id: 'rail', name: 'Titan Anvil', start: 15, size: 8 },
+    { id: 'depths', name: 'The Abyss King', start: 23, size: 8 },
+    { id: 'neon', name: 'Overdrive X', start: 31, size: 8 },
+    { id: 'wilds', name: 'Extinction Rex', start: 39, size: 8 }
   ];
   const last = (g) => g.start + g.size - 1;
   const crowns = (g) => WF.levels.slice(g.start, g.start + g.size).filter((l) => S().bossWins[l.id]).length;
@@ -47,18 +47,41 @@
 
   // ---------- the way in ----------
   const issues = [
-    ['The bridge shakes!', 'Hold the line!', '#e74822'],
-    ['Thunder in space?', 'Ride the storm!', '#1565cf'],
-    ['The rails are hot!', 'Catch that train!', '#9236c9'],
-    ['A wave hits the sub!', 'Dive deeper!', '#007d91'],
-    ['Two tracks. One is fake!', 'Trust the wheels!', '#ce218a'],
-    ['The trees are moving!', 'Into the wild!', '#34821b']
+    ['A string in the sky!', 'Cut me loose!', '#e74822'],
+    ['A planet goes missing!', 'Save the next one!', '#1565cf'],
+    ['A hammer hits the rails!', 'Duck, Rivet!', '#9236c9'],
+    ['A fin! And a starfish?', 'Look out below!', '#007d91'],
+    ['Toilet paper on the track!', 'Follow that roll!', '#ce218a'],
+    ['One huge footprint!', 'Tiny gloves?!', '#34821b']
   ];
   const tint = g => '--burst:' + issues[GIANTS.indexOf(g)][2];
+  const sheet = i => 'background-position:' + i % 3 * 50 + '% ' + Math.floor(i / 3) * 100 + '%';
+  const earned = g => saved(g).villainCard === true;
+  function album() {
+    const dialog = h('dialog', { class: 'villain-album', 'aria-label': 'Giant cards' });
+    const close = h('button', { onclick: () => dialog.close() }, 'Done');
+    const grid = h('div', { class: 'villain-grid' }, GIANTS.map((g,i) => {
+      const card = h('button', { class: earned(g) ? 'collected' : 'locked',
+        'aria-label': g.name + (earned(g) ? ' · collected' : ' · locked'), style: sheet(i) },
+        h('span', null, earned(g) ? '★' : '🔒'));
+      card.onclick = () => {
+        if (!earned(g)) { tip.textContent = 'Beat ' + g.name + ' to earn this cover.'; return; }
+        card.classList.toggle('zoomed');
+        tip.textContent = card.classList.contains('zoomed') ? 'Tap the cover to go back.' : hint;
+      };
+      return card;
+    }));
+    const hint = 'Win a new fight to collect each cover.';
+    const tip = h('p', null, hint);
+    dialog.append(h('header', null, 'Giant cards · ' + GIANTS.filter(earned).length + '/6', close), grid, tip);
+    document.body.append(dialog);
+    dialog.onclose = () => dialog.remove();
+    dialog.showModal();
+  }
   function panel(index, caption, kind) {
     return h('div', { class: 'issue-panel ' + kind },
       h('div', { class: 'issue-art', 'aria-hidden': 'true',
-        style: 'background-position:' + [1,50,99][index % 3] + '% ' + [1,50,99][Math.floor(index / 3)] + '%' }),
+        style: kind === 'clue' || kind === 'reveal' ? sheet(index) : 'background-position:' + [1,50,99][index % 3] + '% ' + [1,50,99][Math.floor(index / 3)] + '%' }),
       h('b', null, caption));
   }
   function intro(g) {
@@ -73,8 +96,8 @@
       if (focus) go.focus();
     } }, 'Skip intro »');
     const page = h('div', { class: 'giant-intro issue', style: tint(g) },
-      h('header', null, h('b', null, 'Rivet vs. the Giants'), h('span', null, 'Issue #0' + (i + 1)), skip),
-      h('div', { class: 'issue-panels' }, panel(6, clue, 'clue'), panel(7, call, 'call'), panel(i, g.name, 'reveal')),
+      h('header', null, h('b', null, 'Rivet vs. the Giants'), h('span', null, 'Issue #0' + (i + 1)), h('button', {class:'album-link', onclick:album}, 'Cards'), skip),
+      h('div', { class: 'issue-panels' }, panel(i, clue, 'clue'), panel(7, call, 'call'), panel(i, g.name, 'reveal')),
       h('div', { class: 'giant-card' },
         h('div', null, h('div', { class: 'giant-facts' },
           h('span', null, '❤️ ' + (going ? s.hp + ' left of ' : '') + HP), h('span', null, '3 rounds'), h('span', null, 'No countdown')),
@@ -94,7 +117,7 @@
       setTimeout(finish, 3600);
     }
     WF.sfx([60, 52, 44, 38], 0.22, 'sawtooth', 0.12, 0.5);
-    line(g.id);
+    if (!going) line('villain.' + g.id);
   }
 
   // ---------- the fight ----------
@@ -118,7 +141,7 @@
     const heartEl = h('div', { class: 'giant-hearts' }), comboEl = h('div', { class: 'giant-combo' });
     const body = pic(g), fx = h('div', { class: 'giant-fx' });
     const area = h('div', { class: 'giant-area boss-area' });
-    const screen = h('div', { class: 'giant-screen boss-screen', style: tint(g) },
+    const screen = h('div', { class: 'giant-screen boss-screen foe-' + g.id, style: tint(g) },
       h('div', { class: 'giant-top' },
         h('button', { class: 'icon-btn', 'aria-label': 'Home', onclick: leave }, '🏠'),
         h('div', { class: 'giant-hp' }, hpFill, h('i'), h('i'), h('span', null, g.name), hpText)),
@@ -167,7 +190,7 @@
       charge = 0; hearts--; combo = 0;
       bump(body, 'smash'); bump(screen, 'quake');
       WF.sfx([110, 70, 45], 0.07, 'sawtooth', 0.13, 0.35);
-      pop('💥', 'dmg');
+      pop(['ZAP!', 'VOOM!', 'CLANG!', 'SPLASH!', 'SKRRRT!', 'STOMP!'][GIANTS.indexOf(g)], 'dmg');
       draw();
       if (hearts <= 0) repair();
     }
@@ -284,7 +307,7 @@
       const s = saved(g), first = !s.wins, time = Math.round(secs), today = WF.dayKey();
       const chest = first ? 'gold' : s.day !== today ? 'wood' : null;
       const blocks = first ? 50 : 15;
-      S().giants = { ...(S().giants || {}), [g.id]: { wins: (s.wins || 0) + 1, best: Math.min(s.best || Infinity, time), day: today } };
+      S().giants = { ...(S().giants || {}), [g.id]: { villainCard: true, wins: (s.wins || 0) + 1, best: Math.min(s.best || Infinity, time), day: today } };
       if (chest) S().chests[chest] = (S().chests[chest] || 0) + 1;
       WF.earn(blocks);
       area.replaceChildren();
@@ -298,7 +321,9 @@
         WF.beep('win');
         app.appendChild(h('div', { class: 'giant-intro giant-won' },
           h('div', { class: 'giant-confetti', 'aria-hidden': 'true' }, Array.from({ length: 36 }, (_, i) => h('i', { style: `left:${(i * 37) % 100}%;animation-delay:-${(i * 0.37) % 4}s;background:hsl(${i * 47},95%,62%)` }))),
-          panel(8, 'Victory!', 'celebrate'),
+          h('div', {class:'issue-panel celebrate prize'},
+            h('button', {class:'prize-cover', style:sheet(GIANTS.indexOf(g)), onclick:album, 'aria-label':'View giant cards'}),
+            h('b', null, s.villainCard ? 'Victory!' : 'New card!')),
           h('div', { class: 'giant-card' },
             h('h1', null, g.name + ' is down!'),
             h('div', { class: 'giant-facts' }, h('span', null, '⏱ ' + Math.floor(time / 60) + ':' + String(time % 60).padStart(2, '0')), h('span', null, '+' + blocks + ' 🧱'),
@@ -324,12 +349,12 @@
     const ready = awake(g), won = saved(g).wins;
     return h('button', { class: 'giant-map' + (ready ? ' ready' : '') + (won ? ' won' : ''), 'aria-label': g.name + (ready ? '' : `, asleep. Beat all ${g.size} bosses to wake it`),
       onclick: () => { WF.beep(ready ? 'pop' : 'bad'); if (ready) intro(g); else WF.notify(`😴 ${g.name} is asleep. Beat all ${g.size} bosses here to wake it up!`); } },
-      pic(g), h('span', null, h('b', null, g.name), h('small', null, ready ? (saved(g).hp > 0 ? '❤️ ' + saved(g).hp + ' left' : won ? '🏆 Beaten' : 'Giant boss!') : `😴 ${crowns(g)} / ${g.size} bosses`)));
+      pic(g), h('span', null, h('b', null, g.name), h('small', null, ready ? (saved(g).hp > 0 ? '❤️ ' + saved(g).hp + ' left' : earned(g) ? '★ Card earned' : won ? '🏆 Win a card!' : 'Giant boss!') : `😴 ${crowns(g)} / ${g.size} bosses`)));
   }
   function homeButton() {
     const g = GIANTS.find((x) => awake(x) && !saved(x).wins);
     if (!g) return '';
     return h('button', { class: 'sky-panel sky-giant', 'aria-label': 'Giant boss: ' + g.name, onclick: () => { WF.beep('pop'); intro(g); } }, pic(g), h('span', null, 'GIANT BOSS!'));
   }
-  Object.assign(X, { giantMap: mapButton, giantHome: homeButton, showGiant: (id) => intro(GIANTS.find((g) => g.id === id)), giants: GIANTS });
+  Object.assign(X, { giantCards: album, giantMap: mapButton, giantHome: homeButton, showGiant: (id) => intro(GIANTS.find((g) => g.id === id)), giants: GIANTS });
 })();

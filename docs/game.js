@@ -124,6 +124,9 @@
       check(obj(b) && Number.isFinite(b.hp) && Array.isArray(b.tricky) && b.tricky.every(text));
     }
     for (const key of ['giants','action']) if (s[key]) check(Object.values(s[key]).every(obj));
+    for (const giant of Object.values(s.giants || {})) {
+      if ('villainCard' in giant) check(typeof giant.villainCard === 'boolean' && (!giant.villainCard || (count(giant.wins) && giant.wins > 0)));
+    }
     if ('log' in s) check(records(s.log) && s.log.every(e => text(e.word) && text(e.result) && (!e.heard || text(e.heard)) && Number.isFinite(e.t)));
     for (const last of Object.values(s.recent || {})) {
       check(obj(last));
@@ -1753,6 +1756,7 @@
       showSimpleLoot();
     }
     view.wordForgeVault = {
+      giantCards: () => window.WordForgeExtras?.giantCards?.(),
       initial,
       read: () => ({
         chests: Object.keys(CHESTS).map(k => state.chests[k]), bank: state.bank,

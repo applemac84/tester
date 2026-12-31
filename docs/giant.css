@@ -159,3 +159,43 @@
  #app .giant-screen *,#app .giant-intro *{animation:none!important;transition:none!important}
  .giant-confetti{display:none}
 }
+
+/* Comic covers and motion stay inside the illustrated panels. */
+.issue-panel.clue .issue-art{background-image:url(giant/clues.webp);background-size:300% 200%}
+.issue-panel.reveal,.giant-won .prize{background:repeating-conic-gradient(#fff3 0 6deg,transparent 6deg 12deg),var(--burst,#067bb4);container-type:size}
+.issue-panel.reveal .issue-art,.prize-cover,.villain-grid button{
+ background-image:url(giant/covers.webp);background-size:300% 200%;background-repeat:no-repeat}
+.issue-panels .reveal .issue-art,.prize-cover{position:absolute;inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:min(100cqw,100cqh);height:min(100cqw,100cqh);padding:0;border:none}
+.issue-panel.reveal b{clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.issue .album-link,.villain-album header button{border:3px solid #110d24;padding:.15em .55em;color:#150d27;background:#ffdf50;font:400 min(3.4vw,3.6vh)/1 var(--comic);min-height:44px}
+.issue .album-link{margin-left:auto}
+.issue .issue-skip{margin-left:0}
+.issue .issue-skip[hidden]{display:none}
+.prize b{pointer-events:none}
+.villain-album{color:white;background:#10132c;border:5px solid #ffda38;padding:2vmin;width:min(94vw,108vh);box-sizing:border-box}
+.villain-album::backdrop{background:#0a081dea}
+.villain-album header{display:flex;align-items:center;justify-content:space-between;font:bold 4vmin system-ui}
+.villain-album p{margin:0;text-align:center;font:bold 2.3vmin system-ui}
+.villain-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1vmin;margin:1.5vmin 0;position:relative}
+.villain-grid button{position:relative;aspect-ratio:1;width:100%;padding:0;border:0;border-radius:0}
+.villain-grid button.locked{filter:grayscale(1) brightness(.68)}
+.villain-grid span{position:absolute;right:3%;top:3%;background:#111330;border:2px solid gold;color:gold;font-size:3vmin;padding:.1em .25em}
+.villain-grid button.zoomed{position:absolute;inset:0;margin:auto;height:100%;width:auto;z-index:2;box-shadow:0 0 0 40vmax #090926ed;clip-path:inset(0 -35%)}
+.villain-grid .zoomed span{display:none}
+@media(orientation:portrait){.villain-grid{grid-template-columns:repeat(2,1fr);max-width:50vh;margin:2vmin auto}.villain-grid button.zoomed{height:auto;width:100%}}
+#app .giant-screen.quake,.giant-screen .giant-body{animation:none}
+.giant-screen.quake .giant-stage .giant-fx{animation:giant-quake .45s}
+.foe-sky{--lunge:translate(16%,9%) rotate(28deg);--end:rotate(-170deg) scale(.2)}
+.foe-space{--lunge:scale(1.32) rotate(-12deg);--end:rotate(360deg) scale(.01)}
+.foe-rail{--lunge:translateY(12%) scale(1.16,.82);--end:translateY(40%) scale(1.2,.08)}
+.foe-depths{--lunge:translate(-19%,3%) rotate(-18deg);--end:translateY(110%) rotate(-60deg)}
+.foe-neon{--lunge:translate(-24%,12%) skew(-12deg);--end:translateX(130%) rotate(55deg)}
+.foe-wilds{--lunge:translateY(-5%) rotate(10deg) scale(1.23);--end:translate(20%,60%) rotate(100deg)}
+.giant-screen .giant-pic.smash{animation-name:villain-strike}
+.giant-screen .giant-pic.fall{animation-name:villain-out!important}
+@keyframes villain-strike{24%{transform:translateY(-7%)}52%{transform:var(--lunge)}}
+@keyframes villain-out{25%{transform:var(--lunge);filter:brightness(1.6)}50%{transform:rotate(-8deg)}100%{transform:var(--end);opacity:0}}
+@media(prefers-reduced-motion:reduce){#app .giant-screen .giant-pic.fall{animation:none!important}}
+.giant-won .prize{display:grid;place-items:center}
+#app .prize .prize-cover{position:static;transform:none;pointer-events:auto;cursor:pointer}
+.prize b{font-size:min(7vmin,5vw)}
