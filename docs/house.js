@@ -83,13 +83,28 @@ window.HOUSE = (function () {
   const sky = [['cloud', 'Cloud', '☁️', 5], ['star', 'Star', '⭐', 8], ['sun', 'Sun', '☀️', 10], ['balloon', 'Balloon', '🎈', 10], ['bird', 'Bird', '🐦', 10], ['moon', 'Moon', '🌙', 15], ['kite', 'Kite', '🪁', 15], ['rainbow', 'Rainbow', '🌈', 60], ['eagle', 'Eagle', '🦅', 70], ['comet', 'Comet', '🌠', 100], ['smallplane', 'Small Plane', '🛩️', 120], ['plane', 'Jet', '✈️', 150], ['planet', 'Planet', '🪐', 300], ['copter', 'Copter', '🚁', 450, true], ['ufo', 'UFO', '🛸', 700, true], ['rocket', 'Rocket', '🚀', 900, true]];
   sky.forEach(([k, n, e, c, big]) => add('sky', 's_' + k, n, c, { icon: e, zone: 'sky', big }));
 
+  // Provisional prices. The dock is included with the moat.
+  const cove = [
+    ['beds','Pet Beds','🛏️',25,'Curl up for a nap'],
+    ['feed','Feeding Station','🍎',50,'Chase a bouncing apple'],
+    ['pool','Splash Pool','💦',100,'Swim laps in the lagoon'],
+    ['play','Playground','🛝',150,'Slide down the rainbow'],
+    ['tree','Treehouse','🌳',250,'Climb to the lookout'],
+    ['reef','Aquarium','🐠',350,'Watch the fish swim'],
+    ['course','Training Course','🏁',500,'Jump through the ring'],
+    ['dino','Dino Reserve','🦕',750,'Run under the fossil arch'],
+    ['dragon','Dragon Sanctuary','🌋',1000,'Soar over the volcano'],
+    ['hero','Hero HQ','🚀',1500,'Launch from the floating base']
+  ];
+  cove.forEach(([key,name,icon,cost,activity])=>add('cove','c_'+key,name,cost,{icon,activity,needs:'moat'}));
+
   const byId = {};
   items.forEach((it) => { byId[it.id] = it; });
 
   const tabs = [
     ['build', '🔨 Build'], ['walls', '🧱 Walls'], ['roof', '🔺 Roof'], ['door', '🚪 Door'],
     ['inside', '🛋️ Inside'], ['garden', '🌳 Garden'], ['pets', '🐶 Pets'], ['rides', '🚗 Rides'],
-    ['fun', '🎡 Fun'], ['sky', '☁️ Sky']
+    ['fun', '🎡 Fun'], ['sky', '☁️ Sky'], ['cove', '🏝️ Pet Cove']
   ];
 
   // When you buy a basic part you also get its first look.

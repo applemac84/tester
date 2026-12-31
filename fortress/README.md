@@ -4,6 +4,18 @@
 
 Discoveries award trophies. Dragon colours are included with the dragon. Favourites, dragon colour, trophies and lighting are stored under `fortress` in the normal game backup. The house does not change the robot's loot pet.
 
+## Pet Cove preview
+
+With the moat built, press Pet Cove or tap the left island. Tap a plus to build and confirm the price. Each plot works with any house pet. Open Pets and choose a spot to move a pet, rename it or play again. Pick an occupied spot to swap residents. The dock automatically fills spare places. Three dock spots plus ten habitats can host thirteen pets at once. The dragon can visit while retaining its flight at HQ. Vault equipment is independent.
+
+The game stores validated assignments as `fortress.residents`, keyed by plot ID. Nicknames are device-only display text. Six flags use the best level results at 1, 5, 10, 20, 30 and 47 Perfect levels. The original crystal discovery still works. Prices live in the cove array in `docs/house.js`.
+
+For test builds, open the separate demo with `?cove` for a starter island or `?cove&full` for a furnished example. Each uses its own demo save. Standalone copies of the built demo named `Pet-Cove-Builder.html` and `Pet-Cove-Showcase.html` select those modes too. The live house cannot use these demo controls.
+
+Drag with one finger to orbit and tilt, slide two fingers to pan, or pinch to zoom. Focus frames individual landmarks. The arrows tilt and the home icon resets the view. The camera hides controls for a screenshot. Tap again to show them.
+
+Run `node fortress/cove-test.cjs` from the repository root with Playwright Core installed. Set COVE_SHOTS to an existing directory to capture example views.
+
 ## Separate demo
 
 [The prototype](https://applemac84.github.io/tester/fortress/) has its own save. Its purchases and blocks stay in the demo.

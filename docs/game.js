@@ -2833,6 +2833,8 @@
         aura:ITEM_BY_ID['aura:'+state.aura], card:has(state.displayCard)?ITEM_BY_ID[state.displayCard]:null },
       owned: state.owned.slice(), balance: state.bank, equipped: { ...state.equipped },
       featured: { ...prefs.featured }, night: !!prefs.night,
+      residents: { ...prefs.residents },
+      perfect: DATA.levels.filter(l => state.medals?.[l.id] === 0).length,
       wins: Array.isArray(prefs.wins) ? prefs.wins.slice() : [],
       pet: [0, 1, 2, 3].includes(prefs.dragon) ? prefs.dragon : 0
     };
@@ -2860,7 +2862,14 @@
       for (const [cat, item] of Object.entries(preferences.featured)) {
         if (next.owned.includes(item) && HOUSE.byId[item]?.cat === cat) featured[cat] = item;
       }
-      next.fortress = { ...state.fortress, featured, night: !!preferences.night,
+      const residents = {};
+      for (const [site, pet] of Object.entries(preferences.residents || {})) {
+        if (next.owned.includes('moat') && (/^dock[123]$/.test(site) ||
+            (HOUSE.byId[site]?.cat === 'cove' && next.owned.includes(site))) &&
+            HOUSE.byId[pet]?.cat === 'pets' && next.owned.includes(pet) &&
+            !Object.values(residents).includes(pet)) residents[site] = pet;
+      }
+      next.fortress = { ...state.fortress, featured, residents, night: !!preferences.night,
         dragon: preferences.pet, wins: preferences.wins.slice() };
     }
     try {

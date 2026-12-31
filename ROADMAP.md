@@ -4,6 +4,14 @@
 
 After each release, move finished work to **Shipped** with its version. Before starting a shared change, check the latest branch and add the owner and scope here. Keep family details and real saves out of this public file.
 
+## Local preview · v68
+
+Codex has a local camera and Pet Cove build based on v67. Pending physical iPad review and final prices. No cloud save is needed for the demo.
+
+- The moat opens a free three-pet dock. Ten optional buildings total 4,675 blocks.
+- Existing house pets can move in. The six dock flags count Perfect levels, and pet nicknames stay on the device.
+- Test Focus, tilt, two-finger pan and zoom on the iPad. Compare the prices with the first real save before tuning.
+
 ## Next checks
 
 | Task | Owner | Done when |

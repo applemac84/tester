@@ -58,12 +58,26 @@ h2{font-size:1.4rem;margin:0;letter-spacing:-.035em}h3{font-size:.92rem;color:#b
 #transfer{margin:.7rem 0}#copyInfo{font-size:.95rem;color:#ffdc76;overflow-wrap:anywhere}
 #help .row{flex-wrap:wrap}
 @media(max-width:600px){.cats.section .small{font-size:.79rem;padding:.43rem .08rem}.summary{flex-wrap:wrap}}
+#hud .views{pointer-events:auto;position:absolute;top:calc(var(--edge) + 4.4rem);left:var(--edge);display:grid;justify-items:start;gap:.4rem}
+#viewCove{background:linear-gradient(#99fff2,#31dcca);color:#07354c;border:3px solid white;box-shadow:0 .23rem #105175}
+#hud.inCove nav{border-color:#76fff1;background:linear-gradient(#104869,#082843)}
+#hud.inCove #mode{color:#befff2;background:#09556c}
+#hud.inCove h1{color:#fff69f}
+#hud.inCove .parts{grid-template-columns:repeat(5,minmax(0,1fr))}
+#hud.inCove .tile{border-color:#398da2;background:linear-gradient(#1f6278,#173b65)}
+#hud.inCove .tile.chosen{border-color:#87ffe4;background:#116257}
+#hud.inCove .tile.chosen b{color:#fff}
+#nickname{user-select:text;-webkit-user-select:text;min-width:0;width:48%;font-size:18px;border-radius:.6rem;padding:.5rem;border:2px solid #72eadb;color:var(--ink)}
+#note{pointer-events:none;z-index:5}
+@media(max-width:650px){#hud.inCove .parts{grid-template-columns:repeat(3,minmax(0,1fr))}#hud .views{top:calc(var(--edge) + 6.5rem)}}
+@media(max-height:620px){#hud .tools{grid-template-columns:1fr 1fr;top:40%}}
 </style></head><body>
 <div id="world" aria-label="Rivet’s 3D fortress. Drag to rotate and pinch to zoom."></div>
 <div id="hud"><header><button class="circle dark" id="menu" aria-label="How to play and settings"></button><h1>My HQ</h1><button class="small dark" id="mode"></button><button class="bank dark" id="bank" aria-label="Blocks"></button></header>
-<div class="tools"><button class="circle dark" id="plus" aria-label="Zoom in"></button><button class="circle dark" id="minus" aria-label="Zoom out"></button><button class="circle dark" id="home" aria-label="Reset camera"></button><button class="circle dark" id="snap" aria-label="Hide controls"></button></div>
+<div class="views"><button class="small dark" id="focus">◎ Focus</button><button class="small" id="viewCove">🐾 Pet Cove</button></div>
+<div class="tools"><button class="circle dark" id="tiltUp" aria-label="View from above">▲</button><button class="circle dark" id="tiltDown" aria-label="View from lower down">▼</button><button class="circle dark" id="plus" aria-label="Zoom in"></button><button class="circle dark" id="minus" aria-label="Zoom out"></button><button class="circle dark" id="home" aria-label="Reset camera"></button><button class="circle dark" id="snap" aria-label="Hide controls"></button></div>
 <nav></nav><div id="panel" hidden></div><div id="note" role="status"></div></div>
-<div id="help" hidden><section class="dark"><div class="row"><h2>Block Fortress</h2><button id="closehelp" class="close" aria-label="Close"></button></div><p>Drag to turn the island. Pinch or use + and − to zoom. Tap Rivet, the dragon, the race car or the coaster to play.</p><!-- live --><p>Earn blocks by reading. Tap Build to buy parts or change a finish. Tap View in 3D to choose a favourite for your house.</p><!-- end --><!-- demo --><p>Tap Build my own to buy parts with demo blocks. Add more in Build. Preview lets you try all six stages. Your Word Forge rewards stay safe.</p><p id="saveinfo"></p><button id="copyHouse" class="small chosen">Copy my house</button>
+<div id="help" hidden><section class="dark"><div class="row"><h2>Block Fortress</h2><button id="closehelp" class="close" aria-label="Close"></button></div><p>Drag to turn and tilt. Slide two fingers to pan, pinch to zoom or tap Focus. The camera hides controls for a screenshot. Tap Rivet, the dragon, the race car or the coaster to play.</p><!-- live --><p>Earn blocks by reading. Tap Build to buy parts or change a finish. Tap View in 3D to choose a favourite for your house.</p><!-- end --><!-- demo --><p>Tap Build my own to buy parts with demo blocks. Add more in Build. Preview lets you try all six stages. Your Word Forge rewards stay safe.</p><p id="saveinfo"></p><button id="copyHouse" class="small chosen">Copy my house</button>
 <div id="transfer" hidden><p>Bring purchases and selected finishes into this demo. Your original save and blocks stay unchanged.</p>
 <div class="row"><button id="localCopy" class="gold">From this iPad</button><button id="pasteCopy" class="small">Paste backup</button></div></div>
 <p id="copyInfo" role="status"></p><!-- end --><div class="row"><button id="light" class="small">Night</button><!-- demo --><button id="reset" class="small">Reset demo</button><!-- end --><button class="gold" id="return">Let’s play</button></div></section></div>

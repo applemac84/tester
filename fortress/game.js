@@ -1,3 +1,4 @@
+import {plots,islandCove,pathFor} from './cove.js'
 import * as T from 'three';
 import {companions} from '../vault/companions.js'
 import {displayCard} from './portraits.js'
@@ -5,18 +6,21 @@ import {sculpt,collectible} from './models.js';
 import {parts,byId,own,locked,isLook,buy,frame,copyHouse} from './shop.js';
 startHouse()
 function startHouse(){
+let cove=false,outsideView=null;const aim=new T.Vector3(),nickKey=LIVE_HOUSE?'wf.pet.':'wf.demo.pet.';
 let gallery='',room='Bedroom';
 const has=id=>own(state,id), built=id=>!state.building||has(id);
 const colour=(slot,fallback)=>state.building?byId[state.equipped[slot]]?.color??fallback:fallback;
 const rainbow=[0xff384c,0xff8a19,0xffd03e,0x3ad36f,0x1fb6fe,0x6862ef,0xb15ae7];
-const categories={build:'Parts',walls:'Walls',roof:'Roof',door:'Door',inside:'Inside',garden:'Garden',pets:'Pets',rides:'Rides',fun:'Fun',sky:'Sky'};
+const categories={build:'Parts',walls:'Walls',roof:'Roof',door:'Door',inside:'Inside',garden:'Garden',pets:'Pets',rides:'Rides',fun:'Fun',sky:'Sky',cove:'Pet Cove'};
 const sectionFor=it=>categories[it.cat];
 const rewards={car:'r_racecar',rocket:'s_rocket',dragon:'p_dragon',ride:'f_coaster',gem:'moat'};
 function available(k){return !rewards[k]||built(rewards[k])}
 const $=s=>document.querySelector(s), PI=Math.PI, TAU=PI*2, {sin,cos,abs,floor,min,max}=Math,clamp=(v,a,b)=>min(b,max(a)), V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const defaults=()=>({tier:5,building:false,preview:5,equipped:{},featured:{},theme:0,pet:0,balance:LIVE_HOUSE?0:840,owned:LIVE_HOUSE?[]:['theme0','pet0'],wins:[],night:false});
 let state=defaults(),storeOK=true,inside=false,tab='',timer,hidden=false;
-const key=LIVE_HOUSE?null:'word-forge.hq-demo.1';
+const showcase=!LIVE_HOUSE&&(location.search.includes('cove')||location.pathname.includes('Pet-Cove'))
+const complete=showcase&&(location.search.includes('full')||location.pathname.includes('Showcase'))
+const key=LIVE_HOUSE?null:showcase?'word-forge.cove-demo.1.'+complete:'word-forge.hq-demo.1';
 const host=LIVE_HOUSE?window.frameElement?.wordForgeHouse:null;
 function syncHouse(){
  Object.assign(state,host.read(),{building:true});
@@ -26,14 +30,24 @@ if(LIVE_HOUSE){
  if(!host)return
  syncHouse()
 }else{
+ if(showcase){
+   state.building=true;state.tier=6;state.balance=6000;state.perfect=12
+   state.owned=parts.filter(it=>it.cat==='pets'||['walls','roof','floor2','tower','moat','door','windows','flag','garage'].includes(it.id)).map(it=>it.id)
+   if(complete){
+     state.owned=parts.map(it=>it.id);state.balance=1325
+     state.residents=Object.fromEntries(parts.filter(it=>it.cat==='cove').map((it,i)=>[it.id,['p_bunny','p_dog','p_duck','p_hen','p_cat','p_penguin','p_horse','p_dino','p_dragon','p_fox'][i]]))
+   }
+   cove=true
+ }
  try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{storeOK=false}
+ cove=showcase&&state.building&&has('moat')
 }
 function save(action='preferences',id){
  if(LIVE_HOUSE){
-  const ok=host.change(action,id,{featured:state.featured,night:state.night,pet:state.pet,wins:state.wins});
+  const ok=host.change(action,id,{residents:state.residents,featured:state.featured,night:state.night,pet:state.pet,wins:state.wins});
   syncHouse();
   if(!ok){
-   inside=false;gallery='';show();rebuild();home();
+   inside=false;gallery='';cove=false;show();rebuild();home();
    note('Change not saved. Check your blocks and try again.')
   }
   return ok
@@ -551,7 +565,7 @@ function coaster(){
  let angle=1.83;
  animate(ride,t=>{angle+=(age('ride')<5?3.9:1.19+.32*cos(angle))*dt;ride.position.set(...point(angle,0));ride.rotation.z=angle})
 }
-function dragon(lift=0){
+function dragon(lift=0,guest=false){
  const [name,c,d]=pets[state.pet],dark=shade(c,.45),pale=shade(c,1.45);
  const o=drake=batch(root,2.38,9.58,.18);
  b(0,.96,0,1.56,1.56,1.82,c);b(0,.85,.89,1.06,1.16,.2,d);
@@ -584,6 +598,7 @@ function dragon(lift=0){
   b(a*1.15,.49,-.23,.4,.51,.57,c)
  }
  for(let i=0;i<3;i++)b(0,.95,-.68+i*.46,.32,.5,.33,d);
+ if(guest)return o
  hit(o,'dragon',0,1.63,.64,4.3,3.48,3.1);
  animate(o,t=>{
   const q=age('dragon'),u=q<6?q*TAU/6:0;
@@ -659,6 +674,12 @@ function outposts(){
   const gem=batch(o,0,3,0);
   for(let j=-3;j<=3;j++){let w=2-abs(j)*.51;b(0,j*.45,0,w,.46,w,a>0?ice:0xff58af,true)}
   glow(0,0,1,a>0?ice:0xff58af,4);animate(gem,t=>{gem.rotation.y=t;gem.position.y=3.42+.25*sin(t*2)});
+  if(a<0&&state.building){
+    hit(o,'portal',0,.4,0,7.8,1,7.8)
+    batch(o,0,1.96,2.4)
+    b(0,0,0,1.14,.85,.32,cream)
+    for(let i=-1;i<=1;i++)b(i*.63,.87-.18*abs(i),0,.47,.51,.32,cream)
+  }
   hit(gem,'gem',0,0,0,3,4,3)
  }
 }
@@ -676,6 +697,7 @@ function rebuild(){
  root=new T.Group();scene.add(root);builds=new Map();glows=[];motion=[];actions=[];seed=123;
  orange=themes[state.theme][1];ice=themes[state.theme][2];
  lighting();
+ if(cove){coveScene();return}
  if(gallery){scenery();galleryScene();bake();renderer.shadowMap.needsUpdate=true;return}
  island();scenery();house();
  if(state.building){
@@ -694,6 +716,8 @@ function rebuild(){
 }
 let yaw,pitch,dist,base,dt=.016,last=0;
 function home(){
+ aim.set(0,gallery?(galleryItems().length<=1?1.14:galleryItems().length<=4?1.54:galleryItems().length<=9?2.29:3.14):inside?2.92:state.building&&has('floor3')?5.2:state.tier>=4?4.11:state.tier===3?3.11:2.03,inside?1.4:0)
+ if(cove){aim.set(0,1.4,.4);yaw=-.055;pitch=.74;dist=41*max(1,1.38/camera.aspect);return}
  if(gallery){
   const n=galleryItems().length;
   yaw=-.072;pitch=.32;dist=(n<=1?13:n<=3?22:n<=7?29:n<=9?33:42)*max(1,1.09/camera.aspect);return
@@ -704,18 +728,20 @@ function home(){
 }
 function resize(){
  renderer.setPixelRatio(min(devicePixelRatio,1.8,Math.sqrt(2350000/(innerWidth*innerHeight))));
- renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();home()
+ const previous=camera.aspect
+ renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+ if(dist==null)home()
+ else dist*=min(1,previous)/min(1,camera.aspect)
 }
 function draw(ms){
  dt=min(.066,(ms-last)/1000);last=ms;now+=dt;
  for(let fn of motion)fn(now);
- const n=gallery?galleryItems().length:0;
- const y=gallery?(n===1?1.14:n<=4?1.54:n<=9?2.29:3.14):inside?2.92:state.building&&has('floor3')?5.2:state.tier>=4?4.11:state.tier===3?3.11:2.03,z=inside?1.4:0;
+ const {x,y,z}=aim;
  const push=tab?min(.174,$('#panel').offsetHeight/innerHeight*.43):0;
  const d=dist*(1+push*2.9);
  camera.far=max(190,d+110);
- camera.position.set(d*sin(yaw)*cos(pitch),y+d*sin(pitch),z+d*cos(yaw)*cos(pitch));
- camera.lookAt(0,y,z);env.rotation.y=yaw;
+ camera.position.set(x+d*sin(yaw)*cos(pitch),y+d*sin(pitch),z+d*cos(yaw)*cos(pitch));
+ camera.lookAt(x,y,z);env.rotation.y=yaw;
  camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*push,innerWidth,innerHeight);
  scene.fog.near=max(20,d+6);scene.fog.far=scene.fog.near+50;
  renderer.render(scene,camera);requestAnimationFrame(draw)
@@ -733,7 +759,18 @@ const icons={
 function icon(k){const filled=['block','Build','Inside','Pets','Awards'].includes(k);return '<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="'+(filled?'#3e271f':'white')+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+(filled?'1.1':'3.2')+'">'+icons[k]+'</svg>'}
 for(let k of ['menu','plus','minus','home','snap'])$('#'+k).innerHTML=icon(k);
 $('#closehelp').innerHTML=icon('close');
+icons.Cove=icons.Pets;icons.HQ=icons.home;icons.Crew=icons.Pets;icons.Flags=icons.Awards
 function hud(){
+ $('#hud').classList.toggle('inCove',cove)
+ $('#focus').hidden=!!gallery||inside
+ $('#viewCove').hidden=!state.building||!has('moat')||inside||!!gallery||cove
+ if(cove){
+   $('h1').textContent='Pet Cove'
+   $('#mode').textContent='Back to HQ'
+   $('#bank').innerHTML=icon('block')+state.balance
+   $('nav').innerHTML=['Build','Crew','Flags','HQ'].map(k=>'<button data-nav="'+k+'" class="'+(tab===k?'chosen':'')+'">'+icon(k)+({Crew:'Pets',Flags:'Flags',HQ:'House',Build:'Build'})[k]+'</button>').join('')
+   return
+ }
  $('h1').textContent=gallery?(gallery==='inside'?room:categories[gallery]):LIVE_HOUSE?'My House':state.building?'My Build':'My HQ';
  $('#mode').textContent=gallery?'Back to HQ':LIVE_HOUSE?'Help':state.building?'Preview':'Build my own';
  $('#bank').innerHTML=icon('block')+state.balance;
@@ -758,20 +795,35 @@ let section="Parts";
 function show(k=''){
  tab=k;hud();panel.hidden=!k;$('#note').style.opacity=0;
  if(!k)return;
- let html='<div class="row"><h2>'+({Build:'Build your HQ',Pets:'Dragon den',Awards:'Trophy hunt'}[k])+'</h2><button data-do="close" class="close" aria-label="Close">'+icon('close')+'</button></div>';
- if(k==='Build'&&state.building){
+ let html='<div class="row"><h2>'+({Build:cove?'Build Pet Cove':'Build your HQ',Pets:'Dragon den',Awards:'Trophy hunt',Crew:'My crew',Cove:'Pet Cove',Focus:'Camera',Flags:'Perfect pennants'}[k])+'</h2><button data-do="close" class="close" aria-label="Close">'+icon('close')+'</button></div>';
+ if(k==='Crew')html+=coveMenu()
+ else if(k==='Focus')html+=focusMenu()
+ else if(k==='Flags')html+='<p>Perfect levels light up flags on the dock. Your best stays safe.</p><div class="options">'+[1,5,10,20,30,47].map((n,i)=>'<div class="tile '+(state.perfect>=n?'chosen':'')+'"><span style="color:'+['#ff4352','#ff8024','#ffcc31','#32e4b6','#377df0','#fa439b'][i]+'">⚑</span>'+n+' perfect<b>'+(state.perfect>=n?'Flying':n-(state.perfect||0)+' to go')+'</b></div>').join('')+'</div>'
+ else if(k==='Build'&&state.building){
   html+=builder()
  }else if(!LIVE_HOUSE&&k==='Build'){
   html+='<button class="gold" data-do="mode">Build my own</button> <span class="hint">Start with walls · 5 blocks</span>'
   html+='<h3>Try any stage for free</h3><div class="options stages">'+stages.map((s,i)=>item('tier',i+1,s,'Stage '+(i+1),state.tier===i+1,'')).join('')+'</div><h3>Choose your colours · demo blocks</h3>'+shop('theme',themes)
  }else if(k==='Pets'){
+  if(state.building){
+   const mine=parts.filter(i=>i.cat==='pets'&&has(i.id))
+   html=html.replace('Dragon den','My pets · '+mine.length+' / 14')
+   html+='<div class="row summary"><button class="gold" data-do="cove">'+(has('moat')?'Visit Pet Cove':'Moat opens Pet Cove')+'</button><button class="small" data-do="section" data-i="Pets">All pets</button></div><h3>Dragon den</h3>'
+  }
   if(!available('dragon'))html+='<p>Build your dragon first.</p><button class="gold" data-do="part" data-i="p_dragon">Dragon · '+byId.p_dragon.cost+' blocks</button>'
   else html+='<p>Choose a dragon. Tap it to fly!</p>'+shop('pet',pets)+'<div class="row" style="margin-top:.85rem"><span>'+pets[state.pet][0]+' is ready</span><button class="gold" data-do="fly">Take flight</button></div>'
  }else{
   html+='<p>'+state.wins.length+' / 6 found · Tap a card to play.'+(LIVE_HOUSE?' Discover them all to fill your trophy room.':' Earn 100 blocks for each first discovery.')+'</p><div class="options stages">'+challenges.map(([id,name,tier],i)=>item('challenge',i,name,state.wins.includes(id)?'✓ Won':state.building?(available(id)?'Play':'Locked'):'Stage '+tier+'+',state.wins.includes(id),icon('Awards'))).join('')+'</div>'
  }
- if(k==='Pets'&&state.building)html+='<p><button class="small chosen" data-do="section" data-i="Pets">See all pets</button></p>';
+
  panel.innerHTML=html;panel.scrollTop=0
+ if(k==='Crew'){
+   const homes=inhabitants()
+   for(const button of panel.querySelectorAll('[data-do=site]')){
+     const id=homes[button.dataset.i]
+     if(id&&nickname(id))button.querySelector('b').textContent=nickname(id)
+   }
+ }
 }
 let audio;
 function chime(pitches){
@@ -789,7 +841,7 @@ function play(k,focus=false){
  if(k==='build'||k==='awards'){show(k==='build'?'Build':'Awards');return}
  show();
  if(!available(k)){section=sectionFor(byId[rewards[k]]);show('Build');note('Build '+byId[rewards[k]].name+' first');return}
- if(k==='inside'){inside=!inside;rebuild();home();hud();if(inside)note(state.building?'Find furniture in Build · Inside':'Tap the bed, trophies or computer');return}
+ if(k==='inside'){if(!inside)remember();inside=!inside;rebuild();if(inside)home();else restoreOutside();hud();if(inside)note(state.building?'Find furniture in Build · Inside':'Tap the bed, trophies or computer');return}
  const challenge=challenges.find(q=>q[0]===k);if(!challenge)return;
  const fresh=!state.wins.includes(k);
  if(fresh){state.wins.push(k);if(!LIVE_HOUSE)state.balance+=100;if(!save())return;hud();if(inside&&!focus)rebuild()}
@@ -805,10 +857,23 @@ panel.onclick=e=>{
  let btn=e.target.closest('button');if(!btn)return;
  const a=btn.dataset.do,id=btn.dataset.i,i=Number(id);
  if(!LIVE_HOUSE&&a==='mode'){swapMode();return}
+ if(a==='focus'){focusView(id);return}
+ if(a==='cove'){visit(true);return}
+ if(a==='site'){chooseSite(id);return}
+ if(a==='playSite'){playSite(id);return}
+ if(a==='move'){moveIn(panel.dataset.site,id);return}
+ if(a==='name'){
+   try{localStorage.setItem(nickKey+id,$('#nickname').value.trim().slice(0,16));note('Nickname saved on this device')}catch{note('This device could not save the name')}
+   return
+ }
  if(a==='section'){section=id;show('Build');return}
  if(a==='room'){room=id;show('Build');return}
  if(a==='gallery'){openGallery(id);return}
- if(a==='part'||a==='confirm'){purchase(id,a==='confirm');return}
+ if(a==='part'||a==='confirm'){
+  if(byId[id]?.cat==='cove'&&has(id)){if(!cove)visit(true);chooseSite(id);return}
+  if(cove&&byId[id]?.cat==='pets'&&has(id)){show('Crew');note('Choose a home first');return}
+  purchase(id,a==='confirm');return
+ }
  if(a==='cancel'){show('Build');return}
  if(!LIVE_HOUSE&&a==='refill'&&state.building){state.balance+=500;save();show('Build');note('+500 demo blocks');return}
  if(a==='close'){show();return}
@@ -835,13 +900,18 @@ panel.onclick=e=>{
 $('nav').onclick=e=>{
  const k=e.target.closest('button')?.dataset.nav;
  closeGallery();
+ if(cove){
+  if(k==='HQ')visit(false)
+  else if(k){if(k==='Build')section='Pet Cove';show(tab===k?'':k)}
+  return
+ }
  if(k==='Inside'){
   if(state.building&&!has('walls')){section='Parts';show('Build');note('Build Walls first');return}
   if(state.tier===1){state.tier=2;save()}
   play('inside')
  }else if(k)show(k===tab?'':k)
 };
-$('#bank').onclick=()=>{closeGallery();show(state.building?'Build':'Awards')};
+$('#bank').onclick=()=>{if(cove)section='Pet Cove';closeGallery();show(state.building?'Build':'Awards')};
 $('#light').onclick=()=>{state.night=!state.night;if(!save())return;rebuild();$('#help').hidden=true};
 function openHelp(){
  closeGallery();
@@ -852,17 +922,21 @@ function openHelp(){
 if(LIVE_HOUSE){
  $('#menu').setAttribute('aria-label','Back to Word Forge')
  $('#menu').innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 6L5 16l10 10M6 16h21" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
- $('#menu').onclick=host.exit
+ $('#menu').onclick=()=>cove?visit(false):host.exit()
 }else $('#menu').onclick=openHelp
 $('#closehelp').onclick=$('#return').onclick=()=>$('#help').hidden=true;
 if(!LIVE_HOUSE)$('#reset').onclick=()=>{
  if($('#reset').textContent!=='Reset now?'){$('#reset').textContent='Reset now?';return}
- gallery='';section='Parts';state=defaults();times={};inside=false;save();show();rebuild();home();$('#help').hidden=true;note('Fresh start!')
+ cove=false;gallery='';section='Parts';state=defaults();times={};inside=false;save();show();rebuild();home();$('#help').hidden=true;note('Fresh start!')
 };
 function photo(v){hidden=v;$('#hud').hidden=v;show()}
 $('#snap').onclick=()=>photo(true);
+$('#viewCove').onclick=()=>visit(true)
+$('#focus').onclick=()=>show(tab==='Focus'?'':'Focus')
+$('#tiltUp').onclick=()=>pitch=min(1.42,pitch+.19)
+$('#tiltDown').onclick=()=>pitch=max(.025,pitch-.19)
 $('#home').onclick=()=>{show();home()};
-const zoom=v=>dist=clamp(dist*v,inside||gallery?8:16,max(82,112/camera.aspect));
+const zoom=v=>dist=clamp(dist*v,inside||gallery||cove?7:12,max(82,112/camera.aspect));
 $('#plus').onclick=()=>zoom(.83);$('#minus').onclick=()=>zoom(1/.83);
 const canvas=renderer.domElement,pointers=new Map(),caster=new T.Raycaster();
 function tap(x,y){
@@ -876,6 +950,13 @@ function tap(x,y){
   const d=camera.position.distanceTo(pt.applyMatrix4(o.matrixWorld));
   if(d<nearest){choice=key;nearest=d}
  }
+ if(choice?.startsWith('plot:')){
+   const site=choice.slice(5)
+   if(inhabitants()[site])playSite(site);else chooseSite(site)
+   return
+ }
+ if(choice==='portal'){visit(true);return}
+ if(choice==='towerView'){focusView('tower');return}
  if(choice?.startsWith('item:')){
   const it=byId[choice.slice(5)]
   if(gallery)setFavourite(it);else{section=sectionFor(it);room=it.room||room;show('Build')}
@@ -892,17 +973,24 @@ canvas.onpointermove=e=>{
  const old=pointers.get(e.pointerId);if(!old)return;
  const x=e.clientX,y=e.clientY,gap=pointers.size>1?spread():0;
  pointers.set(e.pointerId,[x,y]);
- if(gap){zoom(gap/spread());return}
+ if(gap){
+  const scale=dist*Math.tan(29*PI/360)/innerHeight,dx=(x-old[0])*scale,dy=(y-old[1])*scale
+  const range=cove?11:inside?5:gallery?12:26
+  aim.x=clamp(aim.x-dx*cos(yaw)-dy*sin(yaw)*sin(pitch),-range,range)
+  aim.z=clamp(aim.z+dx*sin(yaw)-dy*cos(yaw)*sin(pitch),-range,range)
+  aim.y=clamp(aim.y+dy*cos(pitch),0,inside?6:14)
+  zoom(gap/spread());return
+ }
  if(Math.hypot(start[0]-x,start[1]-y)>6)travel=true;
  if(travel){
-  yaw-=(x-old[0])*.0075;pitch=clamp(pitch+(y-old[1])*.005,-.075,1.19)
+  yaw-=(x-old[0])*.0075;pitch=clamp(pitch+(y-old[1])*.005,.025,1.42)
  }
 };
 canvas.onpointerup=e=>{if(pointers.delete(e.pointerId)&&!travel)tap(e.clientX,e.clientY)};
 canvas.onpointercancel=canvas.onlostpointercapture=e=>{pointers.delete(e.pointerId)};
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-150,150)*.0012))},{passive:false});
 addEventListener('resize',resize);
-addEventListener('keydown',e=>{if(e.key==='Escape'){photo(false);$('#help').hidden=true}if(e.key==='ArrowLeft')yaw+=.13;if(e.key==='ArrowRight')yaw-=.13;if(e.key==='+')zoom(.9);if(e.key==='-')zoom(1.1)});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowUp')pitch=min(1.42,pitch+.13);if(e.key==='ArrowDown')pitch=max(.025,pitch-.13);if(e.key==='Escape'){photo(false);$('#help').hidden=true}if(e.key==='ArrowLeft')yaw+=.13;if(e.key==='ArrowRight')yaw-=.13;if(e.key==='+')zoom(.9);if(e.key==='-')zoom(1.1)});
 
 
 
@@ -946,7 +1034,7 @@ function additions(){
   for(let j=-2;j<=2;j++)b(j*.37,1.12+.1*j*j,0,.39,.27,1.81-.29*abs(j),0xd4e4fb);
   b(0,1.59,0,.1,1,.1,steel);b(0,2.12,0,.29,.28,.29,ice,true);animate(dish,t=>dish.rotation.y=t*.8)
  }
- if(has('tower'))tower(6.44,9.87,-.63)
+ if(has('tower')){tower(6.44,9.87,-.63);hit(root,'towerView',6.44,8,-.63,3.4,5,3.4)}
  if(has('garage')||has('r_racecar')||has('s_rocket'))garage()
  if(has('f_coaster'))coaster()
  if(has('p_dragon')){
@@ -968,13 +1056,14 @@ function additions(){
 
 
 function swapMode(){
+ cove=false;outsideView=null;
  if(!state.building)state.preview=state.tier;
  state.building=!state.building;
  state.tier=state.building?frame(state):state.preview;
  inside=false;times={};section='Parts';save();rebuild();home();show(state.building?'Build':'');
  if(!state.building)note('Preview · Your build is saved')
 }
-$('#mode').onclick=()=>gallery?closeGallery():LIVE_HOUSE?openHelp():swapMode();
+$('#mode').onclick=()=>cove?visit(false):gallery?closeGallery():LIVE_HOUSE?openHelp():swapMode();
 function purchase(id,confirmed){
  const it=byId[id];if(!state.building||!it)return;
  const action=has(id)?'equip':'buy';
@@ -986,14 +1075,20 @@ function purchase(id,confirmed){
  }else{
   if(state.balance<it.cost){section=sectionFor(it);show('Build');note('You need '+(it.cost-state.balance)+' more blocks');return}
   if(!confirmed){
-   panel.innerHTML='<h2>Buy '+it.name+'?</h2><p>'+it.cost+(LIVE_HOUSE?' blocks · ':' demo blocks · ')+(state.balance-it.cost)+' left after purchase</p><div class="row"><button class="small" data-do="cancel">Not now</button><button class="gold" data-do="confirm" data-i="'+id+'">Buy!</button></div>';
+   panel.innerHTML='<h2>Buy '+it.name+'?</h2>'+(it.activity?'<p>'+it.activity+' with any pet.</p>':'')+'<p>'+it.cost+(LIVE_HOUSE?' blocks · ':' demo blocks · ')+(state.balance-it.cost)+' left after purchase</p><div class="row"><button class="small" data-do="cancel">Not now</button><button class="gold" data-do="confirm" data-i="'+id+'">Buy!</button></div>';
    return
   }
   if(!LIVE_HOUSE&&!buy(state,id))return
  }
  if(collectible(it))state.featured[it.cat]=it.id;
  if(!save(action,id))return
- state.tier=frame(state);inside=it.cat==='inside';show();rebuild();home();chime([392,523,659,784]);note(it.name+(isLook(it)?' equipped':' built!'))
+ state.tier=frame(state)
+ if(it.cat==='cove'){
+   if(!cove)visit(true);else rebuild()
+   focusSite(id);chooseSite(id);note(it.name+' built! Pick a pet');return
+ }
+ if(cove){rebuild();show('Crew');note('Choose a home for '+it.name);return}
+ inside=it.cat==='inside';show();rebuild();home();chime([392,523,659,784]);note(it.name+(isLook(it)?' equipped':' built!'))
 }
 
 // Put one favourite per category on the main island. Each collection has
@@ -1001,7 +1096,7 @@ function purchase(id,confirmed){
 function collected(cat){
  return parts.filter(it=>it.cat===cat&&collectible(it)&&has(it.id))
 }
-function exhibit(it,x,y,z,size,turn=0){
+function exhibit(it,x,y,z,size,turn=0,guest=false){
  const model=batch(root,x,y,z)
  sculpt(it.id,b,beam)
  const bounds=new T.Box3()
@@ -1015,11 +1110,134 @@ function exhibit(it,x,y,z,size,turn=0){
   for(let j=0;j<data.p.length;j+=3){data.p[j]-=center.x;data.p[j+1]-=bounds.min.y;data.p[j+2]-=center.z}
  }
  model.scale.setScalar(scale);model.rotation.y=turn
+ if(guest)return model
  hit(model,'item:'+it.id,0,dim.y/2,0,max(dim.x,5),max(dim.y,5),max(dim.z,5))
  if(it.cat==='pets'||it.cat==='sky'){
   animate(model,t=>{model.position.y=y+(it.cat==='sky'?.25:.12)*(1+sin(t*2+x));model.rotation.y=turn+.2*sin(t*1.8+z)})
  }
 }
+// Pet Cove uses only the house catalogue. Vault companions stay with Rivet.
+function inhabitants(){
+ const occupied={}
+ for(const [site,pet] of Object.entries(state.residents||{})){
+   if(plots[site]&&(site.startsWith('dock')||has(site))&&has(pet)&&byId[pet]?.cat==='pets'&&!Object.values(occupied).includes(pet))occupied[site]=pet
+ }
+ for(const site of ['dock1','dock2','dock3']){
+   const pet=parts.find(p=>p.cat==='pets'&&has(p.id)&&!Object.values(occupied).includes(p.id))
+   if(!occupied[site]&&pet)occupied[site]=pet.id
+ }
+ return occupied
+}
+function coveScene(){
+ scenery()
+ const homes=inhabitants()
+ islandCove({batch,b,beam,animate,hit,tree,flower,rand,pick,has,perfect:state.perfect||0,resident(site,x,z){
+   const id=homes[site]
+   if(!id)return
+   const size=site.startsWith('dock')?1.68:1.55
+   const pet=id==='p_dragon'?dragon(0,true):exhibit(byId[id],x,0,z,size,0,true)
+   if(id==='p_dragon')pet.scale.setScalar(.38)
+   hit(pet,'plot:'+site,0,.6/pet.scale.x,0,1.45/pet.scale.x,1.7/pet.scale.x,1.4/pet.scale.x)
+   if(site==='c_pool'||site==='c_hero'||site==='c_dragon'){
+     for(let i=0;i<7;i++){
+       const particle=batch()
+       const splash=site==='c_pool',a=TAU*i/7
+       b(0,0,0,.12,.17,.12,splash?0xe0ffff:i%2?lemon:scarlet,true)
+       animate(particle,t=>{
+         particle.visible=age(site)<3.6
+         if(!particle.visible)return
+         const f=(t*2+i/7)%1
+         particle.position.set(pet.position.x+cos(a)*(.42+.31*f),
+           splash?.75+.52*sin(f*PI):pet.position.y-.75*f,
+           pet.position.z+sin(a)*.52)
+         particle.scale.setScalar(1-f*.7)
+       })
+     }
+   }
+   let fruit
+   if(site==='c_feed'){
+     fruit=batch();b(0,0,0,.35,.35,.35,scarlet);b(.08,.22,0,.16,.11,.16,0x9adc29)
+   }
+   animate(pet,t=>{
+     const u=Math.min(1,age(site)/3.6),[dx,y,dz,roll]=pathFor(site,u)
+     pet.position.set(x+dx,y+.035*(1+sin(t*3+x)),z+dz)
+     pet.rotation.set(0,site==='c_reef'?PI*sin(u*PI):site==='c_pool'?.84*cos(u*TAU)*sin(u*PI):-.045*x+.14*sin(t*1.8+z),roll)
+     if(fruit)fruit.position.set(x+1.35*sin(TAU*u+.7),y+.34,z+1.34)
+   })
+ }})
+ bake();renderer.shadowMap.needsUpdate=true
+}
+function visit(on){
+ if(on&&!has('moat')){section='Parts';show('Build');note('Build the moat to open Pet Cove');return}
+ if(on&&!cove&&!inside&&!gallery)remember()
+ gallery='';inside=false;cove=on;show();rebuild()
+ if(on){home();note('Tap a pet to play or a + to build')}
+ else restoreOutside()
+}
+function siteName(site){return byId[site]?.name||'Dock '+site.slice(-1)}
+function focusSite(site){
+ const [x,z]=plots[site]
+ show();aim.set(x,site==='c_hero'||site==='c_dragon'?2.4:1.32,z)
+ yaw=-.09;pitch=.56;dist=(site==='c_hero'||site==='c_dragon'?17:11)*max(1,.86/camera.aspect)
+}
+function playSite(site){
+ const pet=inhabitants()[site]
+ if(!pet){chooseSite(site);return}
+ focusSite(site);times[site]=now
+ const name=nickname(pet)||byId[pet].name
+ note(name+' · '+(byId[site]?.activity||'Dock jump!'))
+ chime([523,659,784])
+}
+function nickname(pet){
+ try{return localStorage.getItem(nickKey+pet)||''}catch{return ''}
+}
+function chooseSite(site){
+ if(!plots[site]||!cove)return
+ if(!site.startsWith('dock')&&!has(site)){section='Pet Cove';show('Build');purchase(site,false);return}
+ const pet=inhabitants()[site],list=parts.filter(it=>it.cat==='pets'&&has(it.id))
+ show('Cove')
+ panel.innerHTML='<div class="row"><h2>'+siteName(site)+'</h2><button class="close" data-do="close" aria-label="Close">'+icon('close')+'</button></div>'+
+ '<p>'+(byId[site]?.activity||'Tap to jump on the dock')+'</p>'+
+ (pet?'<div class="row"><button class="gold" data-do="playSite" data-i="'+site+'">▶ Play</button><input id="nickname" aria-label="Pet nickname" maxlength="16" placeholder="Nickname"><button class="small" data-do="name" data-i="'+pet+'">Name</button></div><p class="hint">Nicknames stay on this device.</p>':'')+
+ '<h3>Choose a pet to live here</h3><div class="parts">'+list.map(it=>item('move',it.id,it.name,it.id===pet?'Here':'Move here',it.id===pet,'<span class="symbol">'+it.icon+'</span>')).join('')+'</div>'+
+ '<button class="small" data-do="section" data-i="Pets">Shop for pets</button>'
+ panel.dataset.site=site
+ if(pet)$('#nickname').value=nickname(pet)
+}
+function moveIn(site,pet){
+ const homes=inhabitants(),old=Object.keys(homes).find(k=>homes[k]===pet)
+ if(old){if(homes[site])homes[old]=homes[site];else delete homes[old]}
+ homes[site]=pet;state.residents=homes
+ if(!save())return
+ rebuild();playSite(site)
+}
+function coveMenu(){
+ const homes=inhabitants()
+ return '<p>Choose a home to move or name a pet. Tap a pet on the island to play.</p><div class="parts homes">'+
+ Object.keys(plots).filter(s=>s.startsWith('dock')||has(s)).map(site=>{
+ const it=byId[homes[site]]
+ return item('site',site,siteName(site),it?.name||'Move in',!!it,'<span class="symbol">'+(it?.icon||'＋')+'</span>')
+ }).join('')+'</div><div class="row summary"><button class="gold" data-do="section" data-i="Pet Cove">Build habitats</button><button class="small" data-do="section" data-i="Pets">All pets</button></div>'
+}
+function remember(){outsideView={yaw,pitch,dist,point:aim.clone(),aspect:camera.aspect}}
+function restoreOutside(){
+ if(outsideView){
+   yaw=outsideView.yaw;pitch=outsideView.pitch;dist=outsideView.dist*min(1,outsideView.aspect)/min(1,camera.aspect)
+   aim.copy(outsideView.point);outsideView=null
+ }else home()
+}
+function focusView(name){
+ if(name==='cove'){visit(true);return}
+ if(name==='all'){show();home();return}
+ show();yaw=name==='tower'?.48:-.18;pitch=.29
+ const [x,y,z,d]={house:[0,4,0,35],tower:[6.44,7.35,-.63,31],island:[21,2,-1.5,24]}[name]
+ aim.set(x,y,z);dist=d*max(1,1.1/camera.aspect)
+}
+function focusMenu(){
+ const options=cove?['all']:['all','house',...(has('tower')?['tower']:[]),...(has('moat')?['island','cove']:[])]
+ return '<div class="options">'+options.map(k=>item('focus',k,({all:'Overview',house:'House',tower:'Tower',island:'Crystal',cove:'Pet Cove'})[k],'Look here',false,'')).join('')+'</div><p>Drag to turn and tilt. Slide two fingers to move, or pinch to zoom.</p>'
+}
+
 function featuredModels(){
  const slots=inside?{inside:[0,.32,.97,1.69,.15]}:{
   garden:[-4.92,.73,7.79,1.78,.18],pets:[2.16,.33,7.7,1.68,-.32],
@@ -1075,15 +1293,15 @@ function builder(){
  const tabs=(labels,field,current)=>'<div class="options cats '+field+'">'+labels.map(c=>'<button class="small '+(current===c?'chosen':'')+'" data-do="'+field+'" data-i="'+c+'">'+c+'</button>').join('')+'</div>'
  const buttons=rows.map(it=>{
   const got=has(it.id),using=state.equipped[it.cat]===it.id||(state.featured[cat]||collected(cat)[0]?.id)===it.id
-  const status=locked(state,it)?byId[it.needs].name+' first':got?(using?'Using':isLook(it)?'Use':collectible(it)?'Display':'✓ Built'):it.cost+' blocks'
+  const status=got&&cat==='cove'?'Visit':locked(state,it)?byId[it.needs].name+' first':got?(using?'Using':isLook(it)?'Use':collectible(it)?'Display':'✓ Built'):it.cost+' blocks'
   const swatch=it.color==='rainbow'?'linear-gradient(90deg,#ff5151,#ffc431,#54dc77,#4a86ff,#c95bff)':it.color
   const pic=it.color?'<span class="swatch" style="background:'+swatch+'"></span>':cat==='build'?'':'<span class="symbol">'+it.icon+'</span>'
   return item('part',it.id,it.name,status,got&&(!isLook(it)||using),pic)
  }).join('')
  const count=rows.filter(i=>has(i.id)).length
- return tabs(Object.values(categories),'section',section)+(rooms.length?tabs(rooms,'room',room):'')+
+ return tabs(cove?['Pet Cove','Pets']:Object.values(categories),'section',section)+(cat==='cove'?'<p>'+(has('moat')?'Free dock included · Tap a habitat to choose a pet.':'Build the moat to unlock these plots and a free dock.')+'</p>':'')+(rooms.length?tabs(rooms,'room',room):'')+
  '<div class="parts">'+buttons+'</div><div class="row summary"><span>'+count+' / '+rows.length+' owned</span>'+
- (rows.some(i=>has(i.id)&&collectible(i))?'<button class="small chosen" data-do="gallery" data-i="'+cat+'">View in 3D</button>':'')+
+ (!cove&&rows.some(i=>has(i.id)&&collectible(i))?'<button class="small chosen" data-do="gallery" data-i="'+cat+'">View in 3D</button>':'')+
  (LIVE_HOUSE?'': '<button class="small" data-do="refill">+500 demo blocks</button>')+'</div>'
 }
 
