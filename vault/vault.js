@@ -493,6 +493,13 @@ function gallery(i,selection){
  $('#count').textContent=tabs[i]+'  ·  '+owned.length+' / '+list.length+(host?'     ★ '+state.stars+' to spend':'')
  $('#list').className=i===5?'teams':''
  $('#list').innerHTML=i===5?list.map(o=>'<section><button class="team" data-item="'+o.id+'">'+o.icon+' '+o.team+' · '+o.members.filter(k=>state.owned[k]).length+'/5</button><div>'+o.members.map(k=>tile(find(k),it)).join('')+tile(o,it)+'</div></section>').join(''):sorted.map(o=>tile(o,it)).join('')
+ if(i===3&&host?.giantCards){
+   const covers=document.createElement('button')
+   covers.textContent='★ Giant cards'
+   covers.style.cssText='grid-column:1/-1;background:#ffdc43;color:#101c37;padding:.55rem;border-radius:.7rem;font-size:1.15rem'
+   covers.onclick=()=>host.giantCards()
+   $('#list').prepend(covers)
+ }
  if(!selection||previous!==i)$('#grid').scrollTop=0
 }
 const PET_NAME=id=>find('pet:'+id).name
