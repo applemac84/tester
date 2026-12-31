@@ -75,8 +75,8 @@
         h('p', { class: 'rp-note' }, 'Minutes of active reading per day: time on reading screens with the child tapping in the last 20 seconds. Menus and idle time are not counted.')),
 
       section('Phonics levels',
-        table(['Level', 'Pattern', 'Finished', 'Boss wins'],
-          levels.filter((lv) => s.completed[lv.id] || s.bossWins[lv.id]).map((lv) => [lv.title, patternOf(lv), (s.completed[lv.id] || 0) + '×', s.bossWins[lv.id] || 0])),
+        table(['Level', 'Pattern', 'Finished', 'Fewest mistakes', 'Boss wins'],
+          levels.filter((lv) => s.completed[lv.id] || s.bossWins[lv.id]).map((lv) => [lv.title, patternOf(lv), (s.completed[lv.id] || 0) + '×', window.Medals?.best(s, lv.id) ?? (s.completed[lv.id] ? '3 or more, or not counted' : '–'), s.bossWins[lv.id] || 0])),
         h('p', { class: 'rp-note' }, 'Each level: building words from sounds, reading words aloud to a grown-up, made-up (nonsense) words, word chains, and sentences with a missing word. Bosses are timed word-building rounds.')),
 
       section('Words that needed help',

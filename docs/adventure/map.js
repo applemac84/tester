@@ -208,7 +208,14 @@ window.ForgeAdventure = (() => {
         node.style.cssText=position(...world.points[j]);
         node.classList.toggle('won',won);
         node.classList.toggle('locked',!open);
-        if(s.completed[l.id])node.append(h('span',{class:'am-stars'},'★'.repeat(Math.min(5,s.completed[l.id])),s.comebacks[l.id]?' 🏆':''));
+        const medal=window.Medals?.best(s,l.id)??null;
+        if(medal===0){
+          node.classList.add('perfect');
+          node.append(h('span',{class:'am-perfect',html:Medals.svg(0)}));
+        }
+        if(medal!==null)node.setAttribute('aria-label',node.getAttribute('aria-label')+' • '+Medals.name(medal));
+        if(s.completed[l.id])node.append(h('span',{class:'am-stars'},medal?h('i',{html:Medals.svg(medal)}):null,
+          '★'.repeat(Math.min(5,s.completed[l.id])),s.comebacks[l.id]?' 🏆':''));
         scene.append(node);return node;
       });
       traveller=el('traveller',vehicle(c));
@@ -235,6 +242,7 @@ window.ForgeAdventure = (() => {
           h('strong',null,w.name),el('finale',monster(w.start+w.points.length-1),finish.boss.name),
           el('meter',h('div',{style:'width:'+100*n/w.points.length+'%'})),
           h('span',null,n===w.points.length?'🏆 Trophy earned':'👑 '+n+' / '+w.points.length+' crowns'),
+          window.Medals?h('span',{class:'am-perfects'},h('i',{html:Medals.svg(0)}),Medals.perfect(s,range(w).map(j=>levels[j].id))+' / '+w.points.length+' perfect'):null,
           h('small',null,w.prize));
         card.firstChild.style.backgroundImage='url(adventure/'+w.art+'-map.webp)';
         card.setAttribute('aria-current',String(world===w));return card;

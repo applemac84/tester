@@ -95,9 +95,10 @@
     for (const key of ['completed','hints','collection','chests','bossWins']) {
       if (key in s) check(obj(s[key]) && Object.values(s[key]).every(count));
     }
-    for (const key of ['equipped','battles','comebacks','bossBest','reads','streak','giants','action','sessionLog','quiz','recent','session','arcade','path','silly','dash','review','adapt','everyday','custom']) {
+    for (const key of ['equipped','battles','comebacks','bossBest','reads','streak','giants','action','sessionLog','quiz','recent','session','arcade','path','silly','dash','review','adapt','everyday','custom','medals']) {
       if (key in s) check(obj(s[key]));
     }
+    check(Object.values(s.medals || {}).every((n) => [0, 1, 2].includes(n)));
     for (const e of Object.values(s.review || {})) check(obj(e) && count(e.step) && text(e.due) && (!('done' in e) || text(e.done)));
     for (const e of Object.values(s.everyday || {})) check(obj(e) && count(e.b) && count(e.m) && text(e.last) && (!('as' in e) || text(e.as)) && (!('r' in e) || count(e.r)));
     for (const [word, c] of Object.entries(s.custom || {})) check(/^[a-z']{2,16}$/.test(word) && obj(c) && text(c.as));
@@ -966,7 +967,8 @@
       },
         h('div', { class: 'pat' }, open ? patternLabel(lv) : '🔒'),
         h('div', null, lv.title),
-        h('div', { class: 'stars' }, done ? (state.comebacks[lv.id] ? '🏆 ' : '') + (wins ? '👑 ' : '') + '★'.repeat(Math.min(done, 5)) : open ? 'New!' : '')
+        h('div', { class: 'stars' }, done ? (state.comebacks[lv.id] ? '🏆 ' : '') + (wins ? '👑 ' : '') + '★'.repeat(Math.min(done, 5)) : open ? 'New!' : ''),
+        window.Medals?.best(state, lv.id) != null ? h('div', { class: 'card-medal', html: window.Medals.svg(window.Medals.best(state, lv.id)) }) : ''
       );
     }));
 
@@ -1976,7 +1978,7 @@
     }
 
     const total = tasks.length;
-    let done = 0, earnedRun = 0, actionDone = false;
+    let done = 0, earnedRun = 0, actionDone = false, mistakes = 0; // steps not right first time (medals.js)
 
     clear();
     const home = h('button', { class: 'icon-btn', 'aria-label': 'Home', onclick: () => showHome() }, '🏠');
@@ -2012,7 +2014,7 @@
       if (!chapterPlay) slot.style.background = level.boss ? level.boss.color : '#ff9b3d';
       done++;
       placeBot();
-      if (done >= total) setTimeout(() => { if (stage.isConnected) finishLevel(index, earnedRun); }, 700);
+      if (done >= total) setTimeout(() => { if (stage.isConnected) finishLevel(index, earnedRun, mistakes); }, 700);
       else if (!actionDone && done === Math.floor(total / 2) && extras().actionBreak && state.settings.actionBreaks !== false) {
         // A one-minute action game halfway through (action.js), then back to reading.
         actionDone = true;
@@ -2047,6 +2049,7 @@
         }
         const tried = t.word || t.signal?.options[0];
         const clean = !taskHinted && !taskRetried && !taskWrong;
+        if (!clean) mistakes++;
         if (t.everyday || t.type === 'memory') window.Everyday.done(state, wordOf(t.word), t.type, clean, dayKey());
         else if (tried && !t.plain && !(t.back && window.Everyday?.has(state, tried.replace(/[-|]/g, '')))) window.Adapt?.record(state, tried, level, clean, !['read', 'creature'].includes(t.type));
         track([{ forge: 'build', memory: 'build', chain: 'build', read: 'read', passage: 'read', creature: 'creature', signal: 'signal' }[t.type]].concat(taskHinted ? [] : ['clean']));
@@ -2067,21 +2070,30 @@
     setTimeout(() => { const g = bankEl.querySelector('.gain'); if (g) g.remove(); }, 900);
   }
 
-  function finishLevel(index, earnedRun) {
+  function medalRow(medal) {
+    if (!medal) return '';
+    if (medal.n == null) return h('div', { class: 'medal-note' }, medal.note);
+    return h('div', { class: 'medal-row' + (medal.n ? '' : ' perfect') }, h('span', { class: 'medal-pop', html: window.Medals.svg(medal.n) }),
+      h('div', null, h('b', null, medal.title), medal.note ? h('small', null, medal.note) : ''));
+  }
+  function finishLevel(index, earnedRun, mistakes) {
     const level = DATA.levels[index];
     state.completed[level.id] = (state.completed[level.id] || 0) + 1;
+    const medal = window.Medals?.finish(state, level.id, mistakes);
     save();
     track('level');
     extras().pathStep?.('level');
     clear(true);
     chapterPlay?.theme(app, index, 'event');
     beep('win');
-    if (state.battles[level.id]) return showCamp(index, earnedRun);
+    if (medal?.n === 0) narrate('announce.perfect', 'Perfect level! Zero mistakes!');
+    if (state.battles[level.id]) return showCamp(index, earnedRun, false, medal);
     const boss = level.boss || { name: 'Boss', color: '#ff5d6c' };
-    narrate('announce.level_complete', 'Level done!');
+    if (medal?.n !== 0) narrate('announce.level_complete', 'Level done!');
     narrate(['boss.' + level.id, 'announce.boss_incoming'], boss.name + ' is here!');
     app.appendChild(h('div', { class: 'stage' },
       h('div', { class: 'prompt big' }, 'Level done! ', h('b', null, `+${earnedRun} 🧱`)),
+      medalRow(medal),
       h('div', { class: 'boss-pic warn-in', html: window.ForgeAdventure?.picture(index) || bossSVG(boss.color) }),
       h('h1', { class: 'title' }, `${boss.name} is here!`),
       h('div', { class: 'prompt' }, `Build words fast to beat it. You have ${BOSS.seconds} seconds and ${BOSS.strikes} strikes!`),
@@ -2102,7 +2114,7 @@
   function availablePowers(rounds) {
     return [rounds >= 2 ? LIGHTNING : SHIELD, LIGHTNING, rounds >= 3 ? LIGHTNING : CRYSTAL];
   }
-  function showCamp(index, gain = 0, retreat = false) {
+  function showCamp(index, gain = 0, retreat = false, medal = null) {
     clear(true);
     chapterPlay?.theme(app, index, 'event');
     const level = DATA.levels[index];
@@ -2116,7 +2128,7 @@
     narrateRecorded(['camp.' + level.id + (retreat ? '_break' : '_ready'), retreat ? 'camp.break' : 'camp.ready']);
     narrateRecorded(rounds >= 3 ? 'camp.hint' : rounds >= 2 ? 'camp.letters' : 'camp.counts');
     app.appendChild(h('div', { class: 'stage' },
-      botSVG('hero-bot small-bot'),
+      medalRow(medal) || botSVG('hero-bot small-bot'),
       h('h1', { class: 'title' }, headline),
       h('div', { class: 'prompt big' }, level.boss.name + ' ❤️ ' + hp + (gain ? '   +' + gain + ' 🧱' : '')),
       h('div', { class: 'prompt' }, help),
@@ -2987,11 +2999,13 @@
       h('input', { type: 'checkbox', checked: state.settings[key] ? 'checked' : false, onchange: (e) => { state.settings[key] = e.target.checked; save(); } }));
 
     const progress = h('div', { class: 'card' }, h('h3', null, 'Progress'),
+      h('p', null, `Perfect levels: ${window.Medals?.perfect(state, DATA.levels.map((l) => l.id)) || 0} of ${DATA.levels.length}. Badges are for 2, 1 or no mistakes. A wrong try, a hint or “Try again” counts once per step; bosses don’t count.`),
       h('p', null, `Blocks: ${state.bank} to spend · ${state.earned} earned in total · ${state.owned.length} house items`),
       h('p', null, `Streak: ${streakNow()} ${streakNow() === 1 ? 'day' : 'days'} (best ${state.streak.best || 0}) · Chests opened: ${state.opened || 0} · Collection: ${ownedCount()} / ${ALL_ITEMS.length}`),
       h('table', null,
-        h('tr', null, h('th', null, 'Level'), h('th', null, 'Pattern'), h('th', null, 'Finished'), h('th', null, 'Boss wins'), h('th', null, 'Best time')),
+        h('tr', null, h('th', null, 'Level'), h('th', null, 'Pattern'), h('th', null, 'Finished'), h('th', null, 'Badge'), h('th', null, 'Boss wins'), h('th', null, 'Best time')),
         DATA.levels.map((lv) => h('tr', null, h('td', null, lv.title), h('td', null, patternLabel(lv)), h('td', null, (state.completed[lv.id] || 0) + '×'),
+          h('td', null, window.Medals?.name(window.Medals.best(state, lv.id)) || '—'),
           h('td', null, String(state.bossWins[lv.id] || 0)), h('td', null, state.bossBest[lv.id] ? state.bossBest[lv.id] + 's' : '—')))));
 
     const readRows = (DATA.stories || []).filter((s) => state.reads[s.id]);

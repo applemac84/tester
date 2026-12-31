@@ -565,3 +565,17 @@ html, body { height: auto; min-height: 100%; } html { background-color: var(--sk
 .btn.recording { background: #ff4d5e; color: #fff; animation: pulse 1s ease-in-out infinite; }
 /* Backups that were on have stopped: a small dot for the parent */
 .gear-alert { position: absolute; top: 5px; right: 5px; width: 10px; height: 10px; border-radius: 50%; background: #ffb703; box-shadow: 0 0 0 2px #12214a; pointer-events: none; }
+
+/* Level badges (medals.js) */
+.medal-row { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 8px 26px 8px 14px; border-radius: 20px; background: rgba(4,16,44,.55); color: #fff; text-align: left; }
+.medal-row b { display: block; font-size: 30px; line-height: 1.15; }
+.medal-row small { display: block; font-size: 18px; opacity: .9; }
+.medal-row.perfect { box-shadow: 0 0 0 3px #ffd21f, 0 0 26px #ffc400aa; }
+.medal-row.perfect b { color: #ffe45f; }
+.medal-pop { display: block; flex: none; width: 84px; height: 84px; animation: spin-in .8s cubic-bezier(.3,1.6,.5,1); }
+.medal-row.perfect .medal-pop { width: 104px; height: 104px; filter: drop-shadow(0 0 12px #ffe45fcc); }
+.medal-pop svg, .card-medal svg { width: 100%; height: 100%; display: block; }
+.medal-note { font-size: 20px; color: #ffe58a; text-align: center; }
+.level-card { position: relative; }
+.card-medal { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; }
+@media (prefers-reduced-motion: reduce) { .medal-pop { animation: none; } }

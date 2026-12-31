@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(docs + path.sep) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { res.writeHead(404); res.end(); return }
   res.setHeader('content-type', types[path.extname(f).slice(1)] || 'application/octet-stream')
   // The review test needs to know which task is on screen
-  if (relative === 'game.js') return res.end(fs.readFileSync(f, 'utf8').replace('stage.dataset.kind = t.type;', 'window.currentTask = t; stage.dataset.kind = t.type;').replace('  function taskMemory(', '  window.testMemory = (i, word) => { playLevel(i); const st = document.querySelector(".stage"); st.dataset.kind = "memory"; st.innerHTML = ""; taskMemory(st, { word, level: DATA.levels[i] }, () => {}); };\n  function taskMemory(').replace('window.ForgeCloud?.connect({', 'window.testParse = parseBackup; window.ForgeCloud?.connect({'))
+  if (relative === 'game.js') return res.end(fs.readFileSync(f, 'utf8').replace('stage.dataset.kind = t.type;', 'window.currentTask = t; stage.dataset.kind = t.type;').replace('  function taskMemory(', '  window.testFinish = finishLevel;\n  window.testMemory = (i, word) => { playLevel(i); const st = document.querySelector(".stage"); st.dataset.kind = "memory"; st.innerHTML = ""; taskMemory(st, { word, level: DATA.levels[i] }, () => {}); };\n  function taskMemory(').replace('window.ForgeCloud?.connect({', 'window.testParse = parseBackup; window.ForgeCloud?.connect({'))
   res.end(fs.readFileSync(f))
 })
 const pad = n => String(n).padStart(2, '0')
@@ -683,6 +683,88 @@ const want = name => !only || only.includes(name)
       assert.equal((await p.read()).settings.adaptive, false)
       await p.done()
       console.log('Adaptive difficulty passed')
+    }
+
+    // ---- Level badges: mistakes counted once per step, best kept, Perfect on the map ----
+    if (want('medals')) {
+      const p = await open(save({ settings: { adaptive: false, actionBreaks: false } }, 47))
+      const rules = await p.evaluate(() => {
+        const M = window.Medals, s = {}, f = n => { const r = M.finish(s, 'x', n); return r && [r.n ?? null, r.better ?? null, r.note] }
+        return [f(6), f(3), f(2), f(1), f(2), f(1), f(3), f(0), f(0), f(1), f(undefined), s.medals.x]
+      })
+      assert.deepEqual(rules, [null, [null, null, '3 mistakes. Get down to 2 for a badge!'], [2, true, 'New badge! Can you get it perfect?'], [1, true, 'New badge! Can you get it perfect?'],
+        [2, false, 'Your best: 1 mistake'], [1, false, ''], null, [0, true, 'It’s on your map now!'], [0, false, ''], [1, false, 'Your best: Perfect'], null, 0])
+      // Plays the level, making the given slips on the first steps that allow each one
+      const play = async slips => {
+        slips = [...slips]
+        await p.evaluate(() => { window.lastTask = window.currentTask = null; window.WordForge.playLevel(1) })
+        for (let n = 1; ; n++) {
+          await p.waitForFunction(() => window.currentTask && window.currentTask !== window.lastTask && document.querySelector('.stage')?.children.length, null, { timeout: 20000 })
+          const t = await p.evaluate(() => { const t = window.lastTask = window.currentTask; return { type: t.type, word: t.word, answer: t.signal?.options[0] } })
+          const target = (t.word || '').split(/[-|]/), slot = i => p.locator('.slot-box').nth(i)
+          const use = k => { const i = slips.indexOf(k); if (i >= 0) slips.splice(i, 1); return i >= 0 }
+          if (t.type === 'signal') {
+            // Two wrong picks on one step are still one mistake
+            if (use('pick')) for (let k = 0; k < 2; k++) await p.locator('.option:not(.dim)').filter({ hasNotText: new RegExp('^' + t.answer + '$') }).first().click({ force: true })
+            await p.locator('.option').getByText(t.answer, { exact: true }).click({ force: true })
+          } else if (t.type === 'read' || t.type === 'creature') {
+            if (t.type === 'read' && use('again')) await p.locator('.stage button:has-text("Try again")').click({ force: true })
+            await p.locator('.stage button:has-text("Got it")').click({ force: true })
+          } else {
+            if (t.type === 'forge' && use('hint')) await p.locator('.stage button:has-text("Hint")').click({ force: true })
+            for (let i = 0; i < target.length; i++) {
+              const now = await slot(i).innerText()
+              if (now === target[i]) continue
+              if (now) await slot(i).click({ force: true })
+              const k = await p.$$eval('.tile', (els, c) => els.findIndex(e => !e.classList.contains('used') && e.textContent === c), target[i])
+              await p.locator('.tile').nth(k).click({ force: true })
+            }
+          }
+          const total = await p.evaluate(() => document.querySelectorAll('.bridge .slot').length)
+          await p.waitForFunction(n => document.querySelectorAll('.bridge .slot.filled').length >= n || document.querySelector('.boss-go'), n, { timeout: 15000 })
+          if (n === total) break
+        }
+        assert.deepEqual(slips, [], 'Every slip was made')
+        await p.waitForSelector('.boss-go')
+      }
+      const id = LEVELS[1], text = sel => p.innerText(sel)
+      await play(['pick', 'again', 'hint'])
+      assert.match(await text('.stage'), /3 mistakes\. Get down to 2/); assert(!('medals' in await p.read()) || !(id in (await p.read()).medals))
+      await play(['pick', 'hint'])
+      assert.match(await text('.medal-row'), /Only 2 mistakes!/); assert.equal((await p.read()).medals[id], 2)
+      await p.evaluate(() => window.WordForge.showAdventure({ focus: 1 }))
+      assert.equal(await p.locator('.am-stars .medal.m2').count(), 1); assert.equal(await p.locator('.am-perfect').count(), 0)
+      await play([])
+      assert.match(await text('.medal-row.perfect'), /Perfect level![\s\S]*on your map/); assert.equal((await p.read()).medals[id], 0)
+      // The end-of-level screen fits with the badge, in every theme and size
+      for (const [width, height] of [[1194, 834], [834, 1194], [1024, 768], [768, 1024], [390, 844]]) {
+        await p.setViewportSize({ width, height })
+        const off = await p.evaluate(() => {
+          const out = []
+          for (const i of [0, 9, 17, 25, 33, 41]) for (const camp of [false, true]) {
+            const s = window.WordForge.state, id = window.GAME_DATA.levels[i].id
+            s.medals = {}; s.battles = camp ? { [id]: { hp: 3, rounds: 3, trained: 1 } } : {}
+            window.testFinish(i, 60, 0)
+            const row = document.querySelector('.medal-row.perfect'), btn = [...document.querySelectorAll('.stage .btn')].pop().getBoundingClientRect(), r = row?.getBoundingClientRect()
+            if (!r || r.left < 0 || r.right > innerWidth || btn.bottom > innerHeight) out.push([i, camp, Math.round(btn.bottom)])
+          }
+          window.WordForge.state.battles = {}
+          return out
+        })
+        assert.deepEqual(off, [], width + 'px')
+      }
+      // Perfect stands on the map in every chapter; the chapter menu counts them
+      await p.setViewportSize({ width: 1194, height: 834 })
+      await p.evaluate(() => { const s = window.WordForge.state; s.medals = {}; window.GAME_DATA.levels.forEach((l, i) => { s.medals[l.id] = i % 3 }); window.WordForge.save(); window.WordForge.showAdventure({ focus: 0 }) })
+      assert.equal(await p.locator('.am-perfect').count(), 3)
+      assert.match(await p.locator('.am-stop').first().getAttribute('aria-label'), /Perfect/)
+      await p.locator('.am-chapters').click()
+      assert.match(await p.locator('.am-card').first().innerText(), /3 \/ 8 perfect/)
+      const parse = await p.evaluate(raw => { const ok = x => { try { window.testParse(JSON.stringify(x)); return true } catch { return false } }, s = JSON.parse(raw)
+        return [ok({ ...s, medals: { a_e: 0 } }), ok({ ...s, medals: { a_e: 3 } }), ok({ ...s, medals: [] })] }, JSON.stringify(await p.read()))
+      assert.deepEqual(parse, [true, false, false])
+      await p.done()
+      console.log('Level badges passed')
     }
 
     // ---- Everyday words: the plan, a real first level, spelling from memory, and words a grown-up adds ----

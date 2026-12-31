@@ -346,3 +346,13 @@ Three quiet tiers for each spelling pattern, judged by sound as well as spelling
 - Everyday words are not evidence for adaptive difficulty. `state.settings.everyday = false` turns the extra tasks off.
 - Every bank word, and the `VOICE` list of words a grown-up may well add, has a recording. Anything else uses the iPad voice.
 - Test: `node addons/integration.cjs everyday`.
+
+## Level badges (`medals.js`, v67)
+
+Finishing a level with two mistakes, one or none earns a badge. The best one is kept in `state.medals[levelId]` (0-2, fewest mistakes).
+
+- **A mistake** is a step that was not right first time: a wrong try, a hint or **Try again**. Each step counts once at most. The action break and boss fights do not count.
+- **Where they show:** the end-of-level screen, the Adventure map (Perfect stands beside the crown; the others sit in the star strip), the chapter menu, the parent screen and the teacher report.
+- Three to five mistakes with no badge yet shows how close it was. More than that shows nothing.
+- Results before v67 were not recorded, so finished levels start without a badge.
+- Test: `node addons/integration.cjs medals`.

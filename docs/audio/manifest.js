@@ -14,6 +14,7 @@ self.AUDIO_FILES = {
   'announce.boss_defeated': ['audio/announce/boss_defeated-1.mp3', 'audio/announce/boss_defeated-2.mp3', 'audio/announce/boss_defeated-3.mp3'],
   'announce.comeback': ['audio/announce/comeback-1.mp3', 'audio/announce/comeback-2.mp3', 'audio/announce/comeback-3.mp3'],
   'announce.quest_complete': ['audio/announce/quest_complete-1.mp3', 'audio/announce/quest_complete-2.mp3', 'audio/announce/quest_complete-3.mp3'],
+  'announce.perfect': ['audio/announce/perfect-1.mp3'],
   'announce.level_complete': ['audio/announce/level_complete-1.mp3', 'audio/announce/level_complete-2.mp3', 'audio/announce/level_complete-3.mp3'],
   'announce.unstoppable': ['audio/announce/unstoppable-1.mp3', 'audio/announce/unstoppable-2.mp3', 'audio/announce/unstoppable-3.mp3'],
   'announce.new_best': ['audio/announce/new_best-1.mp3', 'audio/announce/new_best-2.mp3', 'audio/announce/new_best-3.mp3'],
