@@ -19,11 +19,21 @@ Each run starts with building a word. The other activities come in a different o
 3. **Word chain** (when available): change one block to turn one word into the next (cake → make → made → fade).
 4. **Creature names** (2): made-up words, checked the same way as reading out loud.
 5. **Fix the signal** (2): choose the word that makes a sentence make sense.
-6. **Boss fight** starts with 60 seconds and 3 tries. The boss heals 1.2 HP per second during the first fight. Rematches and resumed fights start at the lowest health reached and have no healing. Tap Home to pause and use Resume on the home screen to return with a fresh clock.
+6. **Boss fight** starts with 60 seconds and 3 tries. The boss heals 1.2 HP per second. Rematches and resumed fights start at the lowest health reached. Healing halves after two losses. Tap Home to pause and use Resume on the home screen to return with a fresh clock.
 
 ## Boss comebacks
 
-After a retreat, choose Fight Again, Power Up or Take a Break. Power Up uses three untimed words, starting with tricky ones. Earn a shield (one free mistake), lightning (double damage on the first hit) and a time crystal (+20 seconds). After another retreat you can train again. Attempt three has unlimited tries. From attempt four there is no clock and Hint lights the next tile. Extra lightning replaces the shield and time crystal when those limits disappear.
+Each loss adds one kind of help, so the pressure never goes all at once (v70). Limits are the constants above `availablePowers` in `game.js`.
+
+| Attempt | What is new |
+|---|---|
+| 1 | Full healing, 3 mistakes, the clock |
+| 2 | Starts at the lowest health he reached |
+| 3 | Healing at half speed |
+| 4 | Power Up is offered |
+| 5 and later | No clock (so no healing), no mistake limit, and a Hint button |
+
+Power Up uses three untimed words, starting with tricky ones. Earn a shield (one free mistake), lightning (double damage on the first hit) and a time crystal (+20 seconds). After another retreat you can train again. Extra lightning replaces the shield and time crystal once the limits are gone.
 
 The first comeback win against each boss earns a 🏆 and a Silver Chest alongside the usual rewards. Only uninterrupted first-attempt wins count toward best times.
 
@@ -338,12 +348,16 @@ Three quiet tiers for each spelling pattern, judged by sound as well as spelling
 62 common words that break the spelling patterns (something, coming, because). Every level gains three tasks: two builds and one spelled from memory. When more than four words are waiting to be spelled, it is one build and two from memory.
 
 - **Data:** `[blocks, wrong blocks, tip, clue]`. Wrong blocks are what the word sounds like. The clue sentence is for words with a sound-alike (some / sum).
+- **Harder words** (v71): `TRICKY` (48 that children write often: said, which, their, thought, enough) and `RARE` (44 less common ones: occasion, necessary, definitely). One of a level's builds is a harder word in about 1 level in 4 at first, rising to 3 in 4 as the bank is built (`stretch`). One in four of those is from `RARE`. After the bank they are all harder words. The lists run from common to less common.
+- **Matching levels:** `FITS` lists the words that suit what a level teaches (enough and laugh with gh, making with silent e, listen with silent letters). One of the level's builds is one of those until they have all been built, and the other build can be any word. Leave out words that break the level's rule (said in the ai level).
+- **Choosing words:** hand picked. A word belongs here when children write it often and it cannot be spelled by sound. Compare with a frequency list now and then to find gaps.
 - **From memory** (`taskMemory` in `game.js`): the word shows with its tip, hides, and is typed on letter keys. It is untimed. A wrong try shows both spellings with the differences marked; after a second one the player copies the word. **Look again** counts as a hint.
 - **Progress:** `state.everyday[word] = { b, m, last, as? }`. A word is ready to spell the day after a clean build and again 3 days later. Two clean spellings and it counts as learned; a miss starts it over. With nothing ready, the memory task uses a word built without help earlier in the level.
 - **Added words:** `state.custom[word] = { as }`, from the parent screen. They join the review schedule (`review.js`) as a build, then as spelling from memory. The way the player spelled it supplies the wrong blocks.
 - **Foods** (`FOODS`, v66): 70 foods, five steps a level. Each food is read, then built, then spelled from memory like the everyday words. A level has two builds and three reads, or two reads and one from memory when a food is ready. `r` counts readings. Hints say the word slowly, not the level's pattern sound.
 - Everyday words and foods already used elsewhere in a level are skipped.
 - Everyday words are not evidence for adaptive difficulty. `state.settings.everyday = false` turns the extra tasks off.
+- A level word that is also in these lists (thought, right, hospital) is spelled from memory on its later review visits.
 - Every bank word, and the `VOICE` list of words a grown-up may well add, has a recording. Anything else uses the iPad voice.
 - Test: `node addons/integration.cjs everyday`.
 
@@ -362,6 +376,5 @@ Finishing a level with two mistakes, one or none earns a badge. The best one is 
 - **Level bosses:** about 60% of words from the level just finished, 25% from the levels just before it in the chapter (a chapter's first levels borrow from the one before) and 15% from older levels, words that needed help first. The first word is always from the level itself.
 - **Time:** the 60 seconds were set for words of about four blocks. `pace` lengthens the clock for longer words, up to double, and slows the healing by the same amount.
 - **Giant bosses** use only their chapter. The building round goes from short to long and ends on two of the longest words, which also give more time before the next attack.
-- Retreats, camps, power-ups and comeback help are unchanged.
 - Test: `node addons/integration.cjs bosswords`.
 - **Giant attack timers** were halved in v68: 13 seconds to build a word, 7 to tap a word, 16 for a sentence. Words over six blocks get proportionally longer. Each repair still adds 35%, and after the third the giant stops attacking.

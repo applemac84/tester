@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(docs + path.sep) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { res.writeHead(404); res.end(); return }
   res.setHeader('content-type', types[path.extname(f).slice(1)] || 'application/octet-stream')
   // The review test needs to know which task is on screen
-  if (relative === 'game.js') return res.end(fs.readFileSync(f, 'utf8').replace('stage.dataset.kind = t.type;', 'window.currentTask = t; stage.dataset.kind = t.type;').replace('  function taskMemory(', '  window.testBoss = bossFight;\n  window.testFinish = finishLevel;\n  window.testMemory = (i, word) => { playLevel(i); const st = document.querySelector(".stage"); st.dataset.kind = "memory"; st.innerHTML = ""; taskMemory(st, { word, level: DATA.levels[i] }, () => {}); };\n  function taskMemory(').replace('      current = raw;', '      current = window.bossWord = raw;').replace('window.ForgeCloud?.connect({', 'window.testParse = parseBackup; window.ForgeCloud?.connect({'))
+  if (relative === 'game.js') return res.end(fs.readFileSync(f, 'utf8').replace('stage.dataset.kind = t.type;', 'window.currentTask = t; stage.dataset.kind = t.type;').replace('  function taskMemory(', '  window.testBoss = bossFight;\n  window.testCamp = showCamp;\n  window.testFinish = finishLevel;\n  window.testMemory = (i, word) => { playLevel(i); const st = document.querySelector(".stage"); st.dataset.kind = "memory"; st.innerHTML = ""; taskMemory(st, { word, level: DATA.levels[i] }, () => {}); };\n  function taskMemory(').replace('      current = raw;', '      current = window.bossWord = raw;').replace('window.ForgeCloud?.connect({', 'window.testParse = parseBackup; window.ForgeCloud?.connect({'))
   res.end(fs.readFileSync(f))
 })
 const pad = n => String(n).padStart(2, '0')
@@ -448,7 +448,7 @@ const want = name => !only || only.includes(name)
     // ---- Session timer sees the reading screens of every chapter theme ----
     // ---- Words coming back: the 1, 3, 7 day schedule, then real levels with due words ----
     if (want('review')) {
-      const p = await open(save({ hints: { cake: 3, made: 1, thought: 2 }, settings: { mode: 'together', adaptive: false, sessionMinutes: 0, actionBreaks: false } }, 10))
+      const p = await open(save({ hints: { cake: 3, made: 1, brought: 2 }, settings: { mode: 'together', adaptive: false, sessionMinutes: 0, actionBreaks: false } }, 10))
       const plan = await p.evaluate(() => {
         const R = window.WordReview, s = { hints: { cake: 3, made: 1, zake: 9 } }, at = w => s.review[w] && [s.review[w].step, s.review[w].due, !!s.review[w].done]
         R.seed(s, '2026-12-28')
@@ -508,30 +508,32 @@ const want = name => !only || only.includes(name)
         await p.waitForFunction(() => { const s = [...document.querySelectorAll('.bridge .slot')]; return s.every(x => x.classList.contains('filled')) }, null, { timeout: 15000 })
         return seen
       }
+      // A level word that is also an everyday word is built first, then spelled from memory
+      assert.deepEqual(await p.evaluate(() => [0, 1].map(step => window.WordReview.due({ review: { thought: { step, due: '2027-01-01' } } }, '2027-01-01', 1)[0].type)), ['forge', 'memory'])
       const today = dayKey(new Date()), plus = n => { const d = new Date(); d.setDate(d.getDate() + n); return dayKey(d) }
       // First level ever: the older hint counts start the schedule, and both words come straight back.
       let seen = await play(9)
       const total = seen.length
-      for (const w of ['cake', 'thought']) assert.equal(seen.filter(t => t.word === w).length, 1, w + ' came back once')
+      for (const w of ['cake', 'brought']) assert.equal(seen.filter(t => t.word === w).length, 1, w + ' came back once')
       let r = (await p.read()).review
-      assert.deepEqual([r.cake, r.thought], [{ step: 1, due: plus(3) }, { step: 1, due: plus(3) }])
+      assert.deepEqual([r.cake, r.brought], [{ step: 1, due: plus(3) }, { step: 1, due: plus(3) }])
       assert(!r.made, 'One old hint is not enough to join')
       // Nothing due: a normal level of the same length.
       seen = await play(9)
-      assert(!seen.some(t => t.word === 'thought'), 'Not back before it is due')
+      assert(!seen.some(t => t.word === 'brought'), 'Not back before it is due')
       // Due again, with a story word and a fourth word that must wait its turn.
       await p.evaluate(([d, old]) => {
         const s = window.WordForge.state
-        s.review = { cake: { step: 1, due: old }, suddenly: { step: 2, due: d }, thought: { step: 1, due: d }, light: { step: 2, due: d } }
+        s.review = { cake: { step: 1, due: old }, suddenly: { step: 2, due: d }, brought: { step: 1, due: d }, light: { step: 2, due: d } }
         window.WordForge.save()
       }, [today, plus(-2)])
-      seen = await play(5, { help: ['thought'], retry: ['cake'] })
-      const back = seen.filter(t => ['cake', 'suddenly', 'thought', 'light'].includes(t.word) && t.type === 'read')
+      seen = await play(5, { help: ['brought'], retry: ['cake'] })
+      const back = seen.filter(t => ['cake', 'suddenly', 'brought', 'light'].includes(t.word) && t.type === 'read')
       assert.equal(back.length, 3, 'Three words at most')
-      assert.deepEqual([...new Set(back.map(t => t.word))].sort(), ['cake', 'suddenly', 'thought'].sort())
+      assert.deepEqual([...new Set(back.map(t => t.word))].sort(), ['cake', 'suddenly', 'brought'].sort())
       r = (await p.read()).review
       assert.deepEqual(r.cake, { step: 0, due: plus(1) }, 'Try again starts a word over')
-      assert.deepEqual(r.thought, { step: 0, due: plus(1) }, 'A hint starts a word over')
+      assert.deepEqual(r.brought, { step: 0, due: plus(1) }, 'A hint starts a word over')
       assert.equal(r.suddenly.done, today, 'The third clean visit is learned')
       assert.equal(r.light.step, 2, 'The fourth word waits')
       assert(Math.abs(seen.length - total) <= 2, 'Level length changed: ' + total + ' to ' + seen.length)
@@ -551,7 +553,7 @@ const want = name => !only || only.includes(name)
         return s.review
       })
       assert.deepEqual(rule, { cake: { step: 2, due: '2027-01-02' }, light: { step: 2, due: '2027-01-05' } }, 'One slip keeps the stage')
-      await p.evaluate(([d, t]) => { window.WordForge.state.review = { cake: { step: 0, due: t }, thought: { step: 0, due: t }, light: { step: 2, due: d }, suddenly: { step: 3, due: d, done: d } }; window.WordForge.save() }, [today, plus(1)])
+      await p.evaluate(([d, t]) => { window.WordForge.state.review = { cake: { step: 0, due: t }, brought: { step: 0, due: t }, light: { step: 2, due: d }, suddenly: { step: 3, due: d, done: d } }; window.WordForge.save() }, [today, plus(1)])
       // Everything the save holds must pass the backup check, and the parent sees it.
       await p.evaluate(() => window.WordForge.showParent())
       const card = await p.innerText('#words-back')
@@ -730,6 +732,37 @@ const want = name => !only || only.includes(name)
       console.log('Boss words passed: level 35 is ' + r.shares[35].join('% own, ') + '% near')
     }
 
+    // ---- Boss help: one new thing after each loss ----
+    if (want('ladder')) {
+      const p = await open(save({}, 47))
+      const camp = rounds => p.evaluate(rounds => {
+        window.WordForge.state.battles.a_e = { hp: 40, rounds, trained: 0, tricky: [] }; window.testCamp(0)
+        return !!document.querySelector('.stage')?.innerText.includes('Power Up')
+      }, rounds)
+      assert.deepEqual([await camp(1), await camp(2), await camp(3), await camp(4)], [false, false, true, true])
+      const read = () => p.evaluate(() => ({ hp: Number(document.querySelector('.hp-text').textContent.replace(/\D/g, '')), clock: Number(document.querySelector('.time-text')?.textContent.replace(/\D/g, '') || 0),
+        tries: document.querySelector('.strikes').textContent, hint: document.querySelector('.boss-area').innerText.includes('Hint') }))
+      const fight = async rounds => {
+        await p.evaluate(rounds => { window.WordForge.state.battles.a_e = { hp: 40, rounds, trained: 0, tricky: [] }; window.testBoss(0) }, rounds)
+        await p.waitForSelector('.boss-slots', { timeout: 8000 })
+        const a = await read(), t = Date.now(); await p.waitForTimeout(7000)
+        const b = await read(); return { ...a, rate: (b.hp - a.hp) / ((Date.now() - t) / 1000) }
+      }
+      const r = []; for (const n of [1, 2, 3, 4]) r.push(await fight(n))
+      assert(r.every(x => x.hp <= 41), 'Damage is kept: ' + JSON.stringify(r))
+      assert(Math.abs(r[0].rate - 1.2) < 0.3 && Math.abs(r[1].rate - 0.6) < 0.25 && Math.abs(r[2].rate - 0.6) < 0.25 && r[3].rate === 0, 'Healing: ' + r.map(x => x.rate.toFixed(2)))
+      assert.deepEqual(r.map(x => [x.clock > 0, x.tries.includes('∞'), x.hint]), [[true, false, false], [true, false, false], [true, false, false], [false, true, true]])
+      // Losing moves up one step and keeps the lowest health, even after the boss heals above it
+      await p.evaluate(() => { window.WordForge.state.battles.a_e = { hp: 40, rounds: 1, trained: 0, tricky: [] }; window.testBoss(0) })
+      await p.waitForSelector('.boss-slots', { timeout: 8000 }); await p.waitForTimeout(3000)
+      for (let k = 0; k < 3; k++) await p.evaluate(() => { const need = window.bossWord.split(/[-|]/)[0]; [...document.querySelectorAll('.boss-area .tile:not(.used)')].find(x => x.textContent !== need).click() })
+      await p.waitForSelector('text=Fight Again')
+      const lost = (await p.read()).battles.a_e
+      assert.deepEqual([lost.hp, lost.rounds, lost.trained], [40, 2, 0])
+      await p.done()
+      console.log('Boss help ladder passed: healing ' + r.map(x => x.rate.toFixed(1)).join(', ') + ' a second')
+    }
+
     // ---- Level badges: mistakes counted once per step, best kept, Perfect on the map ----
     if (want('medals')) {
       const p = await open(save({ settings: { adaptive: false, actionBreaks: false } }, 47))
@@ -840,6 +873,26 @@ const want = name => !only || only.includes(name)
         const x = E.plan(all, '2027-02-01'); out.allLearned = x.build.length + (x.memory.length || !!x.extra)
         E.slip(s, 'because', 'becuz'); out.slip = E.spares(s, 'because')
         out.long = E.chunk('necessary')
+        // Harder words: about 1 level in 4 at first, 3 in 4 near the end of the bank, every level after it; rarer ones less often
+        const kinds = n => {
+          const st = () => ({ custom: {}, everyday: Object.fromEntries(E.bank.filter(x => E.kindOf(w(x)) === 'bank').slice(0, n).map(x => [w(x), { b: 1, m: 2, last: '2026-12-01' }])) })
+          let hard = 0, rare = 0, both = 0
+          for (let i = 0; i < 1500; i++) { const k = E.plan(st(), '2027-01-01').build.map(E.kindOf), h = k.filter(x => x !== 'bank'); if (h.length) hard++; if (k.includes('rare')) rare++; if (h.length > 1) both++ }
+          return [hard, rare, both].map(x => x / 1500)
+        }
+        out.harder = [kinds(0), kinds(31), kinds(62)]
+        // Words that suit a level: real ids and words, used there first, and the second build stays open
+        const L = window.GAME_DATA.levels, names = new Set(E.bank.map(w))
+        out.fitBad = Object.entries(E.fits).filter(([id, list]) => !L.some(l => l.id === id) || list.some(x => !names.has(x) || E.kindOf(x) === 'food')).map(x => x[0])
+        for (const [id, list] of Object.entries(E.fits)) {
+          const st = { custom: {}, everyday: {} }, met = new Set()
+          while (met.size < list.length) { // a matching word he has not built yet always goes first
+            const x = E.plan(st, '2027-01-01', new Set(), id).build
+            if (!list.includes(x[0]) || met.has(x[0]) || x.length !== 2 || x[0] === x[1]) { out.fitBad.push([id, x]); break }
+            for (const v of x) { if (list.includes(v)) met.add(v); E.done(st, v, 'forge', true, '2027-01-01') }
+          }
+          if (!list.includes(E.plan(st, '2027-01-02', new Set(), id).memory[0])) out.fitBad.push([id, 'memory'])
+        }
         // Foods: always five different ones; read, then built, then spelled on a later day
         const f = { custom: {} }, stage = {}, order = []
         out.foodBad = []
@@ -854,6 +907,10 @@ const want = name => !only || only.includes(name)
         const fl = E.lists(f); out.foodsLearned = fl.foods.learned.length > 10 && !fl.learned.length
         return out
       })
+      const [early, half, after] = rules.harder; delete rules.harder
+      assert.deepEqual(rules.fitBad, []); delete rules.fitBad
+      const near = (x, y) => Math.abs(x - y) < 0.06
+      assert(near(early[0], 0.25) && near(half[0], 0.5) && after[0] === 1 && near(early[1], 0.0625) && near(half[1], 0.125) && !early[2] && !half[2] && after[2] === 1, JSON.stringify([early, half, after]))
       assert.deepEqual(rules, { bad: [], first: [['something', 'forge'], ['coming', 'forge'], ['everything', 'forge']], his: [['u', 'in'], ['u', 'in'], ['r', 'in']], busy: false, start: [2, 0], sameDay: [2, 0], nextDay: [2, 1],
         tooSoon: ['come'], later: ['some'], learned: ['some'], backlog: [1, 2], allLearned: 3, slip: ['u', 'z', 'k'], long: 'n-e-c-e-ss-ar-y', foodBad: [], order: [], foodsLearned: true })
 
@@ -952,7 +1009,7 @@ const want = name => !only || only.includes(name)
         await p.setViewportSize({ width, height })
         const off = await p.evaluate(async () => {
           const out = [], d = new Date(), y = window.WordReview.addDays(window.WordForge.dayKey(), -1)
-          for (const [i, w] of [[0, 'everything'], [9, 'something'], [17, 'everywhere'], [25, 'everybody'], [33, 'different'], [44, 'favourite']]) {
+          for (const [i, w] of [[0, 'everything'], [9, 'something'], [17, 'everywhere'], [25, 'everybody'], [33, 'different'], [44, 'favourite'], [12, 'definitely'], [40, 'restaurant']]) {
             const st = window.WordForge.state
             st.review = {}; st.everyday = {}
             window.testMemory(i, window.Everyday.rawFor(st, w))
@@ -966,7 +1023,7 @@ const want = name => !only || only.includes(name)
         assert.deepEqual(off, [], width + 'px')
       }
       await p.done()
-      console.log('Everyday words passed (' + withWords + ' tasks in the first level)')
+      console.log('Everyday words passed (' + withWords + ' tasks in the first level, a harder word in ' + Math.round(early[0] * 100) + '% of levels at first)')
     }
 
     if (want('screens')) {

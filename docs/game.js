@@ -1968,7 +1968,7 @@
     if (window.Everyday && state.settings.everyday !== false) {
       const E = window.Everyday, used = new Set(tasks.filter((t) => t.word).map((t) => wordOf(t.word)));
       const step = (type) => (w) => ({ type, word: E.rawFor(state, w), level, everyday: true });
-      const words = E.plan(state, dayKey(), used), food = E.foods(state, dayKey(), used);
+      const words = E.plan(state, dayKey(), used, level.id), food = E.foods(state, dayKey(), used);
       const spell = words.memory.length ? words.memory.map(step('memory')) : words.extra ? [{ ...step('forge')(words.extra), spell: words.build }] : [];
       const lists = [words.build.map(step('forge')).concat(spell), food.read.map(step('read')), [...food.build.map(step('forge')), ...food.memory.map(step('memory'))]];
       // Take turns, reads first: read, build, build, and so on. The spelling steps come last in their lists.
@@ -2114,9 +2114,12 @@
   function stopBossTimer() { if (bossTimer) { clearInterval(bossTimer); bossTimer = null; } }
 
   const SHIELD = '🛡️ Shield', LIGHTNING = '⚡ Lightning', CRYSTAL = '⏳ Time Crystal';
+  // One more kind of help after each loss, never several at once. Damage is always kept.
+  //   1 loss: nothing else   2: healing at half speed   3: Power Up   4: no timer, no mistake limit
+  const HALF_HEAL = 2, POWER_UP = 3, NO_LIMITS = 4;
   // Keep every practice reward useful once mistakes and time are unlimited.
   function availablePowers(rounds) {
-    return [rounds >= 2 ? LIGHTNING : SHIELD, LIGHTNING, rounds >= 3 ? LIGHTNING : CRYSTAL];
+    return rounds >= NO_LIMITS ? [LIGHTNING, LIGHTNING, LIGHTNING] : [SHIELD, LIGHTNING, CRYSTAL];
   }
   function showCamp(index, gain = 0, retreat = false, medal = null) {
     clear(true);
@@ -2125,19 +2128,17 @@
     const battle = state.battles[level.id];
     const { rounds, hp, trained } = battle;
     const headline = retreat ? level.boss.name + ' took a break!' : 'Ready when you are!';
-    const help = rounds >= 3 ? 'Take your time. Tap Hint for help.'
-      : rounds >= 2 ? 'Try as many letters as you like!'
-      : 'Every word you build counts.';
+    const help = rounds >= NO_LIMITS ? 'Take your time. Tap Hint for help.' : 'Every word you build counts.';
     // Recorded lines only; the words stay on screen, so no robot voice is needed.
     narrateRecorded(['camp.' + level.id + (retreat ? '_break' : '_ready'), retreat ? 'camp.break' : 'camp.ready']);
-    narrateRecorded(rounds >= 3 ? 'camp.hint' : rounds >= 2 ? 'camp.letters' : 'camp.counts');
+    narrateRecorded(rounds >= NO_LIMITS ? 'camp.hint' : 'camp.counts');
     app.appendChild(h('div', { class: 'stage' },
       medalRow(medal) || botSVG('hero-bot small-bot'),
       h('h1', { class: 'title' }, headline),
       h('div', { class: 'prompt big' }, level.boss.name + ' ❤️ ' + hp + (gain ? '   +' + gain + ' 🧱' : '')),
       h('div', { class: 'prompt' }, help),
       trained ? h('div', { class: 'prompt' }, availablePowers(rounds).slice(0, trained).join('  ·  ')) : '',
-      rounds && trained < availablePowers(rounds).length ? h('button', { class: 'btn', onclick: () => bossFight(index, true) }, '⚡ Power Up') : '',
+      rounds >= POWER_UP && trained < availablePowers(rounds).length ? h('button', { class: 'btn', onclick: () => bossFight(index, true) }, '⚡ Power Up') : '',
       h('div', { class: 'row' },
         h('button', { class: 'btn secondary', onclick: () => bossFight(index) }, rounds ? '⚔️ Fight Again' : '⚔️ Continue'),
         h('button', { class: 'btn secondary', onclick: showHome }, '🏠 Take a Break'))));
@@ -2158,12 +2159,12 @@
     const maxHp = Math.min(BOSS.hpMax || 999, BOSS.hp + index * (BOSS.hpPerLevel || 0));
     const battle = state.battles[level.id] || { hp: maxHp, rounds: 0, trained: 0, tricky: [] };
     const assisted = battle.rounds > 0 || battle.hp < maxHp;
-    const untimed = training || battle.rounds >= 3;
-    const unlimited = training || battle.rounds >= 2;
+    const untimed = training || battle.rounds >= NO_LIMITS;
+    const unlimited = untimed;
     const rewards = availablePowers(battle.rounds);
     const earned = rewards.slice(0, battle.trained);
     const duration = Math.round(BOSS.seconds * pace) + (earned.includes(CRYSTAL) ? 20 : 0);
-    const healRate = assisted ? 0 : BOSS.healPerSecond / pace;
+    const healRate = BOSS.healPerSecond / pace / (battle.rounds >= HALF_HEAL ? 2 : 1); // untimed fights never heal
     let hp = battle.hp;
     let timeLeft = duration;
     let shield = earned.includes(SHIELD);
@@ -3034,7 +3035,7 @@
       hintRows.length ? h('div', { class: 'test-words' }, hintRows.map(([w, n]) => h('span', { class: 'chip' }, `${w} · ${n}`))) : h('p', null, 'None yet.'));
     const back = window.WordReview?.lists(state) || { practising: [], learned: [] };
     const dueLabel = (d) => d <= dayKey() ? 'next level' : d === window.WordReview.addDays(dayKey(), 1) ? 'tomorrow' : 'in ' + daysBetween(dayKey(), d) + ' days';
-    const words = window.Everyday?.lists(state) || { total: 0, learned: [], practising: [], foods: { total: 0, learned: [] }, added: [] };
+    const words = window.Everyday?.lists(state) || { total: 0, learned: [], practising: [], harder: { total: 0, learned: [], practising: [] }, foods: { total: 0, learned: [] }, added: [] };
     const right = h('input', { type: 'text', id: 'add-word', autocapitalize: 'none', autocomplete: 'off', autocorrect: 'off', spellcheck: 'true', maxlength: 16, placeholder: 'because' });
     const his = h('input', { type: 'text', id: 'add-as', autocapitalize: 'none', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', maxlength: 20, placeholder: 'becuz' });
     const addNote = h('p', { role: 'status' });
@@ -3046,9 +3047,11 @@
     };
     const tidy = (el) => el.value.trim().toLowerCase().replace(/[‘’]/g, "'");
     const everydayCard = window.Everyday ? h('div', { class: 'card', id: 'everyday' }, h('h3', null, 'Everyday words and spelling'),
-      h('p', null, 'Every level has three common words that break the rules, like something and because, and five foods. He reads them, builds them from blocks, then spells them from memory.'),
+      h('p', null, 'Every level has three common words that break the rules, like something and because, and five foods. Harder ones, like enough and occasion, turn up now and then, and more often as he learns the first set. He reads them, builds them from blocks, then spells them from memory.'),
       h('p', null, h('b', null, `Spelled from memory: ${words.learned.length} of ${words.total}`), words.learned.length ? ' · ' + words.learned.join(', ') : ''),
       words.practising.length ? h('p', null, h('b', null, 'Practising: '), words.practising.join(', ')) : '',
+      h('p', null, h('b', null, `Harder words spelled from memory: ${words.harder.learned.length} of ${words.harder.total}`), words.harder.learned.length ? ' · ' + words.harder.learned.join(', ') : ''),
+      words.harder.practising.length ? h('p', null, h('b', null, 'Practising: '), words.harder.practising.join(', ')) : '',
       h('p', null, h('b', null, `Foods spelled from memory: ${words.foods.learned.length} of ${words.foods.total}`), words.foods.learned.length ? ' · ' + words.foods.learned.join(', ') : ''),
       h('label', { class: 'toggle' }, h('span', null, 'Everyday and food words in levels'),
         h('input', { type: 'checkbox', checked: state.settings.everyday !== false ? 'checked' : false, onchange: (e) => { state.settings.everyday = e.target.checked; save(); } })),

@@ -16,13 +16,15 @@ After each release, move finished work to **Shipped** with its version. Before s
 
 ## Art queue
 
-These Speed Reads worlds already have playable stories. The remaining work is dedicated artwork. Keep reading panels quiet and preserve unlocks, history, narration and timing.
+In suggested order. Keep reading panels plain, still and high contrast, and leave rules, timing, saves and class names unchanged.
 
-- [ ] Crystal Cove
-- [ ] Fact Finders
-- [ ] Block Party
-- [ ] Silly Street
-- [ ] Review the quest and achievement screens for a visual update.
+- [ ] **Six new mega bosses** to replace the enlarged chapter bosses in `docs/giant/giants.webp`. Concept sheet first. Keep the ids and `PHASES`.
+- [ ] **Word Dash and Silly or Sensible, inside the games.** Their Arcade panels are finished, but both still open onto the original plain navy screens. Match the comic style (`docs/dash.js`, `docs/extras.js`, `docs/extras.css`).
+- [ ] **Quests screen.** Still the original plain list, reached from the illustrated home screen. An expedition board would suit it. Keep the secret code box and daily gift.
+- [ ] **Story covers and backdrops for four Speed Reads worlds.** 32 covers made from emoji: `docs/reading/books3.webp` to `books6.webp` (1200x600, 4x2, story order). All four backdrops are borrowed from other screens. Silly Street first, then Block Party, Fact Finders and Crystal Cove. Preserve unlocks, history, narration and timing.
+- [ ] **Boss camp screen.** Shown after a lost fight with the original flat robot. Use the current Rivet with his skin and pet, in a friendly repair camp.
+- [ ] **Level badges** in `docs/medals.js` are simple shapes. Keep Perfect, 1 and 2 easy to tell apart at small sizes.
+- [ ] **Block icon.** Many screens still show a brick emoji where the home screen and house use the gold block.
 
 ## Ideas to choose from
 
@@ -34,6 +36,9 @@ These Speed Reads worlds already have playable stories. The remaining work is de
 
 | Version | Work |
 |---|---|
+| v72 | Six new giant villains and comic covers. Existing wins still count. Beat each villain again to collect a card in the Vault. [Entrance recording brief](docs/audio/GIANT-VOICES.md) |
+| v71 | 92 harder everyday words (said, which, enough, occasion, definitely) that turn up now and then and more often as the first 62 are learned. Everyday words that fit a level's pattern appear there first. |
+| v70 | Boss help arrives one step per loss: saved damage, then half healing, then Power Up, then no clock or mistake limit. |
 | v69 | Block Fortress camera focus, tilt, pan and pinch zoom. The moat opens Pet Cove with a free three-pet dock, ten habitats for 4,675 blocks total, local nicknames and six Perfect flags. [Try the demo](https://applemac84.github.io/tester/fortress/?cove&full) |
 | v68 | Boss words come mostly from the level just finished, with more time for long words. Giants build up to the chapter's longest words, and their attack timers are half as long. |
 | v67 | Level badges for two, one or no mistakes. Perfect stands on the Adventure map. |

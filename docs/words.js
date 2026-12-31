@@ -36,7 +36,7 @@
 */
 
 window.GAME_DATA = {
-  // Healing applies to the first fight only. Rematches keep saved damage.
+  // Rematches keep saved damage. Healing halves after two losses (see HALF_HEAL in game.js).
   boss: { seconds: 60, hp: 100, hpPerLevel: 5, hpMax: 130, damage: 20, healPerSecond: 1.2, strikes: 3 },
 
   // Blocks earned: per task, extra for no hints, and for beating a boss.
