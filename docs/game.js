@@ -2096,7 +2096,7 @@
       medalRow(medal),
       h('div', { class: 'boss-pic warn-in', html: window.ForgeAdventure?.picture(index) || bossSVG(boss.color) }),
       h('h1', { class: 'title' }, `${boss.name} is here!`),
-      h('div', { class: 'prompt' }, `Build words fast to beat it. You have ${BOSS.seconds} seconds and ${BOSS.strikes} strikes!`),
+      h('div', { class: 'prompt' }, `Build words fast to beat it. You have ${BOSS.strikes} strikes!`),
       h('div', { class: 'row' },
         h('button', { class: 'btn boss-go', onclick: () => bossFight(index) }, '⚔️ Fight!'),
         h('button', { class: 'btn ghost', onclick: showHome }, 'Not now'))
@@ -2142,10 +2142,11 @@
   function bossFight(index, training = false) {
     const level = DATA.levels[index];
     const boss = level.boss || { name: 'Boss', color: '#ff5d6c' };
-    // Words: this level plus every level before it.
-    let words = [];
-    for (let i = 0; i <= index; i++) if (!DATA.levels[i].locked || i === index) words = words.concat(DATA.levels[i].forge);
-    words = shuffle(Array.from(new Set(words)));
+    // Words: mostly this level, some from the levels just before it, a few older ones (bosswords.js).
+    let words = window.BossWords
+      ? window.BossWords.queue(DATA.levels, index, (w) => state.hints[w] && !window.WordReview?.learned(state, w))
+      : shuffle(Array.from(new Set(DATA.levels.slice(0, index + 1).filter((l, i) => !l.locked || i === index).flatMap((l) => l.forge))));
+    const pace = window.BossWords?.pace(words) || 1; // long words get more time, and the boss heals as much overall
     let wi = 0;
 
     clear();
@@ -2157,8 +2158,8 @@
     const unlimited = training || battle.rounds >= 2;
     const rewards = availablePowers(battle.rounds);
     const earned = rewards.slice(0, battle.trained);
-    const duration = BOSS.seconds + (earned.includes(CRYSTAL) ? 20 : 0);
-    const healRate = assisted ? 0 : BOSS.healPerSecond;
+    const duration = Math.round(BOSS.seconds * pace) + (earned.includes(CRYSTAL) ? 20 : 0);
+    const healRate = assisted ? 0 : BOSS.healPerSecond / pace;
     let hp = battle.hp;
     let timeLeft = duration;
     let shield = earned.includes(SHIELD);

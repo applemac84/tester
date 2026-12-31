@@ -4,7 +4,7 @@
 
 Discoveries award trophies. Dragon colours are included with the dragon. Favourites, dragon colour, trophies and lighting are stored under `fortress` in the normal game backup. The house does not change the robot's loot pet.
 
-## Pet Cove preview
+## Pet Cove
 
 With the moat built, press Pet Cove or tap the left island. Tap a plus to build and confirm the price. Each plot works with any house pet. Open Pets and choose a spot to move a pet, rename it or play again. Pick an occupied spot to swap residents. The dock automatically fills spare places. Three dock spots plus ten habitats can host thirteen pets at once. The dragon can visit while retaining its flight at HQ. Vault equipment is independent.
 

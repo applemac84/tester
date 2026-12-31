@@ -24,9 +24,9 @@
   const chunks = (w) => w.split(/[-|]/);
   const HP = 900, HEARTS = 5, HIT = 20;
   const PHASES = [
-    { name: 'Break the armour!', how: 'Build the word', until: 600, charge: 26, hit: HIT },
-    { name: 'Hit the weak spot!', how: 'Tap the word you hear', until: 300, charge: 14, hit: HIT },
-    { name: 'Finish it!', how: 'Fill the gap', until: 0, charge: 32, hit: HIT * 2 }
+    { name: 'Break the armour!', how: 'Build the word', until: 600, charge: 13, hit: HIT },
+    { name: 'Hit the weak spot!', how: 'Tap the word you hear', until: 300, charge: 7, hit: HIT },
+    { name: 'Finish it!', how: 'Fill the gap', until: 0, charge: 16, hit: HIT * 2 }
   ];
   const GIANTS = [
     { id: 'sky', name: 'Mega Clank', start: 0, size: 8 },
@@ -100,13 +100,16 @@
   // ---------- the fight ----------
   function fight(g) {
     const levels = WF.levels.slice(g.start, g.start + g.size);
-    const words = shuffle(levels.flatMap((lv) => lv.forge.map((raw) => ({ raw, lv }))));
+    const all = levels.flatMap((lv) => lv.forge.map((raw) => ({ raw, lv })));
     const hears = shuffle(levels.flatMap((lv, i) => [...new Set(lv.forge.map(plain))].map((w) => ({ w, index: g.start + i }))));
     const gaps = shuffle(levels.flatMap((lv) => lv.signals));
     const s0 = saved(g);
     let hp = s0.hp > 0 ? s0.hp : HP, secs = s0.hp > 0 ? s0.secs || 0 : 0, repairs = s0.hp > 0 ? s0.repairs || 0 : 0;
     let hearts = HEARTS, combo = 0, charge = 0, busy = true, over = false, n = 0, misses = 0;
     let phase = PHASES.findIndex((p) => hp > p.until);
+    // The building round climbs to the chapter's longest words (bosswords.js); every 4th hit counts double.
+    const words = window.BossWords?.climb(all, Math.ceil((hp - PHASES[0].until) / (HIT * 1.25))) || shuffle(all);
+    let stretch = 1; // a long word gives him longer before the next attack
 
     WF.clear();
     theme(g, 'boss');
@@ -154,7 +157,7 @@
       secs += dt;
       if (repairs >= 3) { chargeFill.style.width = '0%'; return; }
       charge += dt * (X.giantSpeed || 1) / (   // tests speed it up
-        PHASES[phase].charge * (1 + repairs * 0.35));
+        PHASES[phase].charge * stretch * (1 + repairs * 0.35));
       chargeFill.style.width = Math.min(100, charge * 100) + '%';
       chargeFill.parentNode.classList.toggle('soon', charge > 0.75);
       if (charge >= 1) attack();
@@ -203,7 +206,7 @@
     }
     function ask() {
       busy = false; tick = performance.now(); misses = 0;
-      area.replaceChildren();
+      area.replaceChildren(); stretch = 1;
       [askBuild, askHear, askGap][phase]();
       window.ChapterPlay?.styleTask(area);
     }
@@ -211,6 +214,7 @@
 
     function askBuild() {
       const { raw, lv } = words[n++ % words.length], target = chunks(raw), word = plain(raw);
+      stretch = Math.max(1, target.length / 6);
       const tiles = shuffle(target.concat(shuffle((lv.extraTiles || []).filter((x) => !target.includes(x))).slice(0, 2)));
       const syl = new Set(); let k = 0;
       raw.split('|').forEach((part, i) => { if (i) syl.add(k); k += part.split('-').length; });

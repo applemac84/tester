@@ -4,18 +4,11 @@
 
 After each release, move finished work to **Shipped** with its version. Before starting a shared change, check the latest branch and add the owner and scope here. Keep family details and real saves out of this public file.
 
-## Local preview · v68
-
-Codex has a local camera and Pet Cove build based on v67. Pending physical iPad review and final prices. No cloud save is needed for the demo.
-
-- The moat opens a free three-pet dock. Ten optional buildings total 4,675 blocks.
-- Existing house pets can move in. The six dock flags count Perfect levels, and pet nicknames stay on the device.
-- Test Focus, tilt, two-finger pan and zoom on the iPad. Compare the prices with the first real save before tuning.
-
 ## Next checks
 
 | Task | Owner | Done when |
 |---|---|---|
+| Check Pet Cove on iPad | Parent | Try focus, tilt, pan and pinch zoom. Compare habitat prices with the first backup before adjusting costs. |
 | Verify cloud recovery | Parent | The primary iPad shows a recent backup with the expected progress. On a second device, preview the same backup without enabling uploads or replacing the primary save. |
 | Check v62 on iPad | Parent | A fresh giant intro, Skip, Keep fighting and an offline relaunch work in both orientations. Check responsiveness and warmth during a session. |
 | Investigate small-tablet Speed Reads scrolling | Open | Identify the two reported stories and affected viewports. Keep the text still during timed reads and preserve scoring. |
@@ -41,6 +34,8 @@ These Speed Reads worlds already have playable stories. The remaining work is de
 
 | Version | Work |
 |---|---|
+| v69 | Block Fortress camera focus, tilt, pan and pinch zoom. The moat opens Pet Cove with a free three-pet dock, ten habitats for 4,675 blocks total, local nicknames and six Perfect flags. [Try the demo](https://applemac84.github.io/tester/fortress/?cove&full) |
+| v68 | Boss words come mostly from the level just finished, with more time for long words. Giants build up to the chapter's longest words, and their attack timers are half as long. |
 | v67 | Level badges for two, one or no mistakes. Perfect stands on the Adventure map. |
 | v66 | Five food steps in every level: 70 foods to read, build and spell from memory. |
 | v65 | Everyday words in every level (two builds and one spelled from memory), and a parent box for adding misspelled words. |

@@ -356,3 +356,12 @@ Finishing a level with two mistakes, one or none earns a badge. The best one is 
 - Three to five mistakes with no badge yet shows how close it was. More than that shows nothing.
 - Results before v67 were not recorded, so finished levels start without a badge.
 - Test: `node addons/integration.cjs medals`.
+
+## Boss words (`bosswords.js`, v68)
+
+- **Level bosses:** about 60% of words from the level just finished, 25% from the levels just before it in the chapter (a chapter's first levels borrow from the one before) and 15% from older levels, words that needed help first. The first word is always from the level itself.
+- **Time:** the 60 seconds were set for words of about four blocks. `pace` lengthens the clock for longer words, up to double, and slows the healing by the same amount.
+- **Giant bosses** use only their chapter. The building round goes from short to long and ends on two of the longest words, which also give more time before the next attack.
+- Retreats, camps, power-ups and comeback help are unchanged.
+- Test: `node addons/integration.cjs bosswords`.
+- **Giant attack timers** were halved in v68: 13 seconds to build a word, 7 to tap a word, 16 for a sentence. Words over six blocks get proportionally longer. Each repair still adds 35%, and after the third the giant stops attacking.
