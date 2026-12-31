@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(docs + path.sep) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { res.writeHead(404); res.end(); return }
   res.setHeader('content-type', types[path.extname(f).slice(1)] || 'application/octet-stream')
   // The review test needs to know which task is on screen
-  if (relative === 'game.js') return res.end(fs.readFileSync(f, 'utf8').replace('stage.dataset.kind = t.type;', 'window.currentTask = t; stage.dataset.kind = t.type;').replace('  function taskMemory(', '  window.testFinish = finishLevel;\n  window.testMemory = (i, word) => { playLevel(i); const st = document.querySelector(".stage"); st.dataset.kind = "memory"; st.innerHTML = ""; taskMemory(st, { word, level: DATA.levels[i] }, () => {}); };\n  function taskMemory(').replace('window.ForgeCloud?.connect({', 'window.testParse = parseBackup; window.ForgeCloud?.connect({'))
+  if (relative === 'game.js') return res.end(fs.readFileSync(f, 'utf8').replace('stage.dataset.kind = t.type;', 'window.currentTask = t; stage.dataset.kind = t.type;').replace('  function taskMemory(', '  window.testBoss = bossFight;\n  window.testFinish = finishLevel;\n  window.testMemory = (i, word) => { playLevel(i); const st = document.querySelector(".stage"); st.dataset.kind = "memory"; st.innerHTML = ""; taskMemory(st, { word, level: DATA.levels[i] }, () => {}); };\n  function taskMemory(').replace('      current = raw;', '      current = window.bossWord = raw;').replace('window.ForgeCloud?.connect({', 'window.testParse = parseBackup; window.ForgeCloud?.connect({'))
   res.end(fs.readFileSync(f))
 })
 const pad = n => String(n).padStart(2, '0')
@@ -683,6 +683,51 @@ const want = name => !only || only.includes(name)
       assert.equal((await p.read()).settings.adaptive, false)
       await p.done()
       console.log('Adaptive difficulty passed')
+    }
+
+    // ---- Boss words: mostly the level just finished, older ones seldom, missed ones first ----
+    if (want('bosswords')) {
+      const hinted = { cake: 3, night: 2 }
+      const p = await open(save({ hints: hinted }, 47))
+      const r = await p.evaluate(() => {
+        const B = window.BossWords, L = window.GAME_DATA.levels, w = x => x.replace(/[-|]/g, ''), bad = [], shares = {}
+        for (let i = 0; i < L.length; i++) {
+          const own = new Set(L[i].forge.map(w)), count = { own: 0, n: 0 }, g = B.groups(L, i), near = new Set(g.near.map(w))
+          let nearN = 0
+          for (let k = 0; k < 40; k++) {
+            const q = B.queue(L, i).slice(0, 8)
+            if (!own.has(w(q[0]))) bad.push([i + 1, 'first word'])
+            for (let j = 1; j < q.length; j++) if (q[j] === q[j - 1]) bad.push([i + 1, 'twice in a row'])
+            if (new Set(q).size < Math.min(8, own.size)) bad.push([i + 1, 'repeats'])
+            for (const x of q) { count.n++; if (own.has(w(x))) count.own++; else if (near.has(w(x))) nearN++ }
+          }
+          shares[i + 1] = [count.own / count.n, nearN / count.n].map(x => Math.round(x * 100))
+          const pace = B.pace(B.queue(L, i)); if (pace < 1 || pace > 2) bad.push([i + 1, 'pace', pace])
+          if (B.queue(L, i).length !== 60) bad.push([i + 1, 'length'])
+        }
+        const helped = B.groups(L, 34, x => x === 'cake' || x === 'night').old.slice(0, 2).map(w).sort()
+        const all = L.slice(39, 47).flatMap(lv => lv.forge.map(raw => ({ raw, lv }))), c = B.climb(all, 12), len = c.slice(0, 12).map(x => B.blocks(x.raw))
+        return { bad, shares, helped, climb: [c.length === all.length, new Set(c).size === all.length, len.slice(0, 10).every((x, i) => !i || x >= len[i - 1]), Math.min(...len.slice(10)) >= all.map(x => B.blocks(x.raw)).sort((a, b) => b - a)[Math.ceil(all.length / 10) - 1]] }
+      })
+      assert.deepEqual(r.bad, []); assert.deepEqual(r.helped, ['cake', 'night']); assert.deepEqual(r.climb, [true, true, true, true])
+      for (const [level, [own, near]] of Object.entries(r.shares)) if (level > 1) assert(level < 9 ? own >= 60 && own <= 80 && own + near === 100 : own >= 55 && own <= 70 && near >= 20 && near <= 30, 'Level ' + level + ': ' + own + '% own, ' + near + '% near')
+      // A real fight late in the game: first word from the level, longer clock, and it can be won
+      await p.evaluate(() => { window.testBoss(46) })
+      await p.waitForSelector('.boss-slots', { timeout: 8000 })
+      const clock = Number((await p.innerText('.time-text')).replace(/\D/g, ''))
+      assert(clock > 80 && clock <= 120, 'Clock: ' + clock)
+      const seen = []
+      for (let k = 0; k < 14 && !(await p.$('.boss-pic.defeated')); k++) {
+        const raw = await p.evaluate(() => window.bossWord)
+        seen.push(raw)
+        for (const c of raw.split(/[-|]/)) await p.evaluate(c => [...document.querySelectorAll('.boss-area .tile:not(.used)')].find(x => x.textContent === c).click(), c)
+        await p.waitForTimeout(480)
+      }
+      assert(await p.$('.boss-pic.defeated') || await p.$('text=You beat'), 'The boss was not beaten')
+      const own = await p.evaluate(s => s.filter(x => window.GAME_DATA.levels[46].forge.includes(x)).length, seen)
+      assert(own / seen.length >= 0.5, own + ' of ' + seen.length + ' words from the level')
+      await p.done()
+      console.log('Boss words passed: level 35 is ' + r.shares[35].join('% own, ') + '% near')
     }
 
     // ---- Level badges: mistakes counted once per step, best kept, Perfect on the map ----

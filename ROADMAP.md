@@ -33,6 +33,7 @@ These Speed Reads worlds already have playable stories. The remaining work is de
 
 | Version | Work |
 |---|---|
+| v68 | Boss words come mostly from the level just finished, with more time for long words. Giants build up to the chapter's longest words, and their attack timers are half as long. |
 | v67 | Level badges for two, one or no mistakes. Perfect stands on the Adventure map. |
 | v66 | Five food steps in every level: 70 foods to read, build and spell from memory. |
 | v65 | Everyday words in every level (two builds and one spelled from memory), and a parent box for adding misspelled words. |
