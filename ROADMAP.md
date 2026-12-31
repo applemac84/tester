@@ -14,6 +14,10 @@ After each release, move finished work to **Shipped** with its version. Before s
 | Investigate small-tablet Speed Reads scrolling | Open | Identify the two reported stories and affected viewports. Keep the text still during timed reads and preserve scoring. |
 | Review offline size and speed | Open | Record first download size, cached launch time and missing assets before the next large art release. |
 
+## Game balance
+
+- [ ] **Keep half the boss healing after a loss (Claude).** Healing now stops completely on the second try, at the same moment saved damage and Power Ups arrive, so too much pressure goes at once. Heal at half speed (0.6 health a second instead of 1.2) after a loss. Keep saved damage: a break or a loss still returns to the lowest health reached. Untimed fights after three losses have no healing. Leave the Power Ups alone until this has been tried. Code: `healRate` in `bossFight`, `docs/game.js`.
+
 ## Art queue
 
 In suggested order. Keep reading panels plain, still and high contrast, and leave rules, timing, saves and class names unchanged.
