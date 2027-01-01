@@ -205,3 +205,21 @@
 @media(prefers-reduced-motion:reduce){[data-theme] *{animation:none!important;transition:none!important}}
 /* Levels have 23 or so steps: on a phone the stones sit edge to edge */
 @media (max-width:600px){[data-theme] .bridge{gap:0;padding-left:0;padding-right:0}[data-theme] .bridge .slot{margin:0;min-width:0}}
+/* A short story in every level (levelstory.js) */
+[data-theme] .stage[data-kind=story]{gap:calc(1.9 * var(--u));padding:calc(2 * var(--u)) calc(3 * var(--u))}
+[data-theme] .sentence.level-story{font-size:calc(4 * var(--u));line-height:1.42;text-align:left;justify-content:flex-start;gap:0 .3em;max-width:min(94%,calc(110 * var(--u)))}
+[data-theme] .level-story .miss{background:#ffd166;color:#14213d;border-radius:.2em}
+[data-theme] .stage[data-kind=story] .tap-note{font-size:calc(2.7 * var(--u));color:#ffe58a;min-height:1.3em}
+[data-theme] .stage[data-kind=story] .btn{font-size:calc(3.4 * var(--u))}
+[data-theme] .stage[data-kind=story] .options{gap:calc(1.6 * var(--u))}
+[data-theme] .stage[data-kind=story] .option{font-size:calc(2.9 * var(--u))}
+.story-times{display:flex;align-items:baseline;gap:.25em;font-size:calc(9 * var(--u,8px));font-weight:900;color:#fff}
+.story-times span{opacity:.6}.story-times i{font-style:normal;font-size:.6em;color:#ffd166}.story-times b{color:#7df0b0}.story-times small{font-size:.35em;opacity:.85}
+.stage[data-kind=story] .sr-stars{display:inline-flex;gap:.2em;font-size:calc(6 * var(--u,8px));color:#ffcd24}
+.stage[data-kind=story] .sr-stars svg{width:1em;height:1em;stroke:#fff09d}.stage[data-kind=story] .sr-stars .empty svg{fill:#14072099}
+/* Shun or zhun (soundsort.js) */
+[data-theme] .stage[data-kind=sort] .options{gap:calc(3 * var(--u))}
+[data-theme] .stage[data-kind=sort] .option{font-size:calc(5 * var(--u));min-width:calc(30 * var(--u));line-height:1.15}
+.stage[data-kind=sort] .option small{display:block;font-size:.5em;font-weight:700;opacity:.8}
+.sort-dots{display:flex;gap:.5em;font-size:calc(2 * var(--u,8px))}
+.sort-dots i{width:1em;height:1em;border-radius:50%;background:#ffffff38}.sort-dots i.on{background:#7df0b0}

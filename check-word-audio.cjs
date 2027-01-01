@@ -20,10 +20,13 @@ loadChapters('levels');
 require('./docs/variety.js');
 require('./docs/audio/word-index.js');
 require('./docs/audio/word-extras.js');
+require('./docs/audio/tries-index.js');
 require('./docs/silly.js');
-for (const f of ['stories2', 'stories3', 'facts', 'blocks', 'sillystories', 'passages', 'everyday', 'review']) require('./docs/' + f + '.js');
+for (const f of ['stories2', 'stories3', 'facts', 'blocks', 'sillystories', 'passages', 'ministories', 'everyday', 'review']) require('./docs/' + f + '.js');
 loadChapters('audio');
 
+const same = eval(fs.readFileSync(path.join(__dirname, 'docs/action.js'), 'utf8').match(/SAME_SOUND = (\[\[.*?\]\]);/)[1]);
+const soundsSame = (a, b) => same.some(g => g.includes(a) && g.includes(b));
 const expected = new Set();
 for (const level of window.GAME_DATA.levels) {
   for (const word of [...level.forge, ...(level.chain || []), ...(level.chains || []).flat(), ...level.creatures]) {
@@ -35,6 +38,8 @@ for (const level of window.GAME_DATA.levels) {
   }
   for (const signal of level.signals) {
     for (const word of signal.options) expected.add(word.toLowerCase());
+    // A wrong pick is read back in the sentence, unless it sounds just like the right word
+    for (const word of signal.options.slice(1)) if (!soundsSame(word, signal.options[0])) expected.add('try: ' + signal.text.replace('___', word));
     for (const word of signal.text.toLowerCase().match(/[a-z']+/g)) expected.add(word);
   }
 }
@@ -44,6 +49,9 @@ for (const { t } of window.SILLY) for (const word of t.toLowerCase().match(/[a-z
 
 // Short passages: any word in the passage or its question can be tapped
 for (const { t, q } of Object.values(window.PASSAGES).flat()) for (const word of (t + ' ' + q).toLowerCase().match(/[a-z']+/g)) expected.add(word);
+
+// Level stories: the same
+for (const { t, q } of Object.values(window.MINI_STORIES)) for (const word of (t + ' ' + q).toLowerCase().match(/[a-z']+/g)) expected.add(word);
 
 // Everyday words, and words a grown-up is likely to add (everyday.js)
 for (const word of [...window.Everyday.bank.map(w => w.replace(/[-|]/g, '')), ...window.Everyday.voice]) expected.add(word);
@@ -59,10 +67,11 @@ for (const pack of window.WORD_PACKS) {
   for (const [word, size] of pack.words) {
     assert(!found.has(word), 'Duplicate word: ' + word);
     found.add(word);
-    // MPEG-2 Layer III at 24 kHz and 64 kbps uses 192-byte frames.
-    assert(size > 0 && size % 192 === 0, word);
-    for (let i = offset; i < offset + size; i += 192) {
-      assert.equal(bytes.readUIntBE(i, 3), 0xfff384, word + ' at ' + i);
+    // MPEG-2 Layer III at 24 kHz: 64 kbps uses 192-byte frames, whole sentences use 32 kbps and 96.
+    const [frame, head] = pack.kbps === 32 ? [96, 0xfff344] : [192, 0xfff384];
+    assert(size > 0 && size % frame === 0, word);
+    for (let i = offset; i < offset + size; i += frame) {
+      assert.equal(bytes.readUIntBE(i, 3), head, word + ' at ' + i);
     }
     offset += size;
   }

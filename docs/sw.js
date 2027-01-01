@@ -1,12 +1,12 @@
 // Offline support. Bump VERSION whenever you edit any file (e.g. words.js)
 // so the iPad downloads the new copy next time it is online.
-const VERSION = 'word-forge-v76';
+const VERSION = 'word-forge-v77';
 const FILES = [
   './',
   'index.html', 'comic/panels.webp', 'comic/bangers.woff2',
   'style.css',
   'game.js', 'backup.js', 'firebase-config.js', 'firebase-client.js',
-  'review.js', 'medals.js', 'place.js', 'storyscore.js', 'bosswords.js', 'everyday.js', 'adapt.js', 'passages.js', 'reading/worlds.js', 'reading/worlds.css',
+  'review.js', 'medals.js', 'place.js', 'storyscore.js', 'track.js', 'ministories.js', 'levelstory.js', 'soundsort.js', 'bosswords.js', 'everyday.js', 'adapt.js', 'passages.js', 'reading/worlds.js', 'reading/worlds.css',
   'reading/sky.webp', 'reading/race.webp', 'reading/dragon.webp',
   'reading/books0.webp', 'reading/books1.webp', 'reading/books2.webp',
   'play/play.css', 'play/play.js', 'play/sky.webp', 'play/space.webp', 'play/forge.webp', 'play/creatures.webp',
@@ -26,6 +26,7 @@ const FILES = [
   'audio/sentences.js',
   'audio/word-index.js',
   'audio/word-extras.js',
+  'audio/tries-index.js',
   'word-audio.js',
   'house.js',
   'fortress/house.html',

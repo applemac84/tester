@@ -203,5 +203,5 @@ window.ReadWorlds = (() => {
     done.textContent='Stories';
     app.append(h('div',{class:'sr-finish'},panel),chart || '');
   }
-  return {library, reading, race, finish, progress, remember, catalog, theme, world, supports};
+  return {library, reading, race, finish, stars, progress, remember, catalog, theme, world, supports};
 })();

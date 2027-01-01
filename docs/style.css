@@ -593,3 +593,7 @@ html, body { height: auto; min-height: 100%; } html { background-color: var(--sk
 .read-chips .chip { display: inline-flex; align-items: center; margin: 2px 4px 2px 0; }
 .read-chips .chip-x { min-width: 36px; min-height: 36px; }
 .read-chips .chip-x[data-ask] { background: #b3261e; color: #fff; border-radius: 10px; padding: 4px 10px; }
+
+/* A wrong word in a sentence: his word goes in and Michael reads it back before he can choose again */
+.sentence .blank.trying { color: #ffaaa0; border-color: #ffaaa0; }
+.options.held .option { opacity: .45; }

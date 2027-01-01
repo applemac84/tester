@@ -33,7 +33,7 @@
   // ---------- words ----------
   // Words that sound the same (from Michael's pronunciations of every game word).
   // A listening round never offers two of these together: hearing "here" can't pick between here and hear.
-  const SAME_SOUND = [["bare","bear"],["blew","blue"],["cry","kry"],["flour","flower"],["grare","greir"],["hair","hare"],["hear","here"],["knight","night"],["made","maid"],["meat","meet"],["pair","pear"],["read","reed"],["right","write"],["road","rode"],["sea","see"],["stair","stare"],["their","there"],["too","two"],["vight","vite"],["voam","vome"],["wear","where"],["zear","zere"]];
+  const SAME_SOUND = [["bare","bear"],["blew","blue"],["cry","kry"],["flour","flower"],["grare","greir"],["hair","hare"],["hear","here"],["knight","night"],["made","maid"],["meat","meet"],["pair","pear"],["read","reed"],["right","write"],["road","rode"],["sea","see"],["stair","stare"],["their","there","they're"],["to","too","two"],["vight","vite"],["voam","vome"],["wear","where"],["zear","zere"]];
   const soundMate = new Map(SAME_SOUND.flatMap((g) => g.map((w) => [w, g])));
   const soundsSame = (a, b) => a === b || (soundMate.get(a) || []).includes(b);
   const MULTI = new Set(['two1', 'two2', 'three', 'four', 'five', 'open', 'homo', 'stack', 'roots']);
@@ -428,4 +428,5 @@
   X.actionBreak = actionBreak;
   X.playAction = playAction;
   X.actionWords = words;   // for tests
+  X.soundsSame = soundsSame;
 })();

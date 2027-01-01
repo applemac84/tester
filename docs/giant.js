@@ -350,6 +350,7 @@
     function win() {
       over = true; clearInterval(clock);
       const s = saved(g), first = !s.wins, time = Math.round(secs), today = WF.dayKey();
+      window.Track?.fight(S(), { id: 'giant.' + g.id, won: true, try: 1 + repairs, hp: 0, max: HP, secs: time });
       const chest = first ? 'gold' : s.day !== today ? 'wood' : null;
       const blocks = first ? 50 : 15;
       S().giants = { ...(S().giants || {}), [g.id]: { villainCard: true, wins: (s.wins || 0) + 1, best: Math.min(s.best || Infinity, time), day: today } };

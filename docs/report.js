@@ -26,8 +26,10 @@
     const avgAcc = acc.length ? acc.reduce((a, b) => a + b, 0) / acc.length : null;
 
     // New text and practised text are different skills
-    const perStory = stories().filter((st) => s.reads[st.id]?.runs.length).map((st) => {
-      const r = s.reads[st.id], q = s.quiz?.[st.id];
+    const inLevels = window.WordForge.levels.filter((l) => window.LevelStory?.get(l)).map((l) => ({ id: l.id, title: window.LevelStory.get(l).title + ' (in a level)', mini: true }));
+    const book = (st) => (st.mini ? s.minis : s.reads)?.[st.id];
+    const perStory = stories().concat(inLevels).filter((st) => book(st)?.runs.length).map((st) => {
+      const r = book(st), q = s.quiz?.[st.id];
       return { title: st.title, t: r.runs[r.runs.length - 1].t, first: window.StoryScore?.first(r), best: r.best, reads: window.StoryScore?.count(r) || r.runs.length, quiz: q ? q.right + ' of ' + q.of : '–' };
     }).sort((a, b) => b.t - a.t);
     const firsts = perStory.filter((r) => r.first != null).slice(0, 5);
