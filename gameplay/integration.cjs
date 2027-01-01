@@ -68,13 +68,22 @@ const base=path.resolve(__dirname,'../docs')
      for(const c of t.word.replace(/[-|]/g,''))await stage.getByRole('button',{name:c,exact:true}).tap()
      await stage.getByText('Check').tap()
    }
+   else if(t.type==='story'){
+     // Both reads of the level's own story (levelstory.js)
+     await stage.getByText('Start reading').tap()
+     await p.evaluate(()=>{const now=Date.now,t=now();Date.now=()=>t+40000;window.backToNow=()=>{Date.now=now}})
+     await p.waitForTimeout(700);await stage.getByText('Done!').tap();await p.evaluate(()=>backToNow())
+     await stage.getByText('Next').tap()
+     if(t.part===1)await stage.getByRole('button',{name:await p.evaluate(()=>MINI_STORIES[currentTask.level.id].a[0]),exact:true}).tap()
+     else await stage.getByText('Next').tap()
+   }
    else await stage.locator('.good-btn').tap()
    await start.waitForElementState('hidden')
    // Spelling from memory swaps its own buttons, so wait for the task itself to finish
-   if(t.type==='memory'&&i<total-1)await p.waitForFunction(()=>currentTask!==playedTask)
+   if(['memory','story'].includes(t.type)&&i<total-1)await p.waitForFunction(()=>currentTask!==playedTask)
  }
  await p.waitForSelector('.boss-go')
- assert.equal(kinds.size,6)
+ assert.equal(kinds.size,7)
  assert.equal(await p.evaluate(()=>WordForge.state.completed[GAME_DATA.levels[0].id]),1)
  await p.locator('.boss-go').tap()
  await p.waitForSelector('.boss-slots')

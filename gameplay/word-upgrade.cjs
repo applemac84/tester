@@ -80,6 +80,21 @@ const server=http.createServer((req,res)=>{
   assert.equal(requests.length,new Set(requests).size+1)
   assert.equal(requests.at(-1),'audio/word/pack-02-v2.bin')
   assert.deepEqual(await cached(),packs.map(p=>p.file).sort())
+  // Go offline only once the new release has fully taken over. Losing the network in the
+  // instant of the handover holds the page until it is opened again, in every release.
+  // v35's worker sometimes keeps hold of an open page, so reopen it once, as a player would.
+  const tookOver=()=>p.evaluate(async()=>{
+    for(let i=0;i<150;i++){
+      const r=await navigator.serviceWorker.getRegistration()
+      if(!r.installing&&!r.waiting&&r.active?.state==='activated')return true
+      await new Promise(done=>setTimeout(done,100))
+    }
+    return false
+  })
+  if(!await tookOver()){
+    const url=p.url();await p.goto('about:blank');await p.goto(url);await parent();await ready()
+    assert(await tookOver(),'The new release never took over')
+  }
   await p.context().setOffline(true)
   await p.reload();await parent();await ready()
   const result=await p.evaluate(async()=>{

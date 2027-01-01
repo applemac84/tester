@@ -1064,7 +1064,10 @@ const want = name => !only || only.includes(name)
           const use = k => { const i = slips.indexOf(k); if (i >= 0) slips.splice(i, 1); return i >= 0 }
           if (t.type === 'signal') {
             // Two wrong picks on one step are still one mistake
-            if (use('pick')) for (let k = 0; k < 2; k++) await p.locator('.option:not(.dim)').filter({ hasNotText: new RegExp('^' + t.answer + '$') }).first().click({ force: true })
+            if (use('pick')) for (let k = 0; k < 2; k++) {
+              await p.locator('.option:not(.dim)').filter({ hasNotText: new RegExp('^' + t.answer + '$') }).first().click({ force: true })
+              await p.waitForSelector('.options:not(.held)', { timeout: 15000 }) // the sentence is read back first
+            }
             await p.locator('.option').getByText(t.answer, { exact: true }).click({ force: true })
           } else if (t.type === 'read' || t.type === 'creature') {
             if (t.type === 'read' && use('again')) await p.locator('.stage button:has-text("Try again")').click({ force: true })
