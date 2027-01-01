@@ -67,6 +67,8 @@ self.AUDIO_FILES = {
   'story.gamenight': ['audio/story/gamenight.mp3'],
   'story.turtle': ['audio/story/turtle.mp3'],
   // Prize names (after the rarity clip) and boss-camp lines, Kokoro Michael at speed 0.95.
+  'camp.close': ['audio/camp/close.mp3'],
+  'camp.best': ['audio/camp/best.mp3'],
   'camp.ready': ['audio/camp/ready.mp3'],
   'camp.break': ['audio/camp/break.mp3'],
   'camp.hint': ['audio/camp/hint.mp3'],

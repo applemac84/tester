@@ -38,7 +38,7 @@ try{
       for(const l of levels.slice(8,15)) l.forge=[word]
       for(const l of levels.slice(31,39)) l.signals=[gap]
     })
-    for(const [hp,id] of [[840,'space'],[520,'depths'],[240,'neon']]){
+    for(const [hp,id] of [[840,'space'],[520,'space'] /* not its special move; see giant-rules.cjs */,[240,'neon']]){
       await open(id,hp)
       assert.equal(await p.locator('.issue-skip').isVisible(),false)
       await p.locator('.giant-go').tap()

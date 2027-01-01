@@ -579,3 +579,12 @@ html, body { height: auto; min-height: 100%; } html { background-color: var(--sk
 .level-card { position: relative; }
 .card-medal { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; }
 @media (prefers-reduced-motion: reduce) { .medal-pop { animation: none; } }
+
+/* His place in a level, and the screen after a boss wins (place.js) */
+.place-bar { width: min(560px, 82vw); height: 30px; border-radius: 15px; overflow: hidden; background: #08132e; border: 4px solid #ffffff55; }
+.place-bar i { display: block; height: 100%; border-radius: 12px; background: linear-gradient(#7dffa8, #18b45f); }
+.camp-meter { position: relative; width: min(620px, 84vw); height: 46px; border-radius: 23px; overflow: hidden; background: #08132e; border: 4px solid #ffffff66; box-sizing: border-box; }
+.camp-meter div { position: absolute; inset: 0 auto 0 0; } .camp-gain { background: repeating-linear-gradient(115deg, #ffd21f 0 12px, #ffb000 12px 24px); } .camp-left { background: linear-gradient(#ff8b6b, #f02b3a 55%, #a90c2a); }
+.camp-meter span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 900; color: #fff; text-shadow: 0 0 5px #000, 0 2px 3px #000; }
+.camp-words { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; font-size: 20px; font-weight: 800; color: #fff; text-shadow: 0 2px 4px #000; }
+.camp-word { min-height: 52px; padding: 6px 20px; border: 0; border-radius: 14px; font: 800 28px var(--font); color: #0b193d; background: #fff9e9; box-shadow: 0 5px 0 #d08d44; }

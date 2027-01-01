@@ -7,7 +7,9 @@
     - no countdown clock. The giant slowly charges an attack; a right answer hits it
       and stops the charge. A finished charge costs one of five hearts.
     - three right in a row powers up the next hit (double damage)
-    - it never heals. Out of hearts = Rivet is repaired and carries on from the same
+    - each giant has one special move that fills a round and comes back every third
+      turn (giantrules.js). Only The Abyss King heals, and only a little.
+    - out of hearts = Rivet is repaired and carries on from the same
       health, with a slower charge each time (none at all after three repairs).
     - leaving saves the health and the phase
   First win: a Gold Chest and 50 blocks. Later wins, once a day: a Wood Chest.
@@ -101,7 +103,7 @@
       h('div', { class: 'giant-card' },
         h('div', null, h('div', { class: 'giant-facts' },
           h('span', null, '❤️ ' + (going ? s.hp + ' left of ' : '') + HP), h('span', null, '3 rounds'), h('span', null, 'No countdown')),
-          h('p', null, 'Get 3 right in a row to power up your next hit!')),
+          h('p', null, X.giantRules?.[g.id] ? h('b', null, 'Special move: ' + X.giantRules[g.id].name + ' ') : '', 'Get 3 right in a row to power up your next hit!')),
         h('div', { class: 'giant-actions' }, go,
           h('button', { class: 'btn secondary', onclick: () => WF.showAdventure({ focus: last(g) }) }, 'Not yet'))));
     app.appendChild(page);
@@ -130,8 +132,11 @@
     let hp = s0.hp > 0 ? s0.hp : HP, secs = s0.hp > 0 ? s0.secs || 0 : 0, repairs = s0.hp > 0 ? s0.repairs || 0 : 0;
     let hearts = HEARTS, combo = 0, charge = 0, busy = true, over = false, n = 0, misses = 0;
     let phase = PHASES.findIndex((p) => hp > p.until);
+    // His special move (giantrules.js), and how many turns this round has had
+    const rule = X.giantRules?.[g.id];
+    let taught = false, free = false, turn = 0, limit = PHASES[0].charge;
     // The building round climbs to the chapter's longest words (bosswords.js); every 4th hit counts double.
-    const words = window.BossWords?.climb(all, Math.ceil((hp - PHASES[0].until) / (HIT * 1.25))) || shuffle(all);
+    const words = window.BossWords?.climb(all, Math.ceil((hp - PHASES[0].until) / (HIT * 1.25) * (rule ? 2 / 3 : 1))) || shuffle(all);
     let stretch = 1; // a long word gives him longer before the next attack
 
     WF.clear();
@@ -140,13 +145,14 @@
     const chargeFill = h('div', { class: 'giant-charge-fill' });
     const heartEl = h('div', { class: 'giant-hearts' }), comboEl = h('div', { class: 'giant-combo' });
     const body = pic(g), fx = h('div', { class: 'giant-fx' });
-    const area = h('div', { class: 'giant-area boss-area' });
+    const area = h('div', { class: 'giant-area boss-area' }), prop = h('div', { class: 'giant-prop' });
+    const chargeText = h('span', null, 'ATTACK');
     const screen = h('div', { class: 'giant-screen boss-screen foe-' + g.id, style: tint(g) },
       h('div', { class: 'giant-top' },
         h('button', { class: 'icon-btn', 'aria-label': 'Home', onclick: leave }, '🏠'),
         h('div', { class: 'giant-hp' }, hpFill, h('i'), h('i'), h('span', null, g.name), hpText)),
-      h('div', { class: 'giant-stage' }, h('b', {class:'issue-round'}), h('div', { class: 'giant-body' }, body), fx,
-        h('div', { class: 'giant-charge' }, chargeFill, h('span', null, 'ATTACK'))),
+      h('div', { class: 'giant-stage' }, h('b', {class:'issue-round'}), h('div', { class: 'giant-body' }, body), prop, fx,
+        h('div', { class: 'giant-charge' }, chargeFill, chargeText)),
       h('div', { class: 'giant-side' }, h('div', { class: 'giant-mid' }, heartEl, comboEl), area));
     app.appendChild(screen);
     window.ChapterPlay?.bar(app);
@@ -178,16 +184,17 @@
       if (!screen.isConnected) { over = true; clearInterval(clock); return; }
       if (busy || document.hidden) return;
       secs += dt;
-      if (repairs >= 3) { chargeFill.style.width = '0%'; return; }
+      if (repairs >= 3 || free) { chargeFill.style.width = '0%'; return; }
       charge += dt * (X.giantSpeed || 1) / (   // tests speed it up
-        PHASES[phase].charge * stretch * (1 + repairs * 0.35));
+        limit * stretch * (1 + repairs * 0.35));
+      c.onCharge?.(Math.min(1, charge));
       chargeFill.style.width = Math.min(100, charge * 100) + '%';
       chargeFill.parentNode.classList.toggle('soon', charge > 0.75);
       if (charge >= 1) attack();
     }, 100);
 
     async function attack() {
-      charge = 0; hearts--; combo = 0;
+      charge = 0; hearts--; combo = 0; c.onCharge?.(0);
       bump(body, 'smash'); bump(screen, 'quake');
       WF.sfx([110, 70, 45], 0.07, 'sawtooth', 0.13, 0.35);
       pop(['ZAP!', 'VOOM!', 'CLANG!', 'SPLASH!', 'SKRRRT!', 'STOMP!'][GIANTS.indexOf(g)], 'dmg');
@@ -202,7 +209,7 @@
       if (!alive() || busy) return;
       busy = true;
       const power = combo >= 3, dmg = Math.min(hp, PHASES[phase].hit * (power ? 2 : 1));
-      combo = power ? 0 : combo + 1; charge = 0; misses = 0;
+      combo = power ? 0 : combo + 1; charge = 0; misses = 0; free = false; c.onCharge = null;
       chargeFill.style.width = '0%';
       hp -= dmg;
       if (hp > 0) store();
@@ -213,30 +220,67 @@
       await wait(power ? 850 : 520);
       if (!alive()) return;
       if (hp <= 0) return win();
-      if (hp <= PHASES[phase].until) { phase++; return banner(); }
+      if (hp <= PHASES[phase].until) { phase++; turn = 0; return banner(); }
       ask();
     }
 
     async function banner() {
       busy = true; charge = 0; hearts = HEARTS;
-      const p = PHASES[phase];
-      draw(); bump(body, 'roar');
+      const own = rule?.round === phase, p = own ? rule : PHASES[phase];
+      prop.replaceChildren(); draw(); bump(body, 'roar');
       WF.sfx([70, 90, 60], 0.12, 'sawtooth', 0.11, 0.4);
       area.replaceChildren(h('div', { class: 'giant-banner' }, h('small', null, 'ROUND ' + (phase + 1)), h('strong', null, p.name), h('span', null, p.how)));
+      if (own && !taught) return teach('ROUND ' + (phase + 1));
       line('phase' + (phase + 1));
       await wait(2600);
       if (alive()) ask();
     }
+    // The first time his special move comes up: a card, then one turn with no attack
+    function teach(top = 'NEW MOVE') {
+      busy = true; charge = 0; chargeFill.style.width = '0%';
+      area.replaceChildren(h('div', { class: 'giant-banner' }, h('small', null, top), h('strong', null, rule.name), h('span', null, rule.how),
+        h('span', { class: 'gr-free' }, 'First one is free: no attack!'),
+        h('button', { class: 'btn', onclick: () => { if (alive()) { taught = free = true; ask(); } } }, '👍 Ready!')));
+      line('rule.' + g.id);
+    }
     function ask() {
+      const special = rule && (phase === rule.round || turn % 3 === 2);
+      if (special && !taught) return teach();
       busy = false; tick = performance.now(); misses = 0;
-      area.replaceChildren(); stretch = 1;
-      [askBuild, askHear, askGap][phase]();
+      area.replaceChildren(); prop.replaceChildren(); stretch = 1; c.onCharge = null; X.giantAnswer = null;
+      limit = special ? rule.charge : PHASES[phase].charge;
+      if (!special) free = false;
+      chargeText.textContent = free ? 'FREE TURN' : 'ATTACK';
+      chargeFill.parentNode.classList.remove('soon');
+      turn++;
+      if (special) { rule.ask(c); c.turn++; } else [askBuild, askHear, askGap][phase]();
       window.ChapterPlay?.styleTask(area);
     }
+    // What a special move can use
+    const c = {
+      turn: 0, levels, area, prop, shuffle, onCharge: null, hit: () => hit(), wrong, pic: () => pic(g), open: () => alive() && !busy,
+      hp: () => hp, next: (kind) => kind === 'hear' ? hears[n++ % hears.length] : gaps[n++ % gaps.length],
+      stretch: (x) => { stretch = x; }, tell: (x) => { X.giantAnswer = x; },
+      speaker: (w) => speaker(w), row: (...x) => h('div', { class: 'row' }, x[0], h('div', { class: 'prompt' }, x[1])),
+      heal(x) { const top = phase ? PHASES[phase - 1].until : HP, was = hp; hp = Math.min(top, hp + x); if (hp > was) pop('+' + (hp - was), 'heal'); draw(); },
+      build: (entry, prompt, done) => build(entry, prompt, done),
+      // One answer button. hold(): right, but this question is not finished yet
+      choice(o, right, { onRight, onWrong, hold } = {}) {
+        const b = h('button', { class: 'giant-target' }, h('span', null, o));
+        b.onclick = () => {
+          if (!alive() || busy || b.classList.contains('dim') || b.classList.contains('right')) return;
+          if (!right) { b.classList.add('dim'); wrong(); return onWrong?.(); }
+          b.classList.add('right'); onRight?.();
+          if (hold?.()) WF.beep('pop'); else hit();
+        };
+        return b;
+      }
+    };
     const speaker = (w) => h('button', { class: 'speak-btn', 'aria-label': 'Hear the word', onclick: () => WF.say(w) }, '🔊');
 
-    function askBuild() {
-      const { raw, lv } = words[n++ % words.length], target = chunks(raw), word = plain(raw);
+    function askBuild() { build(words[n++ % words.length], 'Build it!'); }
+    function build({ raw, lv }, prompt, done) {
+      const target = chunks(raw), word = plain(raw);
       stretch = Math.max(1, target.length / 6);
       const tiles = shuffle(target.concat(shuffle((lv.extraTiles || []).filter((x) => !target.includes(x))).slice(0, 2)));
       const syl = new Set(); let k = 0;
@@ -251,7 +295,7 @@
             b.classList.add('used'); b.classList.remove('glow');
             const s = slots.children[filled++]; s.textContent = c; s.classList.add('full');
             WF.beep('pop');
-            if (filled === target.length) hit();
+            if (filled === target.length) { done?.(); hit(); }
           } else {
             wrong(); WF.say(word);
             if (misses >= 2) [...pool.children].find((x) => !x.classList.contains('used') && x.textContent === target[filled])?.classList.add('glow');
@@ -259,7 +303,8 @@
         };
         return b;
       }));
-      area.append(h('div', { class: 'row' }, speaker(word), h('div', { class: 'prompt' }, 'Build it!')), slots, pool);
+      area.append(h('div', { class: 'row' }, speaker(word), h('div', { class: 'prompt' }, prompt)), slots, pool);
+      X.giantAnswer = target;
       WF.say(word);
     }
     function askHear() {
@@ -292,7 +337,7 @@
 
     async function repair() {
       busy = true; repairs++; hearts = HEARTS; combo = 0; charge = 0;
-      store();
+      store(); prop.replaceChildren();
       WF.sfx([392, 523, 659], 0.12, 'triangle', 0.08, 0.25);
       area.replaceChildren(h('div', { class: 'giant-banner repair' },
         h('small', null, 'PIT STOP'), h('strong', null, 'Rivet is fixed!'),

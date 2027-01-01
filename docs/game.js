@@ -95,8 +95,12 @@
     for (const key of ['completed','hints','collection','chests','bossWins']) {
       if (key in s) check(obj(s[key]) && Object.values(s[key]).every(count));
     }
-    for (const key of ['equipped','battles','comebacks','bossBest','reads','streak','giants','action','sessionLog','quiz','recent','session','arcade','path','silly','dash','review','adapt','everyday','custom','medals']) {
+    for (const key of ['equipped','battles','comebacks','bossBest','reads','streak','giants','action','sessionLog','quiz','recent','session','arcade','path','silly','dash','review','adapt','everyday','custom','medals','places']) {
       if (key in s) check(obj(s[key]));
+    }
+    for (const p of Object.values(s.places || {})) {
+      check(obj(p) && count(p.done) && count(p.earned) && count(p.mistakes) && Number.isFinite(p.t) && records(p.tasks) && p.tasks.length <= 60);
+      check(p.tasks.every(t => text(t.type) && [t.word, t.from, t.signal].every(x => x === undefined || text(x)) && (t.spell === undefined || (Array.isArray(t.spell) && t.spell.every(text)))));
     }
     check(Object.values(s.medals || {}).every((n) => [0, 1, 2].includes(n)));
     for (const e of Object.values(s.review || {})) check(obj(e) && count(e.step) && text(e.due) && (!('done' in e) || text(e.done)));
@@ -121,7 +125,7 @@
       check(obj(r) && count(r.best) && records(r.runs) && r.runs.every(run => count(run.wpm) && count(run.miss) && Number.isFinite(run.t)));
     }
     for (const b of Object.values(s.battles || {})) {
-      check(obj(b) && Number.isFinite(b.hp) && Array.isArray(b.tricky) && b.tricky.every(text));
+      check(obj(b) && Number.isFinite(b.hp) && Array.isArray(b.tricky) && b.tricky.every(text) && (b.best === undefined || count(b.best)));
     }
     for (const key of ['giants','action']) if (s[key]) check(Object.values(s[key]).every(obj));
     for (const giant of Object.values(s.giants || {})) {
@@ -883,6 +887,7 @@
     const available = (lv,i) => !lv.locked && levelUnlocked(i);
     const resume = levels.findIndex((lv,i) => available(lv,i) && state.battles[lv.id]);
     const next = levels.findIndex((lv,i) => available(lv,i) && !state.completed[lv.id]);
+    const left = window.LevelPlace?.latest(state, levels) ?? -1; // a level he is partway through
     const completed = levels.filter(lv => !lv.locked && state.completed[lv.id]).length;
     const total = levels.filter(lv => !lv.locked).length;
     const icon = id => h('span', {class:'sky-icon sky-'+id,'aria-hidden':true});
@@ -915,12 +920,14 @@
         // Today's path (arcade.js): a level, then a story, then an Arcade game
         if (step==='story') showReads();
         else if (step==='game') extras().showArcade();
+        else if (left>=0) playLevel(left);
         else if (resume>=0) showCamp(resume);
         else if (next>=0) playLevel(next);
         else if (step==='level') playLevel(Math.floor(Math.random()*levels.length));
         else showAdventure();
       })}, h('span',{'aria-hidden':true},'▶'), h('div',null,'PLAY',
-        step==='story'||step==='game' ? h('small',null,step==='story'?'Next: a story':'Next: Arcade') : '')),
+        step==='story'||step==='game' ? h('small',null,step==='story'?'Next: a story':'Next: Arcade')
+          : left>=0 ? h('small',null,'Keep going!') : '')),
       h('nav',{class:'sky-panel sky-dock'},dock('mountain','Adventure',showAdventure),dock('books','Stories',showReads),
         extras().showArcade ? dock('arcade','Arcade',()=>extras().showArcade()) : dock('chest','The Vault',showLoot),dock('house','My House',showHouse)));
     app.appendChild(lobby);
@@ -1907,8 +1914,25 @@
   // and earns blocks to spend. A boss waits at the end.
   // ------------------------------------------------------------------
   function playLevel(index) {
+    const level = DATA.levels[index], place = window.LevelPlace?.get(state, level);
+    if (!place) return startLevel(index);
+    if (place.done >= place.tasks.length) return finishLevel(index, place.earned, place.mistakes); // left on the last beat
+    clear();
+    chapterPlay?.theme(app, index, 'event');
+    const total = place.tasks.length;
+    app.appendChild(h('div', { class: 'stage place-screen' },
+      botSVG('hero-bot small-bot'),
+      h('h1', { class: 'title' }, 'Welcome back!'),
+      h('div', { class: 'prompt big' }, `${level.title}: ${place.done} of ${total} done`),
+      h('div', { class: 'place-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${place.done / total * 100}%` })),
+      place.mistakes || place.slip ? '' : h('div', { class: 'prompt' }, '⭐ Perfect so far!'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', onclick: () => startLevel(index, place) }, '▶ Keep going'),
+        h('button', { class: 'btn secondary', onclick: () => { window.LevelPlace.clear(state, level); save(); startLevel(index); } }, '↺ Start over'),
+        h('button', { class: 'btn secondary', onclick: showHome }, '🏠 Home'))));
+  }
+  function planLevel(index) {
     const level = DATA.levels[index];
-    const prev = index > 0 ? DATA.levels[index - 1] : null;
 
     // Variety between runs: words, chain, creatures and sentences from his last run
     // of this level go to the back of the queue; up to 3 words he has needed help
@@ -1980,14 +2004,26 @@
         tasks.splice(i, 0, t);
       });
     }
-
+    return tasks;
+  }
+  // place: where he left off (place.js), or nothing for a new run
+  function startLevel(index, place) {
+    const level = DATA.levels[index], memo = state.recent || (state.recent = {});
+    const lastPassage = memo[level.id]?.passage;
+    const tasks = place ? place.tasks : planLevel(index);
     const total = tasks.length;
-    let done = 0, earnedRun = 0, actionDone = false, mistakes = 0; // steps not right first time (medals.js)
+    let done = place?.done || 0, earnedRun = place?.earned || 0, actionDone = !!place?.action;
+    let mistakes = place?.mistakes || 0; // steps not right first time (medals.js)
+    let slip = !!place?.slip; // he left in the middle of a step that had already gone wrong
+    const keepPlace = (n, extra) => window.LevelPlace?.keep(state, level, tasks, { done: n, earned: earnedRun, mistakes, action: actionDone, ...extra });
 
     clear();
-    const home = h('button', { class: 'icon-btn', 'aria-label': 'Home', onclick: () => showHome() }, '🏠');
+    const home = h('button', { class: 'icon-btn', 'aria-label': 'Home', onclick: () => {
+      if (done && done < total && stage.dataset.step === String(done) && (taskHinted || taskRetried || taskWrong)) { keepPlace(done, { slip: true }); save(); }
+      showHome();
+    } }, '🏠');
     const bridge = h('div', { class: 'bridge' });
-    for (let i = 0; i < total; i++) bridge.appendChild(h('div', { class: 'slot' }));
+    for (let i = 0; i < total; i++) bridge.appendChild(h('div', { class: 'slot' + (i < done ? ' filled' : ''), style: i < done && !chapterPlay ? 'background:' + (level.boss?.color || '#ff9b3d') : '' }));
     chapterPlay?.theme(app, index, 'level');
     const bot = chapterPlay?.runner
       ? chapterPlay.runner(h, SKIN_BY_ID[state.skin] || SKIN_BY_ID.classic, PET_BY_ID[state.pet], ITEM_BY_ID['aura:' + state.aura])
@@ -2011,7 +2047,9 @@
 
     const advance = () => {
       const gain = REWARD.perTask + (taskHinted ? 0 : REWARD.noHintBonus);
-      earn(gain); earnedRun += gain;
+      earnedRun += gain;
+      keepPlace(done + 1); // saved together with the blocks
+      earn(gain);
       popGain(bank, gain);
       const slot = bridge.children[done];
       slot.classList.add('filled');
@@ -2021,13 +2059,13 @@
       if (done >= total) setTimeout(() => { if (stage.isConnected) finishLevel(index, earnedRun, mistakes); }, 700);
       else if (!actionDone && done === Math.floor(total / 2) && extras().actionBreak && state.settings.actionBreaks !== false) {
         // A one-minute action game halfway through (action.js), then back to reading.
-        actionDone = true;
         setTimeout(() => {
           if (!stage.isConnected) return;
+          actionDone = true; keepPlace(done); save();
           stage.dataset.kind = 'action';
           stage.innerHTML = '';
           extras().actionBreak({ stage, level, index,
-            gain: (n) => { earn(n); earnedRun += n; popGain(bank, n); },
+            gain: (n) => { earnedRun += n; keepPlace(done); earn(n); popGain(bank, n); },
             resume: () => { if (stage.isConnected) runTask(tasks[done]); } });
         }, 650);
       }
@@ -2035,13 +2073,14 @@
     };
 
     const runTask = (t) => {
-      const passage = t.canSwap && window.Adapt?.levelTier(state, level) === 2 && window.Adapt.passage(level, last.passage);
-      if (passage) { t = { type: 'passage', passage, level }; memo[level.id].passage = passage.q; save(); }
+      const passage = t.canSwap && window.Adapt?.levelTier(state, level) === 2 && window.Adapt.passage(level, lastPassage);
+      if (passage) { t = { type: 'passage', passage, level }; (memo[level.id] ||= {}).passage = passage.q; save(); }
       // No older word is ready to spell from memory: use one he just built without help.
       const built = t.spell?.find((w) => state.everyday?.[w]?.b && state.everyday[w].last === dayKey() && !state.everyday[w].m);
       if (built) t = { type: 'memory', word: window.Everyday.rawFor(state, built), level, everyday: true };
-      taskHinted = taskRetried = false;
+      taskHinted = false; taskRetried = slip; slip = false;
       taskWrong = 0;
+      stage.dataset.step = done;
       stage.dataset.kind = t.type;
       stage.innerHTML = '';
       let used = false; // a task can only count once, even if a button is tapped twice
@@ -2062,7 +2101,7 @@
       ({ forge: taskForge, chain: taskChain, read: taskRead, creature: taskCreature, signal: taskSignal, passage: taskPassage, memory: taskMemory })[t.type](stage, t, once);
       chapterPlay?.styleTask(stage);
     };
-    runTask(tasks[0]);
+    runTask(tasks[done]);
   }
 
   function popGain(bankEl, n) {
@@ -2083,6 +2122,7 @@
   function finishLevel(index, earnedRun, mistakes) {
     const level = DATA.levels[index];
     state.completed[level.id] = (state.completed[level.id] || 0) + 1;
+    window.LevelPlace?.clear(state, level);
     const medal = window.Medals?.finish(state, level.id, mistakes);
     save();
     track('level');
@@ -2091,7 +2131,7 @@
     chapterPlay?.theme(app, index, 'event');
     beep('win');
     if (medal?.n === 0) narrate('announce.perfect', 'Perfect level! Zero mistakes!');
-    if (state.battles[level.id]) return showCamp(index, earnedRun, false, medal);
+    if (state.battles[level.id]) return showCamp(index, earnedRun, null, medal);
     const boss = level.boss || { name: 'Boss', color: '#ff5d6c' };
     if (medal?.n !== 0) narrate('announce.level_complete', 'Level done!');
     narrate(['boss.' + level.id, 'announce.boss_incoming'], boss.name + ' is here!');
@@ -2121,26 +2161,34 @@
   function availablePowers(rounds) {
     return rounds >= NO_LIMITS ? [LIGHTNING, LIGHTNING, LIGHTNING] : [SHIELD, LIGHTNING, CRYSTAL];
   }
-  function showCamp(index, gain = 0, retreat = false, medal = null) {
+  const bossMax = (index) => Math.min(BOSS.hpMax || 999, BOSS.hp + index * (BOSS.hpPerLevel || 0));
+  // lost: what the fight just lost achieved (place.js), or nothing
+  function showCamp(index, gain = 0, lost = null, medal = null) {
     clear(true);
     chapterPlay?.theme(app, index, 'event');
     const level = DATA.levels[index];
     const battle = state.battles[level.id];
     const { rounds, hp, trained } = battle;
-    const headline = retreat ? level.boss.name + ' took a break!' : 'Ready when you are!';
-    const help = rounds >= NO_LIMITS ? 'Take your time. Tap Hint for help.' : 'Every word you build counts.';
+    const shown = lost && window.SoClose?.result(level.boss.name, battle, lost, BOSS.damage);
+    const headline = shown ? shown.title : 'Ready when you are!';
+    // After a loss, say what gets easier next time
+    const help = rounds >= NO_LIMITS ? 'Take your time. Tap Hint for help.' : !lost ? 'Every word you build counts.'
+      : rounds === POWER_UP ? 'You can Power Up now!' : rounds === HALF_HEAL ? level.boss.name + ' heals slower now.' : level.boss.name + ' stays hurt for the rematch.';
     // Recorded lines only; the words stay on screen, so no robot voice is needed.
-    narrateRecorded(['camp.' + level.id + (retreat ? '_break' : '_ready'), retreat ? 'camp.break' : 'camp.ready']);
+    if (shown?.line) narrateRecorded(shown.line);
+    else narrateRecorded(['camp.' + level.id + (lost ? '_break' : '_ready'), lost ? 'camp.break' : 'camp.ready']);
     narrateRecorded(rounds >= NO_LIMITS ? 'camp.hint' : 'camp.counts');
     app.appendChild(h('div', { class: 'stage' },
       medalRow(medal) || botSVG('hero-bot small-bot'),
       h('h1', { class: 'title' }, headline),
-      h('div', { class: 'prompt big' }, level.boss.name + ' ❤️ ' + hp + (gain ? '   +' + gain + ' 🧱' : '')),
+      h('div', { class: 'prompt big' }, shown ? shown.note : level.boss.name, gain ? '   +' + gain + ' 🧱' : ''),
+      window.SoClose?.meter(h, hp, bossMax(index), lost?.from) || h('div', { class: 'prompt' }, '❤️ ' + hp),
       h('div', { class: 'prompt' }, help),
+      lost && window.SoClose?.words(h, say, battle.tricky) || '',
       trained ? h('div', { class: 'prompt' }, availablePowers(rounds).slice(0, trained).join('  ·  ')) : '',
       rounds >= POWER_UP && trained < availablePowers(rounds).length ? h('button', { class: 'btn', onclick: () => bossFight(index, true) }, '⚡ Power Up') : '',
       h('div', { class: 'row' },
-        h('button', { class: 'btn secondary', onclick: () => bossFight(index) }, rounds ? '⚔️ Fight Again' : '⚔️ Continue'),
+        h('button', { class: 'btn' + (lost && rounds !== POWER_UP ? '' : ' secondary'), onclick: () => bossFight(index) }, lost ? '⚔️ Rematch!' : rounds ? '⚔️ Fight Again' : '⚔️ Continue'),
         h('button', { class: 'btn secondary', onclick: showHome }, '🏠 Take a Break'))));
   }
 
@@ -2156,7 +2204,7 @@
 
     clear();
     chapterPlay?.theme(app, index, 'boss');
-    const maxHp = Math.min(BOSS.hpMax || 999, BOSS.hp + index * (BOSS.hpPerLevel || 0));
+    const maxHp = bossMax(index);
     const battle = state.battles[level.id] || { hp: maxHp, rounds: 0, trained: 0, tricky: [] };
     const assisted = battle.rounds > 0 || battle.hp < maxHp;
     const untimed = training || battle.rounds >= NO_LIMITS;
@@ -2177,7 +2225,8 @@
       words = [...new Set([...battle.tricky, ...shuffle(level.forge), ...words])];
       wi = battle.trained;
     }
-    let strikes = 0;
+    let strikes = 0, built = 0;
+    const started = Math.min(maxHp, battle.hp);
     const strikeEl = h('div', { class: 'strikes' });
     let over = false;
 
@@ -2311,6 +2360,7 @@
         if (over) return;
         return battle.trained === rewards.length ? showCamp(index) : nextWord();
       }
+      built++;
       const damage = Math.min(hp, BOSS.damage * (lightning ? 2 : 1));
       if (lightning) {
         battle.spent = (battle.spent || 0) + 1;
@@ -2342,10 +2392,12 @@
         battle.rounds++;
         battle.spent = 0;
         battle.trained = 0;
+        const lost = { from: started, built, best: battle.best || 0 };
+        battle.best = Math.max(lost.best, built);
         state.battles[level.id] = battle;
         earn(REWARD.bossTry);
         track('bossFight');
-        showCamp(index, REWARD.bossTry, true);
+        showCamp(index, REWARD.bossTry, lost);
         return;
       }
 

@@ -378,3 +378,34 @@ Finishing a level with two mistakes, one or none earns a badge. The best one is 
 - **Giant bosses** use only their chapter. The building round goes from short to long and ends on two of the longest words, which also give more time before the next attack.
 - Test: `node addons/integration.cjs bosswords`.
 - **Giant attack timers** were halved in v68: 13 seconds to build a word, 7 to tap a word, 16 for a sentence. Words over six blocks get proportionally longer. Each repair still adds 35%, and after the third the giant stops attacking.
+
+## His place in a level (`place.js`, v75)
+
+After every finished step, the level's task list, the step he is on, the blocks earned, the mistakes and whether the action break has run are kept in `state.places[levelId]`.
+
+- Entering that level again shows **Welcome back** with Keep going, Start over and Home. PLAY on the home screen says **Keep going!** and goes there first.
+- A hint or wrong try on the unfinished step still counts as a mistake after coming back, so leaving cannot make a level Perfect.
+- At most 6 levels, for 14 days. Cleared when the level is finished. If an update changes one of its sentences, the level starts again.
+- Checked in `parseBackup`, so it survives backup and restore.
+- Test: `node addons/integration.cjs place`.
+
+## After a lost boss fight (`SoClose` in `place.js`, v75)
+
+The screen leads with what he achieved: three words or fewer left (**So close!**), more words built than in any earlier try, or health taken off. Gold on the health bar is this fight's damage. It also says what gets easier next, offers up to three tricky words to hear, and has a **Rematch!** button. The help ladder is unchanged. `battle.best` is the most words built in one try. Test: `node addons/integration.cjs close`.
+
+## Giant special moves (`giantrules.js`, `giantrules.css`, v75)
+
+| Giant | Move | What he reads |
+|---|---|---|
+| sky | Lightning tennis | the word he hears, from three that look alike |
+| space | Three emperors | a sentence, and the word that fits |
+| rail | Armour plates | four words, two with the same spelling pattern or three parts |
+| depths | Healing crystals | builds short words; waiting heals the giant by 8 at most each turn |
+| neon | Scrambled blocks | a word with two blocks swapped |
+| wilds | Meteor lanes | a clue, and the word it describes |
+
+- The move fills one round and every third turn of the other two. The first time in a fight it gets a card and one turn with no attack.
+- Health, hearts, hits, power strikes, repairs, ids and saved fights are unchanged.
+- A move only asks the question. It gets `c` from `giant.js`, puts words in `c.area` and pictures in `c.prop` (the picture side), and ends in `c.hit()` or `c.wrong()`. `--n` on a prop runs from 0 to 1 as the attack charges. **New art replaces the emoji in `.gr-ball`, `.gr-plate`, `.gr-gems` and `.gr-rocks`; keep those class names.**
+- Voices: `giant.rule.<id>`, `camp.close`, `camp.best`.
+- Test: `node addons/giant-rules.cjs [rules|sky|space|rail|depths|neon|wilds|tall]`.

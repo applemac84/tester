@@ -23,6 +23,7 @@ In suggested order. Keep reading panels plain, still and high contrast, and leav
 - [ ] **Quests screen.** Still the original plain list, reached from the illustrated home screen. An expedition board would suit it. Keep the secret code box and daily gift.
 - [ ] **Story covers and backdrops for four Speed Reads worlds.** 32 covers made from emoji: `docs/reading/books3.webp` to `books6.webp` (1200x600, 4x2, story order). All four backdrops are borrowed from other screens. Silly Street first, then Block Party, Fact Finders and Crystal Cove. Preserve unlocks, history, narration and timing.
 - [ ] **Boss camp screen.** Shown after a lost fight with the original flat robot. Use the current Rivet with his skin and pet, in a friendly repair camp.
+- [ ] **Giant special moves:** the lightning ball, armour plate, healing crystals and meteors are emoji or plain shapes (`docs/giantrules.css`: `.gr-ball`, `.gr-plate`, `.gr-gems`, `.gr-rocks`). Keep the class names and keep them on the picture side.
 - [ ] **Level badges** in `docs/medals.js` are simple shapes. Keep Perfect, 1 and 2 easy to tell apart at small sizes.
 - [ ] **Block icon.** Many screens still show a brick emoji where the home screen and house use the gold block.
 
@@ -36,6 +37,7 @@ In suggested order. Keep reading panels plain, still and high contrast, and leav
 
 | Version | Work |
 |---|---|
+| v75 | Levels remember the step he was on. A lost boss fight shows how close he got, with a rematch button. Each giant villain has its own special move (`giantrules.js`). |
 | v74 | Entrance voices for the six giant villains. |
 | v73 | Cloud backup setup works straight after verifying the email, and shows which account is signed in. |
 | v72 | Six new giant villains and comic covers. Existing wins still count. Beat each villain again to collect a card in the Vault. [Entrance recording brief](docs/audio/GIANT-VOICES.md) |
