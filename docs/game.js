@@ -122,7 +122,7 @@
       if (q !== null && q !== undefined) check(obj(q) && records(q.quests) && q.quests.every(t => text(t.ev) && text(t.text)));
     }
     for (const r of Object.values(s.reads || {})) {
-      check(obj(r) && count(r.best) && records(r.runs) && r.runs.every(run => count(run.wpm) && count(run.miss) && Number.isFinite(run.t)));
+      check(obj(r) && count(r.best) && records(r.runs) && (r.kept === undefined || [0, 1, 2, 3].includes(r.kept)) && (r.first === undefined || count(r.first)) && r.runs.every(run => count(run.wpm) && count(run.miss) && Number.isFinite(run.t)));
     }
     for (const b of Object.values(s.battles || {})) {
       check(obj(b) && Number.isFinite(b.hp) && Array.isArray(b.tricky) && b.tricky.every(text) && (b.best === undefined || count(b.best)));
@@ -1149,7 +1149,7 @@
         h('button', { class: 'btn', onclick: () => result(seconds, missed) }, 'Show my score')));
     }
 
-    function result(seconds, missed) {
+    function result(seconds, missed, sure) {
       clear();
       const correct = words.length - missed.size;
       const wpm = Math.round(correct * 60 / Math.max(seconds, 1));
@@ -1166,6 +1166,19 @@
         return;
       }
       const rec = state.reads[story.id] || { best: 0, runs: [] };
+      const scores = window.StoryScore;
+      // Much faster than ever before: a grown-up says whose read it was
+      if (!sure && scores?.odd(rec, wpm)) {
+        if (worlds) worlds.theme(app, worlds.world(story), 'retry');
+        app.appendChild(h('div', { class: 'read-screen' },
+          h('h2', null, 'Wow, ' + wpm + ' words a minute!'),
+          h('p', { class: 'lead' }, 'Grown-up: ' + (rec.best ? 'his best was ' + rec.best + '. ' : '') + 'Did he read the whole story out loud?'),
+          h('div', { class: 'read-actions' },
+            h('button', { class: 'btn', onclick: () => result(seconds, missed, true) }, '✅ Yes, he read it all'),
+            h('button', { class: 'btn secondary', onclick: () => playRead(story, round) }, '🔁 Read it again'),
+            h('button', { class: 'btn secondary', onclick: showReads }, '👤 Someone else read it'))));
+        return;
+      }
       const prevBest = rec.best;
       // A new best needs at least 95% of the words right, so rushing never beats reading.
       // (The first score only sets the starting point.)
@@ -1174,15 +1187,18 @@
       const isBest = faster && (accurate || !prevBest);
       const rushed = faster && !isBest;
       const prior = worlds?.catalog(DATA, state, levelUnlocked);
+      const paid = scores?.pay(scores.count(rec) + 1) || { blocks: 4 };
+      if (scores) rec.first = scores.first(rec) ?? (rec.runs.length ? undefined : wpm);
       window.ReadWorlds?.remember(rec, words.length, wpm, missed.size);
       rec.runs.unshift({ t: Date.now(), wpm, sec: Math.round(seconds), miss: missed.size });
       rec.runs = rec.runs.slice(0, 20);
       rec.best = isBest ? wpm : prevBest;
       state.reads[story.id] = rec;
       missed.forEach((i) => { const k = norm(words[i]); if (k) { state.hints[k] = (state.hints[k] || 0) + 1; comeBack(k); } });
-      const gain = 4 + (isBest && prevBest ? 6 : 0);
-      earn(gain);
+      const gain = paid.blocks + (isBest && prevBest ? 6 : 0);
       if (isBest && prevBest) state.chests.wood++;
+      if (paid.silver) state.chests.silver++;
+      earn(gain);
       save();
       // The score is safe now. The first time through a story, three questions come before the result.
       if (!extras().storyQuiz?.(app, story, showResult)) showResult(null);
@@ -1198,7 +1214,7 @@
         const info = worlds.catalog(DATA, state, levelUnlocked);
         const w = worlds.world(story);
         worlds.finish({app, h, info, story, wpm, miss: missed.size, words: words.length, gain,
-          bonus: isBest && prevBest, isBest, prevBest, rushed, quiz: quizLine, ghost: ghost?.verdict(seconds),
+          bonus: isBest && prevBest, silver: paid.silver, isBest, prevBest, rushed, quiz: quizLine, ghost: ghost?.verdict(seconds),
           chart: extras().storyChart?.(story), newCup: prior.read[w] < 8 && info.read[w] === 8,
           again: round < total && h('button', {class:'btn', onclick:()=>playRead(story,round+1)}, 'Read again ('+(round+1)+' of 3)'),
           done: h('button', {class:'btn secondary', onclick:showReads}, 'Stories')});
@@ -1213,7 +1229,7 @@
         h('div', { class: 'lead' }, 'words per minute'),
         h('p', { class: 'lead' }, fmt(seconds) + ' · ' + missed.size + ' missed'),
         h('p', { class: 'lead' }, cmp),
-        h('p', { class: 'lead' }, '+' + gain + ' blocks' + (isBest && prevBest ? ' and a 📦 Wood Chest!' : '')),
+        h('p', { class: 'lead' }, '+' + gain + ' blocks' + (isBest && prevBest ? ' and a 📦 Wood Chest!' : '') + (paid.silver ? ' and a Silver Chest!' : '')),
         quizLine,
         ghost?.verdict(seconds) || '',
         extras().storyChart?.(story) || '',
@@ -1241,7 +1257,7 @@
   const RARITY_ORDER = ['common', 'rare', 'epic', 'legendary'];
   const CHESTS = {
     wood:   { name: 'Wood Chest',   color: '#a0642c', trim: '#ffd23f', odds: { common: 70, rare: 24, epic: 5, legendary: 1 }, blocks: [3, 8], from: 'Beat a boss or a story best' },
-    silver: { name: 'Silver Chest', color: '#9fb0c8', trim: '#f2f6ff', odds: { common: 45, rare: 38, epic: 14, legendary: 3 }, blocks: [8, 15], from: 'Finish all 3 daily quests' },
+    silver: { name: 'Silver Chest', color: '#9fb0c8', trim: '#f2f6ff', odds: { common: 45, rare: 38, epic: 14, legendary: 3 }, blocks: [8, 15], from: 'All 3 daily quests, or a story read 3 times' },
     gold:   { name: 'Gold Chest',   color: '#f2b51d', trim: '#fff3b0', odds: { common: 15, rare: 45, epic: 30, legendary: 10 }, blocks: [20, 40], from: 'Weekly quests and streaks' }
   };
   // Skin colours: head, head shadow, body, eyes, antenna
@@ -3075,12 +3091,27 @@
           h('td', null, window.Medals?.name(window.Medals.best(state, lv.id)) || '—'),
           h('td', null, String(state.bossWins[lv.id] || 0)), h('td', null, state.bossBest[lv.id] ? state.bossBest[lv.id] + 's' : '—')))));
 
-    const readRows = (DATA.stories || []).filter((s) => state.reads[s.id]);
+    const readRows = (DATA.stories || []).filter((s) => state.reads[s.id]?.runs.length);
+    // One chip per read. The ✕ takes out a read that was not his: one tap asks, the second removes it.
+    const readLine = (s) => {
+      const rec = state.reads[s.id], length = s.text.trim().split(/\s+/).length;
+      if (!rec.runs.length) return h('tr', null, h('td', null, s.title), h('td', { colspan: 3 }, 'No reads left.'));
+      const row = h('tr', null, h('td', null, s.title), h('td', null, String(window.StoryScore?.first(rec) ?? '—')), h('td', null, String(rec.best)),
+        h('td', { class: 'read-chips' }, rec.runs.slice(0, 6).reverse().map((r) => {
+          const x = h('button', { class: 'chip-x', 'aria-label': `Not his read: remove ${r.wpm} on ${fmt(r.t)}` }, '✕');
+          x.onclick = () => {
+            if (!x.dataset.ask) { x.dataset.ask = 1; x.textContent = 'Not his? Tap to remove'; return; }
+            if (window.StoryScore?.remove(rec, r.t, length)) { save(); row.replaceWith(readLine(s)); }
+          };
+          return h('span', { class: 'chip', title: fmt(r.t) }, String(r.wpm), window.StoryScore ? x : '');
+        })));
+      return row;
+    };
     const reads = h('div', { class: 'card' }, h('h3', null, 'Stories (words correct per minute)'),
       readRows.length ? h('table', null,
-        h('tr', null, h('th', null, 'Story'), h('th', null, 'Best'), h('th', null, 'Recent')),
-        readRows.map((s) => h('tr', null, h('td', null, s.title), h('td', null, String(state.reads[s.id].best)),
-          h('td', null, state.reads[s.id].runs.slice(0, 6).map((r) => r.wpm).reverse().join(' → '))))) : h('p', null, 'None yet.'));
+        h('tr', null, h('th', null, 'Story'), h('th', null, 'First read'), h('th', null, 'Best'), h('th', null, 'Last 6 reads')),
+        readRows.map(readLine)) : h('p', null, 'None yet.'),
+      readRows.length ? h('p', null, 'The first read shows how he handles new text. Later reads show what practice does. Tap ✕ if a read was not his; he keeps his stars.') : '');
 
     const hintRows = Object.entries(state.hints).sort((a, b) => b[1] - a[1]).slice(0, 20);
     const hints = h('div', { class: 'card' }, h('h3', null, 'Words that needed hints'),

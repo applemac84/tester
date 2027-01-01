@@ -42,7 +42,9 @@ window.ReadWorlds = (() => {
       // With a truncated history a faster lifetime record can predate this entire window.
       if (record?.best > best && runs.length === 20) improved = false;
     }
-    return { count, improved, stars: count >= 3 ? 2 + Number(improved) : Number(count > 0) };
+    // Each star counts on its own: one read, a beaten best, three reads
+    const stars = Number(count > 0) + Number(!!improved) + Number(count >= 3);
+    return { count, improved, stars: Math.max(stars, record?.kept || 0) };
   }
   function remember(record, length, wpm, miss) {
     if (!valid({ wpm })) return;
@@ -60,7 +62,7 @@ window.ReadWorlds = (() => {
     const total = list.reduce((sum, s) => sum + s.stars, 0);
     for (const entry of list) {
       entry.cost = entry.i * 2;
-      entry.open = unlocked(entry.story.minLevel) || entry.count > 0 || (entry.cost > 0 && total >= entry.cost);
+      entry.open = unlocked(entry.story.minLevel) || entry.count > 0 || entry.stars > 0 || (entry.cost > 0 && total >= entry.cost);
     }
     const read = groups.map((ids, i) => list.slice(i*8, i*8+8).filter(s => s.count > 0).length);
     return { list, total, read };
@@ -114,8 +116,8 @@ window.ReadWorlds = (() => {
       const dialog=h('dialog',{class:'sr-dialog','aria-label':'My reading progress'},
         button('dismiss','Close',dismiss,'×'),
         h('h2',null,'My story stars · '+total+' / '+stories.length*3),
-        h('div',{class:'sr-rules'},['Finish a timed read.','Read it 3 times, on any days.','Also beat a previous best with at least 95% correct.'].map((t,i)=>h('div',null,stars(h,i+1),t))),
-        h('p',null,'Story stars open stories early. Read all 8 in a world to win its cup and badge.'),
+        h('div',{class:'sr-rules'},['Finish a timed read.','Beat your best with at least 95% correct.','Read it 3 times, on any days.'].map(t=>h('div',null,h('span',{class:'sr-stars'},icon(h,'star')),t))),
+        h('p',null,'You can earn them in any order. Story stars open stories early. Read all 8 in a world to win its cup and badge.'),
         h('div',{class:'sr-awards'},worlds.map((w,i)=>h('div',{class:read[i]===8?'earned':''},
           h('div',{class:'sr-medal'},icon(h,w.symbol)),h('b',null,w.cup),summary(h,info,i),
           h('small',null,(read[i]===8?'Collected · ':'Win the ')+w.prize)))),
@@ -130,12 +132,13 @@ window.ReadWorlds = (() => {
       theme(app,w,'library');
       const hint = open ? (count ? 'Best '+best+' WPM · '+count+(count===1?' read':' reads') : story.text.split(/\s+/).length+' words')
         : 'Reach '+data.levels[story.minLevel].title+(entry.cost?' or earn '+entry.cost+' story stars':' in Adventure');
+      const next = window.StoryScore?.pay(count + 1);
       const start = () => { if(open)play(story); };
       const label=count?'Read again':'Read story';
       feature.replaceChildren(h('div',{class:'sr-box'},
         h('div',{class:'sr-cover'},art(h,i)),
         h('div',{class:'sr-copy'}, h('h2',null,story.title), stars(h,entry.stars),
-          h('div',{class:'sr-hint'},hint),
+          h('div',{class:'sr-hint'},hint, open && next && count < 3 ? h('div',{class:'sr-next'},'Next read: '+next.blocks+' 🧱'+(next.silver?' + Silver Chest':'')) : ''),
           open ? button('primary',label,start,label) : button('primary','Adventure',()=>{selected=null;adventure();},'Adventure'))));
       for(const card of shelf.children)card.setAttribute('aria-pressed',String(Number(card.dataset.index)===i));
     }
@@ -184,7 +187,7 @@ window.ReadWorlds = (() => {
     const marker=screen.querySelector('.ghost-icon');
     if(marker)marker.innerHTML='<svg viewBox="0 0 40 40"><path fill="#c6f9ff" stroke="#36a4ec" stroke-width="2" d="M4 35V19a16 16 0 1 1 32 0v16l-8-5-8 5-8-5Z"/><path stroke="#174982" stroke-width="4" stroke-linecap="round" d="M14 16v4m12-4v4"/></svg>';
   }
-  function finish({app,h,info,story,wpm,miss,words,gain,bonus,isBest,prevBest,rushed,quiz,ghost,chart,again,done,newCup}) {
+  function finish({app,h,info,story,wpm,miss,words,gain,bonus,silver,isBest,prevBest,rushed,quiz,ghost,chart,again,done,newCup}) {
     const w=world(story), entry=info.list[number(story)];
     const title=isBest && prevBest?'New best!':!prevBest?'First score!':rushed?'So fast!':'Great reading!';
     theme(app,w,'finish');
@@ -194,7 +197,7 @@ window.ReadWorlds = (() => {
       h('div',{class:'sr-accuracy'},Math.round((words-miss)*1000/words)/10+'% accuracy · '+miss+' missed'),
       rushed ? h('small', null, 'Get 95% of the words right to make it your new best') : !isBest && prevBest ? h('small', null, 'Best '+prevBest+' WPM') : '',
       quiz || '',
-      h('div',{class:'sr-reward'},'+'+gain+' blocks'+(bonus?'  +  Wood Chest':''),
+      h('div',{class:'sr-reward'},'+'+gain+' blocks'+(bonus?'  +  Wood Chest':'')+(silver?'  +  Silver Chest':''),
         newCup?h('div',null,icon(h,'cup'),' ',worlds[w].cup+' + '+worlds[w].prize):''),
       ghost || '',h('div',{class:'sr-actions'},again || '',done));
     done.textContent='Stories';

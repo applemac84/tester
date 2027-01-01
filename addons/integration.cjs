@@ -377,6 +377,62 @@ const want = name => !only || only.includes(name)
       console.log('Story questions, the 95% rule and true stories passed')
     }
 
+    // ---- Story scores: stars in any order, pay for the first three reads, fast reads, removing a read ----
+    if (want('scores')) {
+      const day = n => +daysAgo(n), seen = { right: 3, of: 3, t: day(3) }
+      const p = await open(save({ quiz: { lake: seen, rain: seen, snow: seen } }, 23))
+      const len = await p.evaluate(() => Object.fromEntries(window.GAME_DATA.stories.map(s => [s.title, s.text.trim().split(/\s+/).length])))
+      const readAt = async (title, wpm) => {
+        await p.evaluate(() => window.WordForge.showHome()); await p.click('.sky-link:has-text("Stories")', { force: true })
+        await p.click(`.story-card:has-text("${title}")`)
+        await p.evaluate(sec => { const now = Date.now, t = now(); Date.now = () => t; document.querySelector('.read-actions .btn:not(.secondary)').click()
+          Date.now = () => t + sec * 1000; document.querySelector('.read-actions .good-btn').click(); Date.now = now }, len[title] * 60 / wpm)
+        await p.click('text=Show my score')
+      }
+      const stars = () => p.locator('.sr-result .sr-star:not(.empty)').count(), bank = async () => (await p.read()).bank
+      let b = await bank()
+      await readAt('Lake Day', 70); assert.equal(await stars(), 1); assert.equal(await bank(), b + 10); b += 10
+      await readAt('Lake Day', 120); assert.equal(await stars(), 2)                            // his best beaten: a star at once
+      assert.match(await p.innerText('.sr-reward'), /\+21 blocks\s+\+\s+Wood Chest/); assert.equal(await bank(), b + 21); b += 21
+      await p.evaluate(() => window.WordForge.showHome()); await p.click('.sky-link:has-text("Stories")', { force: true })
+      assert.match(await p.innerText('.sr-next'), /20 .* \+ Silver Chest/)
+      await readAt('Lake Day', 110); assert.equal(await stars(), 3)
+      assert.match(await p.innerText('.sr-reward'), /\+20 blocks\s+\+\s+Silver Chest/); assert.equal((await p.read()).chests.silver, 1); b += 20
+      await readAt('Lake Day', 105); assert.equal(await bank(), b + 4); assert.equal((await p.read()).chests.silver, 1)
+      // Much faster than ever: ask first, and save nothing if it was someone else
+      const before = await p.read()
+      await readAt('Lake Day', 230); assert.match(await p.innerText('.read-screen'), /230 words a minute[\s\S]*his best was 120/)
+      assert.deepEqual((await p.read()).reads, before.reads)
+      for (const [width, height] of [[1194, 834], [834, 1194], [390, 844]]) { await p.setViewportSize({ width, height })
+        assert(await p.evaluate(() => [...document.querySelectorAll('.read-screen *')].every(e => { const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 })), 'Fast screen ' + width)
+        if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/fast' + width + '.png' }) }
+      await p.setViewportSize({ width: 1194, height: 834 })
+      await p.click('text=Someone else read it'); await p.waitForSelector('.sr-library'); assert.deepEqual((await p.read()).reads, before.reads)
+      await readAt('Lake Day', 230); await p.click('text=Yes, he read it all'); await p.waitForSelector('.big-score'); assert.equal((await p.read()).reads.lake.best, 230)
+      // A grown-up's read that got in: 3 stars, then taken out. Stars stay, the best and the ghost go back.
+      await p.evaluate(t => { window.WordForge.state.reads = { rain: { best: 240, readCount: 3, accurateBest: true, runs: [{ t: t + 2, wpm: 240, sec: 12, miss: 0 }, { t: t + 1, wpm: 110, sec: 25, miss: 0 }, { t, wpm: 75, sec: 39, miss: 0 }] },
+        snow: { best: 200, runs: [{ t, wpm: 200, sec: 15, miss: 0 }] } }; window.WordForge.save(); window.WordForge.showParent() }, day(3))
+      const row = t => p.locator('tr', { hasText: t }).last()
+      assert.match(await row('Rainy Porch').innerText(), /75\s+240/)
+      const x = row('Rainy Porch').locator('.chip-x').last(); await x.click(); assert.match(await x.innerText(), /Not his\?/); assert.equal((await p.read()).reads.rain.best, 240)
+      if (process.env.SHOTS) { await x.scrollIntoViewIfNeeded(); await p.screenshot({ path: process.env.SHOTS + '/reads.png' }) }
+      await x.click(); let s = await p.read()
+      assert.equal(s.reads.rain.best, 110); assert.equal(s.reads.rain.readCount, 2); assert.equal(s.reads.rain.runs[0].sec, 25); assert.equal(s.reads.rain.kept, 3)
+      assert.match(await row('Rainy Porch').innerText(), /75\s+110/)
+      const only = row('Snow Boat').locator('.chip-x'); await only.click(); await only.click(); assert.match(await row('Snow Boat').innerText(), /No reads left/)
+      await readAt('Rainy Porch', 112); assert.equal(await stars(), 3); assert.match(await p.innerText('.sr-result h2'), /New best/)
+      await readAt('Snow Boat', 80); s = await p.read(); assert.equal(s.reads.snow.best, 80); assert.equal(s.reads.snow.first, 80)
+      const rules = await p.evaluate(() => { const S = window.StoryScore, runs = (...w) => w.map((wpm, i) => ({ t: 100 - i, wpm, sec: 30, miss: 0 }))
+        const long = { best: 130, readCount: 30, accurateBest: true, first: 60, runs: runs(...Array(20).fill(100)) }; S.remove(long, 90, 50)
+        return [S.odd({ best: 71 }, 124), S.odd({ best: 77 }, 119), S.odd({ best: 119 }, 243), S.odd(null, 170), S.odd(null, 120), long.best, long.readCount, long.first, S.first({ readCount: 30, runs: runs(1, 2) }), S.first({ runs: runs(90, 70) })] })
+      assert.deepEqual(rules, [false, false, true, true, false, 130, 29, 60, null, 70])
+      const bad = await p.evaluate(raw => { const s = JSON.parse(raw), ok = k => { const x = structuredClone(s); Object.assign(x.reads.rain, k); try { window.testParse(JSON.stringify(x)); return true } catch { return false } }; return [ok({}), ok({ kept: 9 }), ok({ first: 'x' })] }, JSON.stringify(s))
+      assert.deepEqual(bad, [true, false, false])
+      await p.evaluate(() => window.WordForgeExtras.showReport()); assert.match(await p.innerText('.rp-paper'), /New stories and practised stories[\s\S]*Rainy Porch\s+75\s+112/)
+      await p.done()
+      console.log('Story scores passed')
+    }
+
     // ---- Michael, not the iPad voice, for word-part hints and Silly or Sensible words ----
     if (want('voice')) {
       const p = await open(save())

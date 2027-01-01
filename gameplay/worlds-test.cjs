@@ -16,12 +16,12 @@ const old = (...runs) => ({
 const stars = (...runs) => W.progress(old(...runs),40).stars;
 assert.equal(stars([251,0]),0);
 assert.equal(stars([250,0]),1);
-assert.equal(stars([50,0],[55,1]),1);
+assert.equal(stars([50,0],[55,1]),2); // a beaten best counts at once
 assert.equal(stars([50,0],[50,0],[50,0]),2);
 assert.equal(stars([50,0],[52,3],[51,0]),2);
 assert.equal(stars([50,0],[52,2],[51,4]),3);
 assert.equal(stars([50,0],[49,1],[53,undefined]),2);
-assert.equal(stars([50,0],[275,0],[51,0]),1);
+assert.equal(stars([50,0],[275,0],[51,0]),2);
 const rec=old([50,1],[53,0],[48,2]);
 for(let i=0;i<25;i++){
   W.remember(rec,40,49,6);

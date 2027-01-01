@@ -37,6 +37,7 @@ In suggested order. Keep reading panels plain, still and high contrast, and leav
 
 | Version | Work |
 |---|---|
+| v76 | Story stars count in any order, the first three reads of a story pay more, and a grown-up can remove a read that was not the player's. First reads and practised reads are reported apart. |
 | v75 | Levels remember the step he was on. A lost boss fight shows how close he got, with a rematch button. Each giant villain has its own special move (`giantrules.js`). |
 | v74 | Entrance voices for the six giant villains. |
 | v73 | Cloud backup setup works straight after verifying the email, and shows which account is signed in. |

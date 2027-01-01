@@ -25,6 +25,13 @@
     const acc = runs.filter((r) => words[r.story]).map((r) => 1 - (r.miss || 0) / words[r.story]);
     const avgAcc = acc.length ? acc.reduce((a, b) => a + b, 0) / acc.length : null;
 
+    // New text and practised text are different skills
+    const perStory = stories().filter((st) => s.reads[st.id]?.runs.length).map((st) => {
+      const r = s.reads[st.id], q = s.quiz?.[st.id];
+      return { title: st.title, t: r.runs[r.runs.length - 1].t, first: window.StoryScore?.first(r), best: r.best, reads: window.StoryScore?.count(r) || r.runs.length, quiz: q ? q.right + ' of ' + q.of : '–' };
+    }).sort((a, b) => b.t - a.t);
+    const firsts = perStory.filter((r) => r.first != null).slice(0, 5);
+
     // practice minutes, last 14 days
     const log = s.sessionLog || {};
     const last14 = [];
@@ -58,6 +65,7 @@
         h('div', { class: 'rp-sub' }, 'Word Forge practice game · report made ' + new Date().toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' }))),
       h('div', { class: 'rp-tiles' },
         tile(days.length ? String(Math.max(...runs.map((r) => r.wpm))) : '–', 'best words/min (timed stories)'),
+        firsts.length ? tile(String(Math.round(firsts.reduce((n, r) => n + r.first, 0) / firsts.length)), `words/min on new stories (last ${firsts.length})`) : '',
         tile(avgAcc == null ? '–' : pct(avgAcc), 'average accuracy (timed stories)'),
         tile(`${mins14} min`, `active reading, last 14 days (${daysPracticed14} days)`),
         tile(`${finished} / ${levels.length}`, 'phonics levels finished')),
@@ -67,6 +75,7 @@
           ? h('div', { class: 'rp-chart', html: C.lineChart(days.slice(-30), { theme: 'light', height: 200, label: 'Best words correct per minute each day' }) })
           : h('p', null, days.length ? 'One day of timed reading so far. The chart appears after a second day.' : 'No timed reading yet.'),
         h('p', { class: 'rp-note' }, 'Words correct per minute on short stories (about 40–150 words), read aloud at home. A parent starts and stops the timer and marks any misread words. Each story is read up to 3 times in a row (repeated reading). Stories vary in difficulty, so look at the trend rather than single scores. This is home practice, not a standardised measure.'),
+        perStory.length ? [h('h3', null, 'New stories and practised stories'), table(['Story', 'First read', 'Best', 'Reads', 'Questions right'], perStory.slice(0, 12).map((r) => [r.title, r.first ?? '–', r.reads > 1 ? r.best : '–', r.reads, r.quiz]))] : '',
         runs.length ? table(['Date', 'Story', 'Words/min', 'Missed', 'Time'],
           runs.slice(-8).reverse().map((r) => [new Date(r.t).toLocaleDateString(), titles[r.story] || r.story, r.wpm, r.miss || 0, Math.floor(r.sec / 60) + ':' + String(r.sec % 60).padStart(2, '0')])) : ''),
 

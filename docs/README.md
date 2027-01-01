@@ -409,3 +409,12 @@ The screen leads with what he achieved: three words or fewer left (**So close!**
 - A move only asks the question. It gets `c` from `giant.js`, puts words in `c.area` and pictures in `c.prop` (the picture side), and ends in `c.hit()` or `c.wrong()`. `--n` on a prop runs from 0 to 1 as the attack charges. **New art replaces the emoji in `.gr-ball`, `.gr-plate`, `.gr-gems` and `.gr-rocks`; keep those class names.**
 - Voices: `giant.rule.<id>`, `camp.close`, `camp.best`.
 - Test: `node addons/giant-rules.cjs [rules|sky|space|rail|depths|neon|wilds|tall]`.
+
+## Story scores (`storyscore.js`, v76)
+
+- **Stars** each count on their own, in any order: one timed read, a beaten best with at least 95% right, three reads.
+- **Pay:** 10, 15 and 20 blocks for the first three reads of a story, then 4. The third also earns a Silver Chest. A new best still adds 6 blocks and a Wood Chest, and the questions pay as before.
+- **Very fast reads:** 160 words a minute or more that is also half again as fast as his best (or a first read) asks a grown-up first. "Someone else read it" saves nothing. Over 250 is still refused.
+- **Removing a read:** the parent screen has a ✕ on each of the last six reads. Removing one puts back the best and the ghost. `record.kept` keeps the stars he had.
+- **First reads and practised reads** are shown apart on the parent screen and in the teacher report (`record.first`).
+- Test: `node addons/integration.cjs scores`.

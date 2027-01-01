@@ -106,7 +106,7 @@ const server=http.createServer((req,res)=>{
     assert.equal(after.reads.lake.runs[0].miss,1)
     assert.equal(after.reads.lake.readCount,3)
     assert.equal(after.reads.lake.accurateBest,true)
-    assert.equal(after.bank,522)
+    assert.equal(after.bank,538) // a third read pays 20, and a Silver Chest
     assert.equal(after.chests.wood,5)
     for(const field of ['owned','collection','battles','customField','pet','skin','aura'])assert.deepEqual(after[field],saved[field])
     assert.equal(await p.locator('.sr-result .sr-star:not(.empty)').count(),3)
