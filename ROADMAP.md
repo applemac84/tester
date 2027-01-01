@@ -36,6 +36,7 @@ In suggested order. Keep reading panels plain, still and high contrast, and leav
 
 | Version | Work |
 |---|---|
+| v74 | Entrance voices for the six giant villains. |
 | v73 | Cloud backup setup works straight after verifying the email, and shows which account is signed in. |
 | v72 | Six new giant villains and comic covers. Existing wins still count. Beat each villain again to collect a card in the Vault. [Entrance recording brief](docs/audio/GIANT-VOICES.md) |
 | v71 | 92 harder everyday words (said, which, enough, occasion, definitely) that turn up now and then and more often as the first 62 are learned. Everyday words that fit a level's pattern appear there first. |

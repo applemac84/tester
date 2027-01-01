@@ -1,6 +1,6 @@
 # Giant entrance recordings
 
-Add one recording per villain to audio/giant-audio.js using the exact new keys below. Keep the existing phase, repair and victory keys. The old giant.<id> introductions refer to retired villains. Use fresh filenames to avoid stale audio. The game plays the new key once on a fresh intro and skips it on resume. Test offline and bump the service worker version after inserting the recordings.
+Recorded in v74 with Kokoro voices (am_puck, bm_george, am_onyx, bm_lewis, am_liam, am_fenrir), each with its own pitch and effect. They replace the retired villains' lines. The game plays a line once on a fresh intro and skips it when a fight is resumed. To replace one, use a fresh filename in audio/giant-audio.js and bump the service worker version.
 
 | Key | Character and delivery | Line |
 | --- | --- | --- |
