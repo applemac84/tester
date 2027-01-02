@@ -6,7 +6,7 @@ Discoveries award trophies. Dragon colours are included with the dragon. Favouri
 
 ## Pet Cove
 
-With the moat built, press Pet Cove or tap the left island. Tap a plus to build and confirm the price. Each plot works with any house pet. Open Pets and choose a spot to move a pet, rename it or play again. Pick an occupied spot to swap residents. The dock automatically fills spare places. Three dock spots plus ten habitats can host thirteen pets at once. The dragon can visit while retaining its flight at HQ. Vault equipment is independent.
+With the moat built, press Pet Cove or tap the left island. Tap a plus to build and confirm the price. Each plot accepts any owned house or Vault pet, including armoured forms. Use the All, Vault, Armoured and House filters when selecting a resident. The game checks Vault ownership against the collection, and moving a pet costs no blocks or copies. A pet can stay with Rivet while living in one Cove spot. House IDs (p_frog) and Vault IDs (pet:frog) are distinct. Open Pets and choose a spot to move a pet, rename it or play again. Pick an occupied spot to swap residents. The dock automatically fills spare places. Three dock spots plus ten habitats can host thirteen pets at once. The dragon can visit while retaining its flight at HQ. Vault equipment is independent.
 
 The game stores validated assignments as `fortress.residents`, keyed by plot ID. Nicknames are device-only display text. Six flags use the best level results at 1, 5, 10, 20, 30 and 47 Perfect levels. The original crystal discovery still works. Prices live in the cove array in `docs/house.js`.
 

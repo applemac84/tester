@@ -636,7 +636,7 @@ function robot(){
  }
  b(0,-.18,.68,.23,.054,.04,ice,true);b(0,.87,0,.08,.54,.08,iron);b(0,1.17,0,.29,.29,.29,lemon,true);glow(0,1.17,0,gold,.77);
  if(loot){
-  const models=companions({batch,b,beam,glow,shade,turn:a=>new T.Quaternion().setFromAxisAngle(V(0,0,1),a)})
+  const models=companionModels()
   active=o;models.suit(loot.skin,lemon,suit)
   const orbit=models.aura(o,loot.aura)
   if(orbit)animate(o,orbit)
@@ -809,7 +809,7 @@ function show(k=''){
   if(state.building){
    const mine=parts.filter(i=>i.cat==='pets'&&has(i.id))
    html=html.replace('Dragon den','My pets · '+mine.length+' / 14')
-   html+='<div class="row summary"><button class="gold" data-do="cove">'+(has('moat')?'Visit Pet Cove':'Moat opens Pet Cove')+'</button><button class="small" data-do="section" data-i="Pets">All pets</button></div><h3>Dragon den</h3>'
+   html+='<div class="row summary"><button class="gold" data-do="cove">'+(has('moat')?'Visit Pet Cove':'Moat opens Pet Cove')+'</button><button class="small" data-do="section" data-i="Pets">House shop</button></div><h3>Dragon den</h3>'
   }
   if(!available('dragon'))html+='<p>Build your dragon first.</p><button class="gold" data-do="part" data-i="p_dragon">Dragon · '+byId.p_dragon.cost+' blocks</button>'
   else html+='<p>Choose a dragon. Tap it to fly!</p>'+shop('pet',pets)+'<div class="row" style="margin-top:.85rem"><span>'+pets[state.pet][0]+' is ready</span><button class="gold" data-do="fly">Take flight</button></div>'
@@ -862,6 +862,7 @@ panel.onclick=e=>{
  if(a==='cove'){visit(true);return}
  if(a==='site'){chooseSite(id);return}
  if(a==='playSite'){playSite(id);return}
+ if(a==='filterPets'){petPicker(panel.dataset.site,id);return}
  if(a==='move'){moveIn(panel.dataset.site,id);return}
  if(a==='name'){
    try{localStorage.setItem(nickKey+id,$('#nickname').value.trim().slice(0,16));note('Nickname saved on this device')}catch{note('This device could not save the name')}
@@ -1098,8 +1099,8 @@ function collected(cat){
  return parts.filter(it=>it.cat===cat&&collectible(it)&&has(it.id))
 }
 function exhibit(it,x,y,z,size,turn=0,guest=false){
- const model=batch(root,x,y,z)
- sculpt(it.id,b,beam)
+ const model=it.spec?companionModels().pet(root,x,y,z,it.spec,1):batch(root,x,y,z)
+ if(!it.spec)sculpt(it.id,b,beam)
  const bounds=new T.Box3()
  for(const data of builds.get(model).values()){
   const v=V()
@@ -1110,6 +1111,7 @@ function exhibit(it,x,y,z,size,turn=0,guest=false){
  for(const data of builds.get(model).values()){
   for(let j=0;j<data.p.length;j+=3){data.p[j]-=center.x;data.p[j+1]-=bounds.min.y;data.p[j+2]-=center.z}
  }
+ for(const child of model.children)child.position.sub(V(center.x,bounds.min.y,center.z))
  model.scale.setScalar(scale);model.rotation.y=turn
  if(guest)return model
  hit(model,'item:'+it.id,0,dim.y/2,0,max(dim.x,5),max(dim.y,5),max(dim.z,5))
@@ -1117,14 +1119,25 @@ function exhibit(it,x,y,z,size,turn=0,guest=false){
   animate(model,t=>{model.position.y=y+(it.cat==='sky'?.25:.12)*(1+sin(t*2+x));model.rotation.y=turn+.2*sin(t*1.8+z)})
  }
 }
-// Pet Cove uses only the house catalogue. Vault companions stay with Rivet.
+function companionModels(){
+ return companions({batch,b,beam,glow,shade,turn:a=>new T.Quaternion().setFromAxisAngle(V(0,0,1),a)})
+}
+// Only assignments travel back to the host. Vault and house IDs never overlap.
+function covePets(){
+ const vault=(state.vaultPets||[]).filter(p=>p.copies>0).map(spec=>({
+   id:'pet:'+spec.id,name:spec.name,icon:spec.icon,spec
+ }))
+ return [...parts.filter(it=>it.cat==='pets'&&has(it.id)),...vault]
+}
+function residentInfo(id){return covePets().find(it=>it.id===id)}
+
 function inhabitants(){
- const occupied={}
+ const occupied={},available=covePets()
  for(const [site,pet] of Object.entries(state.residents||{})){
-   if(plots[site]&&(site.startsWith('dock')||has(site))&&has(pet)&&byId[pet]?.cat==='pets'&&!Object.values(occupied).includes(pet))occupied[site]=pet
+   if(plots[site]&&(site.startsWith('dock')||has(site))&&available.some(it=>it.id===pet)&&!Object.values(occupied).includes(pet))occupied[site]=pet
  }
  for(const site of ['dock1','dock2','dock3']){
-   const pet=parts.find(p=>p.cat==='pets'&&has(p.id)&&!Object.values(occupied).includes(p.id))
+   const pet=available.find(p=>!Object.values(occupied).includes(p.id))
    if(!occupied[site]&&pet)occupied[site]=pet.id
  }
  return occupied
@@ -1169,7 +1182,21 @@ function coveScene(){
      return cycle<3.6?cycle/3.6:0
    }
    const size=site.startsWith('dock')?1.68:1.55
-   const pet=id==='p_dragon'?dragon(0,true):exhibit(byId[id],x,0,z,size,0,true)
+   const info=residentInfo(id),spec=info.spec
+   const pet=id==='p_dragon'?dragon(0,true):exhibit(info,x,0,z,spec?.base?size*1.13:size,0,true)
+   const flyer=spec&&['dragon','bee','owl','parrot','alien','star','falcon','phoenix','ptero','wyvern','griffin','drone'].includes(spec.base||spec.id)
+   if(moving&&spec?.rarity==='legendary'){
+     const stars=batch()
+     for(const a of [-1,1]){
+       spark(a*.74,.85,a*.28,.22,0xffdf62)
+       spark(a*.45,1.4,-a*.25,.15,0xfffbd5)
+     }
+     animate(stars,t=>{
+       stars.position.copy(pet.position)
+       stars.rotation.y=t*1.9+offset
+       stars.scale.setScalar(.85+.16*sin(4*t+offset))
+     })
+   }
    if(id==='p_dragon')pet.scale.setScalar(.38)
    hit(pet,'plot:'+site,0,.6/pet.scale.x,0,1.45/pet.scale.x,1.7/pet.scale.x,1.4/pet.scale.x)
    if(site==='c_pool'||site==='c_hero'||site==='c_dragon'){
@@ -1207,6 +1234,9 @@ function coveScene(){
    animate(pet,t=>{
      const u=progress(t),[dx,y,dz,roll]=pathFor(site,u)
      pet.position.set(x+dx,elevation(z)+y+.035*(1+sin(t*3+x)),z+dz)
+     if(moving&&flyer&&site!=='c_pool'&&site!=='c_beds'){
+       pet.position.y+=(.21+.14*sin(3*t+offset))*(1-sin(PI*u))
+     }
      pet.rotation.set(0,site==='c_reef'?PI*sin(u*PI):site==='c_pool'?.84*cos(u*TAU)*sin(u*PI):-.045*x+.14*sin(t*1.8+z),roll)
      if(volley&&players.includes(site)&&age(site)>3.6){
        const d=abs(pass(t)-players.indexOf(site))
@@ -1234,7 +1264,7 @@ function playSite(site){
  const pet=inhabitants()[site]
  if(!pet){chooseSite(site);return}
  focusSite(site);times[site]=now
- const name=nickname(pet)||byId[pet].name
+ const name=nickname(pet)||residentInfo(pet).name
  note(name+' · '+(byId[site]?.activity||'Dock jump!'))
  chime([523,659,784])
 }
@@ -1244,17 +1274,44 @@ function nickname(pet){
 function chooseSite(site){
  if(!plots[site]||!cove)return
  if(!site.startsWith('dock')&&!has(site)){section='Pet Cove';show('Build');purchase(site,false);return}
- const pet=inhabitants()[site],list=parts.filter(it=>it.cat==='pets'&&has(it.id))
+ const pet=inhabitants()[site]
  show('Cove')
  panel.innerHTML='<div class="row"><h2>'+siteName(site)+'</h2><button class="close" data-do="close" aria-label="Close">'+icon('close')+'</button></div>'+
  '<p>'+(byId[site]?.activity||'Tap to jump on the dock')+'</p>'+
  (pet?'<div class="row"><button class="gold" data-do="playSite" data-i="'+site+'">▶ Play</button><input id="nickname" aria-label="Pet nickname" maxlength="16" placeholder="Nickname"><button class="small" data-do="name" data-i="'+pet+'">Name</button></div><p class="hint">Nicknames stay on this device.</p>':'')+
- '<h3>Choose a pet to live here</h3><div class="parts">'+list.map(it=>item('move',it.id,it.name,it.id===pet?'Here':'Move here',it.id===pet,'<span class="symbol">'+it.icon+'</span>')).join('')+'</div>'+
+ '<div id="petPicker"></div>'+
  '<button class="small" data-do="section" data-i="Pets">Shop for pets</button>'
  panel.dataset.site=site
+ petPicker(site)
  if(pet)$('#nickname').value=nickname(pet)
 }
+function petPicker(site,filter='All'){
+ const homes=inhabitants(),all=covePets(),vault=all.filter(it=>it.spec)
+ const current=homes[site],buddy=state.vault?.pet?.id
+ const sorted=vault.sort((a,b)=>Number(b.spec.id===buddy)-Number(a.spec.id===buddy)||Number(!!b.spec.base)-Number(!!a.spec.base)||a.name.localeCompare(b.name))
+ const house=all.filter(it=>!it.spec)
+ const groups={All:[...sorted,...house],Vault:sorted,Armoured:sorted.filter(it=>it.spec.base),House:house}
+ const tabs=Object.entries(groups).filter(([,list])=>list.length).map(([name,list])=>
+   '<button class="small '+(filter===name?'chosen':'')+'" data-do="filterPets" data-i="'+name+'">'+name+' '+list.length+'</button>').join('')
+ const tiles=groups[filter].map(it=>{
+   const old=Object.keys(homes).find(k=>homes[k]===it.id)
+   const action=it.id===current?'Here':old?(current?'Swap · ':'From ')+siteName(old):'Move here'
+   const label=it.spec?.id===buddy?'With Rivet':it.spec?.rarity||'House'
+   const top='<span class="origin '+(it.spec?.rarity||'')+'">'+label+'</span><span class="symbol">'+it.icon+(it.spec?.base?' 👑':'')+'</span>'
+   return item('move',it.id,it.name,action,it.id===current,top)
+ }).join('')
+ const picker=$('#petPicker')
+ picker.innerHTML='<h3>Choose a pet for '+siteName(site)+'</h3>'+
+   (vault.length?'<div class="petTabs">'+tabs+'</div>':'')+
+   '<div class="parts petChoices">'+tiles+'</div>'
+ for(const tile of picker.querySelectorAll('[data-do=move]')){
+   const name=nickname(tile.dataset.i)
+   if(name)tile.querySelector('.symbol').nextSibling.textContent=name
+ }
+ if(filter!=='All')picker.scrollIntoView({block:'nearest'})
+}
 function moveIn(site,pet){
+ if(!plots[site]||!residentInfo(pet)||(!site.startsWith('dock')&&!has(site)))return
  const homes=inhabitants(),old=Object.keys(homes).find(k=>homes[k]===pet)
  if(old){if(homes[site])homes[old]=homes[site];else delete homes[old]}
  homes[site]=pet;state.residents=homes
@@ -1263,11 +1320,13 @@ function moveIn(site,pet){
 }
 function coveMenu(){
  const homes=inhabitants()
- return '<p>Choose a home to move or name a pet. Tap a pet on the island to play.</p><div class="parts homes">'+
+ const count=covePets().filter(p=>p.spec).length
+ return (count?'<p><strong>★ '+count+' Vault pets</strong> can move in for free. Your buddy stays with Rivet!</p>':'')+
+ '<p>Choose a home to move or name a pet. Tap a pet on the island to play.</p><div class="parts homes">'+
  Object.keys(plots).filter(s=>s.startsWith('dock')||has(s)).map(site=>{
- const it=byId[homes[site]]
+ const it=residentInfo(homes[site])
  return item('site',site,siteName(site),it?.name||'Move in',!!it,'<span class="symbol">'+(it?.icon||'＋')+'</span>')
- }).join('')+'</div><div class="row summary"><button class="gold" data-do="section" data-i="Pet Cove">Build habitats</button><button class="small" data-do="section" data-i="Pets">All pets</button></div>'
+ }).join('')+'</div><div class="row summary"><button class="gold" data-do="section" data-i="Pet Cove">Build habitats</button><button class="small" data-do="section" data-i="Pets">House shop</button></div>'
 }
 function remember(){outsideView={yaw,pitch,dist,point:aim.clone(),aspect:camera.aspect}}
 function restoreOutside(){

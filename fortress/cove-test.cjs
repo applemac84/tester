@@ -83,6 +83,36 @@ const demo=JSON.stringify({balance:99999,owned:all,building:true})
   await page.setViewportSize({width:834,height:1194});await shot('portrait')
   await tap('[data-nav=Crew]');await tap('[data-do=site][data-i=c_dragon]');await tap('[data-do=playSite]');await shot('dragon')
   await tap('[data-nav=HQ]');await frame.getByText('My House',{exact:true}).waitFor()
+  // A house frog and Vault frog have different identities. Both can move in.
+  const ownedPets={'pet:frog':3,'pet:evo_frog':1,'pet:drone':2,'pet:evo_kitten':1,'pet:kitten':3}
+  await seed({...original,owned:all,bank:820,earned:5400,pet:'evo_kitten',
+    collection:{...original.collection,...ownedPets},fortress:{residents:{c_pool:'p_frog'}}})
+  const beforePets=await saved()
+  await enter();await tap('#viewCove')
+  const choose=async site=>{await tap('[data-nav=Crew]');await tap('[data-do=site][data-i="'+site+'"]')}
+  await choose('c_tree')
+  assert.equal(await frame.locator('[data-do=move][data-i^="pet:"]').count(),5)
+  assert.equal(await frame.locator('[data-i="pet:shark"]').count(),0)
+  await tap('[data-i=Armoured]')
+  assert.equal(await frame.locator('[data-do=move]').count(),2)
+  await tap('[data-i="pet:evo_kitten"]')
+  await choose('c_reef');await tap('[data-i="pet:frog"]')
+  await choose('c_pool');await tap('[data-i="pet:evo_kitten"]')
+  const afterPets=await saved(),homes=afterPets.fortress.residents
+  assert.equal(homes.c_tree,'p_frog')
+  assert.equal(homes.c_pool,'pet:evo_kitten')
+  assert.equal(homes.c_reef,'pet:frog')
+  for(const key in beforePets)if(key!=='fortress')assert.deepEqual(afterPets[key],beforePets[key],key)
+  assert.deepEqual(await page.evaluate(k=>window.checkBackup(localStorage[k]).fortress.residents,mainKey),homes)
+  await page.reload();await enter();await tap('#viewCove')
+  assert.deepEqual((await saved()).fortress.residents,homes)
+  await page.evaluate(()=>{
+    const host=document.querySelector('.fortress-view').wordForgeHouse
+    const prefs=host.read()
+    host.change('preferences',null,{...prefs,residents:{...prefs.residents,c_hero:'pet:shark',c_feed:'pet:frog'}})
+  })
+  assert.deepEqual((await saved()).fortress.residents,homes)
+  console.log('PASS Vault pet swaps, separate IDs, equipped buddy, duplicate and unowned guard, reload and backup')
   assert.deepEqual(errors,[])
   console.log('Pet Cove shop, pool, placement, nickname, reload, ten habitats, dragon and return passed')
  }finally{await browser.close()}

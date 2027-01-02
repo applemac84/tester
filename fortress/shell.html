@@ -67,6 +67,14 @@ h2{font-size:1.4rem;margin:0;letter-spacing:-.035em}h3{font-size:.92rem;color:#b
 #hud.inCove .tile{border-color:#398da2;background:linear-gradient(#1f6278,#173b65)}
 #hud.inCove .tile.chosen{border-color:#87ffe4;background:#116257}
 #hud.inCove .tile.chosen b{color:#fff}
+.petTabs{display:flex;flex-wrap:wrap;gap:.35rem;position:sticky;top:-.9rem;z-index:2;background:#14284c;padding:.45rem 0}
+.petTabs .small{min-height:44px}
+.petChoices .origin{color:#b5eef2;text-transform:uppercase;font-size:.66rem;letter-spacing:.045em}
+.petChoices .origin.rare{color:#86dfff}.petChoices .origin.epic{color:#ffbafa}
+.petChoices .origin.legendary{color:#ffe065}
+.petChoices .tile{overflow-wrap:anywhere;gap:.15rem}
+#hud.inCove .petChoices .tile:has(.legendary){border-color:#efb946;background:linear-gradient(#644678,#382f62)}
+#hud.inCove .petChoices .tile.chosen{border-color:#87ffe4;background:#116257}
 #nickname{user-select:text;-webkit-user-select:text;min-width:0;width:48%;font-size:18px;border-radius:.6rem;padding:.5rem;border:2px solid #72eadb;color:var(--ink)}
 #note{pointer-events:none;z-index:5}
 @media(max-width:650px){#hud.inCove .parts{grid-template-columns:repeat(3,minmax(0,1fr))}#hud .views{top:calc(var(--edge) + 6.5rem)}}

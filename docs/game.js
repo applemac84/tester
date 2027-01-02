@@ -2945,6 +2945,7 @@
       owned: state.owned.slice(), balance: state.bank, equipped: { ...state.equipped },
       featured: { ...prefs.featured }, night: !!prefs.night,
       residents: { ...prefs.residents },
+      vaultPets: PETS.map(p => ({ ...p, copies: state.collection['pet:' + p.id] || 0 })),
       perfect: DATA.levels.filter(l => state.medals?.[l.id] === 0).length,
       wins: Array.isArray(prefs.wins) ? prefs.wins.slice() : [],
       pet: [0, 1, 2, 3].includes(prefs.dragon) ? prefs.dragon : 0
@@ -2977,7 +2978,8 @@
       for (const [site, pet] of Object.entries(preferences.residents || {})) {
         if (next.owned.includes('moat') && (/^dock[123]$/.test(site) ||
             (HOUSE.byId[site]?.cat === 'cove' && next.owned.includes(site))) &&
-            HOUSE.byId[pet]?.cat === 'pets' && next.owned.includes(pet) &&
+            ((HOUSE.byId[pet]?.cat === 'pets' && next.owned.includes(pet)) ||
+             (typeof pet === 'string' && pet.startsWith('pet:') && Object.hasOwn(PET_BY_ID, pet.slice(4)) && has(pet))) &&
             !Object.values(residents).includes(pet)) residents[site] = pet;
       }
       next.fortress = { ...state.fortress, featured, residents, night: !!preferences.night,
