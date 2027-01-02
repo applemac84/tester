@@ -36,7 +36,7 @@ Add the panel's id to `ready` in the script (and to `front` for a front layer), 
 | Panel | Look | Draw | Faces and key action | Keep clear for his pet | Words on top |
 | --- | --- | --- | --- | --- | --- |
 | 8a | living | The blue bag bursts open and wind blasts out in every direction. Rivet is blown backward, laughing. Leaves and buns break the frame. | x 8–42%, y 45–85% | no | Caption: Rivet opened the bag. All the wind came out at once!<br>SFX WHOOSH! |
-| 8b | classic | Buns rain down on the village. Skybreaker, flying happily, wears one bun on his top corner like a hat. | x 58–92%, y 45–85% | no | Caption: The windmill spun so fast that buns flew all over town. One landed on Skybreaker.<br>Skybreaker: Nice! A hat! |
+| 8b | classic | Buns rain down on the village. Skybreaker, flying happily, wears one bun on his top corner like a hat. | x 58–92%, y 45–85% | no | Caption: The windmill spun so fast that buns flew all over town. One landed on Skybreaker.<br>Skybreaker: Nice! Now I have a hat! |
 
 ### Ending: The Scary Helper
 | Panel | Look | Draw | Faces and key action | Keep clear for his pet | Words on top |

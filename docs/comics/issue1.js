@@ -64,7 +64,7 @@
     open: { name: 'The Big Whoosh', panels: [
       { id: '8a', look: 'living', side: 'left', text: [{ cap: 'Rivet opened the bag. All the wind came out at once!' }, { sfx: 'WHOOSH!' }],
         art: 'The blue bag bursts open and wind blasts out in every direction. Rivet is blown backward, laughing. Leaves and buns break the frame.', mock: [['rivet2', 40, 72, 58]] },
-      { id: '8b', look: 'classic', side: 'right', text: [{ cap: 'The windmill spun so fast that buns flew all over town. One landed on Skybreaker.' }, { who: 'Skybreaker', say: 'Nice! A hat!' }],
+      { id: '8b', look: 'classic', side: 'right', text: [{ cap: 'The windmill spun so fast that buns flew all over town. One landed on Skybreaker.' }, { who: 'Skybreaker', say: 'Nice! Now I have a hat!' }],
         art: 'Buns rain down on the village. Skybreaker, flying happily, wears one bun on his top corner like a hat.', mock: [['villain', 62, 80, 42], ['🍞', 64, 58, 14]] }] },
     job: { name: 'The Scary Helper', panels: [
       { id: '9a', look: 'classic', side: 'left', pet: [80, 86, 18], text: [{ who: 'Rivet', say: 'Come and help us! You can hold the bag and let out a little wind each day.' }],
