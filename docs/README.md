@@ -438,3 +438,14 @@ The screen leads with what he achieved: three words or fewer left (**So close!**
 - **Off switch:** parent screen, "A short story in each level".
 - **Shun or zhun** (`soundsort.js`): six -sion words to sort by sound. Always in the -sion level; in later levels only while `adapt.js` says one of the two sounds needs practice.
 - Test: `node addons/integration.cjs levelstory`.
+
+## Comics (`comics.js`, `comics.css`, `comics/issue1.js`, v80)
+
+- **Where:** parent screen, "Comics", opens the preview. "Show Comics in Stories" (`settings.comics`, off at first) puts a button in Stories for the player.
+- **Reading:** two panels a page, one at a time, no timer. Every word is live text and can be tapped. "Hear it" appears only once the whole page is out.
+- **Questions:** four, each about something he just read. A wrong pick brings a funny result to read, then he must look back at the page before choosing again.
+- **Endings:** two, neither wrong. First read 15 blocks plus 2 per question right first time, the other ending 10 once, a full reread 4. A full read counts as a story for quests and the daily path.
+- **Saved** in `state.comics[id]`: his step, reads, seconds, endings, first answers, words tapped, and pages turned faster than 300 words a minute.
+- **Pictures** are optional per panel (`ready`), with stand-ins until then. Brief: `comics/ISSUE-1-ART.md`.
+- **New issue:** copy `issue1.js`, load it in `index.html`, `sw.js` and `check-word-audio.cjs`, then record the missing words and lines.
+- Test: `node addons/integration.cjs comics`.

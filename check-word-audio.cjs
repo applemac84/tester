@@ -59,6 +59,21 @@ for (const word of [...window.Everyday.bank.map(w => w.replace(/[-|]/g, '')), ..
 // Story words can come back for review (review.js), so each needs a recording
 for (const word of window.WordReview.storyWords(window.GAME_DATA)) expected.add(word);
 
+// Comics: any word in a panel, a question or its funny result can be tapped
+require('./docs/comics/issue1.js');
+for (const c of window.COMICS) {
+  const texts = [...c.pages, ...Object.values(c.ends), c.last].flatMap(p => p.ask ? [p.q, ...Object.values(p.wrong)] : p.panels.flatMap(x => x.text.map(t => t.cap || t.say || '')));
+  for (const word of [...texts, c.choice.q].join(' ').toLowerCase().replace(/’/g, "'").match(/[a-z']+/g)) expected.add(word);
+}
+// "Hear it" needs a clip for every caption and bubble
+require('./docs/audio/comics-audio.js');
+for (const c of window.COMICS) for (const x of [...c.pages, ...Object.values(c.ends), c.last].flatMap(p => p.panels || [])) {
+  x.text.filter(t => !t.sfx).forEach((t, i) => {
+    const file = window.AUDIO_FILES[`comic.${c.no}.${x.id}.${i}`]?.[0];
+    assert(file && fs.statSync(path.join(__dirname, 'docs', file)).size > 4000, 'No comic clip: ' + x.id + ' ' + i);
+  });
+}
+
 const found = new Set();
 for (const pack of window.WORD_PACKS) {
   const bytes = fs.readFileSync(path.join(__dirname, 'docs', pack.file));

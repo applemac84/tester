@@ -1,6 +1,6 @@
 // Offline support. Bump VERSION whenever you edit any file (e.g. words.js)
 // so the iPad downloads the new copy next time it is online.
-const VERSION = 'word-forge-v79';
+const VERSION = 'word-forge-v80';
 const FILES = [
   './',
   'index.html', 'comic/panels.webp', 'comic/bangers.woff2',
@@ -15,6 +15,7 @@ const FILES = [
   'chapter4.js', 'audio/chapter4-audio.js', 'adventure/depths-map.webp', 'adventure/depths-bosses.webp', 'adventure/sub.webp', 'play/depths.webp',
   'chapter5.js', 'audio/chapter5-audio.js', 'adventure/neon-map.webp', 'adventure/neon-bosses.webp', 'adventure/kart.webp', 'play/neon.webp',
   'chapter6.js', 'audio/chapter6-audio.js', 'adventure/wilds-map.webp', 'adventure/wilds-bosses.webp', 'adventure/jeep.webp', 'play/wilds.webp',
+  'comics.js', 'comics.css', 'comics/issue1.js',
   'extras.js', 'extras.css', 'silly.js', 'dash.js', 'dash.css', 'action.js', 'action.css', 'arcade.js', 'arcade.css', 'giant.js', 'giant.css', 'giantrules.js', 'giantrules.css', 'giant/giants.webp', 'giant/issue.webp', 'giant/clues.webp', 'giant/covers.webp', 'audio/giant-audio.js', 'blocks.js', 'audio/blocks-audio.js', 'reading/books5.webp', 'sillystories.js', 'audio/silly-audio.js', 'reading/books6.webp', 'sky/arcade.svg', 'reads.js', 'reads.css', 'report.js', 'report.css', 'stories2.js', 'stories3.js', 'variety.js', 'questions.js', 'questions.css', 'audio/stories3-audio.js', 'audio/questions-audio.js', 'reading/books3.webp', 'facts.js', 'audio/facts-audio.js', 'reading/books4.webp',
   'action/run.webp', 'action/actors.webp', 'action/finish.svg', 'action/chomp.svg',
   'action/sky.webp', 'action/space.webp', 'action/forge.webp', 'action/depths.webp', 'action/neon.webp', 'action/wilds.webp',
@@ -39,7 +40,7 @@ const FILES = [
 importScripts('audio/manifest.js', 'audio/sentences.js', 'audio/chapter4-audio.js',
   'audio/chapter5-audio.js', 'audio/chapter6-audio.js',
   'audio/stories3-audio.js', 'audio/questions-audio.js', 'audio/facts-audio.js',
-  'audio/blocks-audio.js', 'audio/giant-audio.js', 'audio/silly-audio.js');
+  'audio/blocks-audio.js', 'audio/giant-audio.js', 'audio/silly-audio.js', 'audio/comics-audio.js');
 const AUDIO = Object.values(self.AUDIO_FILES).flat().concat(
   Object.values(self.SENTENCES).map(([file]) => file)
 );

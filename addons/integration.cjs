@@ -1076,6 +1076,64 @@ const want = name => !only || only.includes(name)
       console.log('Level stories and shun or zhun passed')
     }
 
+    // ---- Comics: a whole issue, both endings, wrong answers, leaving and coming back ----
+    if (want('comics')) {
+      const p = await open(save({ pet: 'kitten', settings: { adaptive: false, actionBreaks: false } }, 23))
+      const shot = async n => { if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/cx-' + n + '.png' }) }
+      const tap = async t => { await p.waitForTimeout(480); await p.locator('.cx-screen .btn:visible', { hasText: t }).first().click() }
+      const answer = async a => { if (await p.locator('.cx-map').count()) await p.locator(`.cx-spot[aria-label="${a}"]`).click(); else await p.locator('.cx-option').getByText(a, { exact: true }).click() }
+      const sizes = [[1194, 834], [834, 1194], [1024, 768], [768, 1024], [390, 844]]
+      // Every word inside its panel, no text on text, nothing cut off
+      const fits = name => p.evaluate(name => {
+        const bad = [], inside = (e, box) => { const r = e.getBoundingClientRect(), b = box.getBoundingClientRect(); return r.left >= b.left - 1 && r.right <= b.right + 1 && r.top >= b.top - 1 && r.bottom <= b.bottom + 1 }
+        document.querySelectorAll('.cx-panel').forEach(c => c.querySelectorAll('.w,.cx-say,.cx-cap').forEach(w => { if (!inside(w, c)) bad.push(c.dataset.panel + ' ' + w.textContent.slice(0, 20)) }))
+        const screen = document.querySelector('.cx-screen'); if (screen.scrollHeight > screen.clientHeight + 1) bad.push('scrolls ' + screen.scrollHeight)
+        document.querySelectorAll('.cx-board .w,.cx-option,.cx-spot,.cx-foot .btn').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && (r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.top < 0 || r.left < 0)) bad.push('off ' + e.textContent.slice(0, 20)) })
+        return bad.length ? [name, ...bad.slice(0, 4)] : null }, name)
+      const check = async n => { const bad = []; for (const [width, height] of sizes) { await p.setViewportSize({ width, height }); const r = await fits(n + ' ' + width); if (r) bad.push(r); if ([1194, 834, 390].includes(width)) await shot(n + '-' + width) } await p.setViewportSize({ width: 1194, height: 834 }); return bad }
+
+      const script = await p.evaluate(() => { const C = window.COMICS[0], n = s => s.trim().split(/\s+/).length, sum = ps => ps.reduce((a, x) => a + x.text.reduce((b, t) => b + n(t.cap || t.say || ''), 0), 0), main = C.pages.filter(x => x.panels).reduce((a, x) => a + sum(x.panels), 0)
+        const all = [...C.pages.filter(x => x.panels), ...Object.values(C.ends), C.last].flatMap(x => x.panels)
+        return { words: Object.values(C.ends).map(e => main + sum(e.panels) + sum(C.last.panels)), ids: new Set(all.map(x => x.id)).size === all.length, spec: all.every(x => x.art && ['left', 'right'].includes(x.side) && ['cinematic', 'classic', 'living'].includes(x.look)),
+          asks: C.pages.filter(x => x.ask).map(q => q.a.slice(1).every((_, i) => q.wrong[i + 1]) && !!C.pages.find(x => x.id === q.back)) } })
+      assert(script.words.every(n => n >= 200 && n <= 250), JSON.stringify(script)); assert(script.ids && script.spec); assert.deepEqual(script.asks, [true, true, true, true])
+      // Hidden from the player until a grown-up turns it on
+      await p.evaluate(() => window.WordForge.showReads()); assert.equal(await p.locator('.sr-comics').count(), 0)
+      await p.evaluate(() => window.WordForge.showParent()); await p.locator('#comics-card input').check({ force: true }); await p.evaluate(() => window.WordForge.showReads())
+      await p.locator('.sr-comics').click(); const off = await check('shelf'); const bank = (await p.read()).bank
+      await tap('Read it')
+      assert.equal(await p.locator('.cx-panel:visible').count(), 1); assert.equal(await p.getByText('Hear it').isVisible(), false)
+      await p.evaluate(() => { window.heard = []; window.WordForge.say = w => window.heard.push(w) })
+      let right = 0
+      const pages = async until => { for (;;) {
+        if (await p.locator(until).count()) return
+        if (await p.locator('.cx-page').count()) { const id = await p.locator('.cx-panel').first().getAttribute('data-panel'); while (await p.locator('.cx-panel.hidden').count()) await tap('Next'); off.push(...await check(id)); await tap('Turn the page') }
+      } }
+      await pages('.cx-ask'); off.push(...await check('q1'))
+      const q = await p.evaluate(() => window.COMICS[0].pages.filter(x => x.ask).map(x => x.a))
+      // A wrong pick: read what happened, no second guess, look back, then only the others are left
+      await answer(q[0][1]); await answer(q[0][0]); assert.equal(await p.locator('.cx-option.right').count(), 0); off.push(...await check('wrong'))
+      await tap('Look back'); assert.equal(await p.locator('.cx-panel:visible').count(), 2); await tap('Back to the question')
+      assert.equal(await p.locator('.cx-option.dim').count(), 1); await answer(q[0][0]); await tap('Keep reading')
+      await pages('.cx-ask'); off.push(...await check('map'))
+      // Leaving and coming back lands on the same step
+      await p.locator('.cx-home').click(); await tap('Keep reading'); assert.equal(await p.locator('.cx-map').count(), 1)
+      await answer(q[1][0]); await tap('Keep reading'); await pages('.cx-ask'); await answer(q[2][0]); await tap('Keep reading'); await pages('.cx-ask'); await answer(q[3][0]); await tap('Keep reading')
+      await p.waitForSelector('.cx-option.pick'); off.push(...await check('choice')); await p.locator('.cx-option.pick').first().click(); await pages('.cx-end'); off.push(...await check('end'))
+      let s = await p.read(), r = s.comics.string
+      assert.deepEqual([r.reads, r.ends, r.at, s.bank - bank, r.ans.q1.wrong, r.ans.q1.pick, r.ans.q2.wrong], [1, ['open'], 0, 15 + 3 * 2, 1, [q[0][1]], 0]); assert(r.secs > 0)
+      await tap('other ending'); assert.equal(await p.locator('.cx-option.pick small').count(), 1); await p.locator('.cx-option.pick').nth(1).click(); await pages('.cx-end')
+      s = await p.read(); assert.deepEqual([s.comics.string.reads, s.comics.string.ends, s.bank - bank], [1, ['open', 'job'], 31]); assert.equal(await p.getByText('other ending').count(), 0)
+      // Picking an ending again pays nothing; a word he taps is said and counted
+      await tap('Comics'); await tap('Pick an ending'); await p.locator('.cx-option.pick').first().click(); await p.waitForTimeout(100)
+      await p.locator('.cx-panel .w', { hasText: 'bag' }).first().click(); await pages('.cx-end'); s = await p.read(); assert.deepEqual([s.bank - bank, s.comics.string.reads, s.comics.string.taps.bag], [31, 1, 1])
+      await p.evaluate(() => window.WordForge.showParent()); const card = await p.innerText('#comics-card'); assert.match(card, /right first time: 3 of 4/); assert.match(card, /First picked: /); assert.match(card, /bag/)
+      const ok = await p.evaluate(raw => { const t = m => { try { window.testParse(JSON.stringify({ ...JSON.parse(raw), comics: m })); return true } catch { return false } }; const c = JSON.parse(raw).comics; return [t(c), t({ string: { ...c.string, ends: 5 } }), t({ string: { ...c.string, taps: { a: 'x' } } })] }, JSON.stringify(await p.read()))
+      assert.deepEqual(ok, [true, false, false]); assert.deepEqual(off, [], JSON.stringify(off))
+      await p.done()
+      console.log('Comics passed')
+    }
+
     // ---- Level badges: mistakes counted once per step, best kept, Perfect on the map ----
     if (want('medals')) {
       const p = await open(save({ settings: { adaptive: false, actionBreaks: false } }, 47))

@@ -101,7 +101,7 @@ window.ReadWorlds = (() => {
   }
   const summary = (h, info, i) => h('span', {class:'sr-count'}, icon(h,'cup'), info.read[i]+'/8');
   let selected = null;
-  function library({ app, h, state, data, unlocked, play, home, adventure, header }) {
+  function library({ app, h, state, data, unlocked, play, home, adventure, header, comics }) {
     const info = catalog(data, state, unlocked);
     const {list, total, read} = info;
     const suggest = items => items.filter(s=>s.count && s.stars<3).sort((a,b)=>b.last-a.last)[0]
@@ -161,6 +161,7 @@ window.ReadWorlds = (() => {
     const first=selected ?? suggest(list).i;
     app.append(h('div',{class:'sr-library'},
       h('header',null,button('homebtn','Home',()=>{selected=null;home();},icon(h,'home')),h('h1',null,'Stories'),
+        comics ? button('comics','Comics',()=>{selected=null;comics();},'Comics') : '',
         button('progress','My stars and charts',awards,icon(h,'star'),total+'/'+stories.length*3,icon(h,'chart'))),
       tabs,feature,shelf));
     openWorld(Math.floor(first/8),first);

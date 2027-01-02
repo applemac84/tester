@@ -95,7 +95,7 @@
     for (const key of ['completed','hints','collection','chests','bossWins']) {
       if (key in s) check(obj(s[key]) && Object.values(s[key]).every(count));
     }
-    for (const key of ['equipped','battles','comebacks','bossBest','reads','streak','giants','action','sessionLog','quiz','recent','session','arcade','path','silly','dash','review','adapt','everyday','custom','medals','places','minis']) {
+    for (const key of ['equipped','battles','comebacks','bossBest','reads','streak','giants','action','sessionLog','quiz','recent','session','arcade','path','silly','dash','review','adapt','everyday','custom','medals','places','minis','comics']) {
       if (key in s) check(obj(s[key]));
     }
     if ('stats' in s && window.Track) check(window.Track.valid(s.stats));
@@ -124,6 +124,10 @@
     }
     for (const r of Object.values(s.reads || {}).concat(Object.values(s.minis || {}))) {
       check(obj(r) && count(r.best) && records(r.runs) && (r.kept === undefined || [0, 1, 2, 3].includes(r.kept)) && (r.first === undefined || count(r.first)) && r.runs.every(run => count(run.wpm) && count(run.miss) && Number.isFinite(run.t)));
+    }
+    for (const c of Object.values(s.comics || {})) {
+      check(obj(c) && [c.at, c.reads, c.secs, c.quick].every(count) && Array.isArray(c.ends) && c.ends.every(text) && obj(c.ans) && obj(c.taps) && Object.values(c.taps).every(count));
+      check((c.end === undefined || text(c.end)) && Object.values(c.ans).every(a => obj(a) && count(a.wrong) && Array.isArray(a.pick) && a.pick.every(text)));
     }
     for (const b of Object.values(s.battles || {})) {
       check(obj(b) && Number.isFinite(b.hp) && Array.isArray(b.tricky) && b.tricky.every(text) && (b.best === undefined || count(b.best)));
@@ -1005,7 +1009,7 @@
     const stories = DATA.stories || [];
     if (readWorlds) {
       return readWorlds.library({ app, h, state, data: DATA, unlocked: levelUnlocked,
-        play: story => playRead(story, 1), home: showHome, adventure: showAdventure, header: extras().readsHeader });
+        play: story => playRead(story, 1), home: showHome, adventure: showAdventure, header: extras().readsHeader, comics: extras().comicsButton?.() });
     }
     const cards = stories.map((s) => {
       const open = levelUnlocked(s.minLevel);
@@ -3373,7 +3377,8 @@
     // a recorded line, or nothing: never the iPad voice
     sayLine: (key) => hasAudio(key) ? runPrompt(() => playLine(key, null)) : Promise.resolve(),
     beep, sfx, notify, earn, track, bankPill,
-    showHome, showQuests, showAdventure, showParent, playLevel,
+    showHome, showQuests, showAdventure, showParent, showReads, playLevel,
+    hush: interruptSpeech, pet: () => PET_BY_ID[state.pet],
     openChest: (type, exit) => showVault(type, exit || showHome),
     dayKey, weekKey, levels: DATA.levels, chests: CHESTS, items: () => ALL_ITEMS.map((i) => ({ id: i.id, name: i.name, rarity: i.rarity }))
   };
