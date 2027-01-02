@@ -29,7 +29,6 @@ In suggested order. Keep reading panels plain, still and high contrast, and leav
 
 ## Ideas to choose from
 
-- **Art for comic Issue #1** (`comics/ISSUE-1-ART.md`). When it is in, turn on "Show Comics in Stories" on the parent screen.
 - Plan the reading skills for Adventure chapters 7–9 before choosing worlds or level counts.
 - Consider reader ranks, pet names and family Speed Reads challenges separately.
 
@@ -37,6 +36,7 @@ In suggested order. Keep reading panels plain, still and high contrast, and leav
 
 | Version | Work |
 |---|---|
+| v81 | Illustrated **A String of Trouble** with a cover, village map and 19 panels across both endings. Parents can enable Show Comics in Stories. |
 | v80 | Comics reader and Issue #1, **A String of Trouble**, as a preview with stand-in pictures, opened from the parent screen. Script, questions, two endings, voices, saved place and a parent report are done. Art brief: [comics/ISSUE-1-ART.md](comics/ISSUE-1-ART.md) |
 | v79 | Level stories are put away during the question, never ask for an extra read after leaving, and come once on replays. The save now keeps each word that needed help with the blocks tried, shun/zhun mix-ups, and why a boss fight was lost. |
 | v78 | Vault companions can live in Pet Cove for free. House and Vault pets keep their separate identities, including evolved forms. |

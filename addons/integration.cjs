@@ -1090,7 +1090,17 @@ const want = name => !only || only.includes(name)
         const screen = document.querySelector('.cx-screen'); if (screen.scrollHeight > screen.clientHeight + 1) bad.push('scrolls ' + screen.scrollHeight)
         document.querySelectorAll('.cx-board .w,.cx-option,.cx-spot,.cx-foot .btn').forEach(e => { const r = e.getBoundingClientRect(); if (r.width && (r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.top < 0 || r.left < 0)) bad.push('off ' + e.textContent.slice(0, 20)) })
         return bad.length ? [name, ...bad.slice(0, 4)] : null }, name)
-      const check = async n => { const bad = []; for (const [width, height] of sizes) { await p.setViewportSize({ width, height }); const r = await fits(n + ' ' + width); if (r) bad.push(r); if ([1194, 834, 390].includes(width)) await shot(n + '-' + width) } await p.setViewportSize({ width: 1194, height: 834 }); return bad }
+      const check = async n => {
+        // Check the actual illustrated backgrounds before capturing the first layout.
+        await p.locator('.cx-art, .cx-cover, .cx-map').evaluateAll(els => Promise.all(els.map(async el => {
+          const url = getComputedStyle(el).backgroundImage.match(/url\("([^"]+)"\)/)?.[1]
+          if (el.classList.contains('mock') || !url) throw Error('Missing artwork on ' + el.className)
+          const img = new Image()
+          img.src = url
+          await img.decode()
+        })))
+        await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+        const bad = []; for (const [width, height] of sizes) { await p.setViewportSize({ width, height }); const r = await fits(n + ' ' + width); if (r) bad.push(r); if ([1194, 834, 390].includes(width)) await shot(n + '-' + width) } await p.setViewportSize({ width: 1194, height: 834 }); return bad }
 
       const script = await p.evaluate(() => { const C = window.COMICS[0], n = s => s.trim().split(/\s+/).length, sum = ps => ps.reduce((a, x) => a + x.text.reduce((b, t) => b + n(t.cap || t.say || ''), 0), 0), main = C.pages.filter(x => x.panels).reduce((a, x) => a + sum(x.panels), 0)
         const all = [...C.pages.filter(x => x.panels), ...Object.values(C.ends), C.last].flatMap(x => x.panels)

@@ -11,7 +11,7 @@
   A question's first answer is the right one. Each wrong one has a funny result to read.
 */
 (window.COMICS || (window.COMICS = [])).push({
-  id: 'string', no: 1, title: 'A String of Trouble', villain: 'Skybreaker', burst: '#e74822', ready: [], front: [],
+  id: 'string', no: 1, title: 'A String of Trouble', villain: 'Skybreaker', burst: '#e74822', ready: ['1a', '1b', '2a', '2b', '3a', '3b', '4a', '4b', '5a', '5b', '6a', '6b', '7a', '7b', '8a', '8b', '9a', '9b', '10a', 'cover', 'map1'], front: [],
   pages: [
     { id: 'p1', panels: [
       { id: '1a', look: 'cinematic', side: 'right', text: [{ cap: 'It was a sunny day in the Sky Kingdom. Then everything went dark.' }],

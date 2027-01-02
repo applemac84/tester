@@ -215,7 +215,7 @@
   X.comicsButton = () => WF.state.settings.comics ? () => shelf(WF.showReads) : null;
   const before = X.parentCards;
   X.parentCards = () => [...(before?.() || []), h('div', { class: 'card', id: 'comics-card' }, h('h3', null, 'Comics'),
-    h('p', null, 'Issue #1 is a working preview with stand-in pictures. When the real art is in, turn it on to put Comics inside Stories.'),
+    h('p', null, 'Issue #1 has two endings. Open the preview here or turn on Show Comics in Stories. The preview saves progress and awards blocks too.'),
     h('div', { class: 'row', style: 'justify-content:flex-start' }, btn('Open the preview', () => shelf(WF.showParent), 'btn small')),
     h('label', { class: 'toggle' }, h('span', null, 'Show Comics in Stories'),
       h('input', { type: 'checkbox', checked: WF.state.settings.comics ? 'checked' : false, onchange: (e) => { WF.state.settings.comics = e.target.checked; WF.save(); } })),
