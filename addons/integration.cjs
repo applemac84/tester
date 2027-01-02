@@ -976,9 +976,16 @@ const want = name => !only || only.includes(name)
       await p.waitForSelector('.boss-slots', { timeout: 9000 })
       for (let k = 0; k < 3; k++) await p.evaluate(() => { const need = window.bossWord.split(/[-|]/)[0]; [...document.querySelectorAll('.boss-area .tile:not(.used)')].find(x => x.textContent !== need).click() })
       await p.waitForSelector('text=Rematch!'); st = await p.read()
-      const f = st.stats.fights[0]; assert.deepEqual([st.stats.fights.length, f.id, f.won, f.try, f.built, f.hp, f.max], [1, 'a_e', false, 1, 0, 100, 100])
+      const f = st.stats.fights[0]; assert.deepEqual([st.stats.fights.length, f.id, f.won, f.try, f.built, f.hp, f.max, f.why, f.wrong], [1, 'a_e', false, 1, 0, 100, 100, 'strikes', 3])
+      // A wrong build and a hint are kept with the word and the blocks he tried
+      const built = await p.evaluate(async () => { const WF = window.WordForge, wait = ms => new Promise(r => setTimeout(r, ms)); WF.state.places = {}; WF.state.settings.everyday = false; WF.playLevel(0); document.querySelector('.overlay .btn')?.click()
+        const t = window.currentTask, need = t.word.split(/[-|]/), tile = c => [...document.querySelectorAll('.pool .tile:not(.used)')].find(x => x.textContent === c)
+        const bad = [...document.querySelectorAll('.pool .tile')].map(x => x.textContent).find(c => !need.includes(c)), put = [bad, ...need.slice(1)]
+        for (const c of put) tile(c).click(); await wait(900); [...document.querySelectorAll('.stage .btn')].find(b => b.textContent.includes('Hint')).click(); tile(need[0]).click(); for (let i = 0; i < 60 && !WF.state.stats.misses; i++) await wait(100)
+        const m = WF.state.stats.misses?.[0]; window.Track.miss(WF.state, 'sort', 'mansion', ['zhun']); return [m?.w === need.join(''), m?.k, m?.put[0] === put.join('-'), m?.put.length, m?.hints, window.Track.valid(WF.state.stats), window.Track.valid({ misses: [{ t: 1, w: 'x', k: 'forge', put: [5] }] })] })
+      assert.deepEqual(built, [true, 'forge', true, 1, 1, true, false])
       await p.evaluate(() => { const s = window.WordForge.state; for (let i = 0; i < 12; i++) { s.session = { ...s.session, day: window.WordForge.dayKey(), secs: i * 120 }; window.Track.step(s, window.WordForge.dayKey(), i % 2 ? 'signal' : 'forge', i < 9, 5000) } window.WordForge.save(); window.WordForge.showParent() })
-      const card = await p.innerText('#going'); assert.match(card, /0 of the last 1/); assert.match(card, /Sentences\s+6/); assert.match(card, new RegExp(`${wrong} for ${right}`)); assert.match(card, /0–10 min 100%/)
+      const card = await p.innerText('#going'); assert.match(card, /0 of the last 1/); assert.match(card, /Sentences\s+6/); assert.match(card, new RegExp(`${wrong} for ${right}`)); assert.match(card, /0–10 min \d+%/); assert.match(card, /1 used up the strikes/); assert.match(card, /help building: \w+ \(tried /); assert.match(card, /mansion \(said zhun\)/)
       if (process.env.SHOTS) { await p.setViewportSize({ width: 1194, height: 834 }); await p.locator('#going').screenshot({ path: process.env.SHOTS + '/going.png' }) }
       assert.deepEqual(await p.evaluate(raw => { const x = window.testParse(raw); return [x.stats.fights.length, x.log[0].chose] }, JSON.stringify(await p.read())), [1, st.log[0].chose])
       await p.done()
@@ -1009,11 +1016,21 @@ const want = name => !only || only.includes(name)
       await read(50); await p.locator('.level-story .w', { hasText: /^train/ }).first().click(); await tap('Next')
       let s = await p.read(); assert.deepEqual([s.minis.ai.runs[0].sec, s.minis.ai.runs[0].miss, s.minis.ai.first, s.minis.ai.best], [50, 1, Math.round((len - 1) / 50 * 60), Math.round((len - 1) / 50 * 60)]); assert(s.review.train)
       const story = await p.evaluate(() => window.MINI_STORIES.ai)
-      await p.locator('.option').getByText(story.a[1], { exact: true }).click(); await p.waitForSelector('text=Look back and find it')
+      // The story is put away for the question, and one tap brings it back
+      assert.equal(await p.locator('.level-story').isVisible(), false); await p.locator('.option').getByText(story.a[1], { exact: true }).click(); await p.waitForSelector('text=Look back and find it')
+      assert.equal(await p.locator('.look-back.glow').count(), 1); await p.locator('.look-back').click(); assert.equal(await p.locator('.level-story').isVisible(), true)
+      for (const [width, height] of [[1194, 834], [834, 1194], [1024, 768], [390, 844]]) { await p.setViewportSize({ width, height })
+        if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/look' + width + '.png' })
+        const off = await p.evaluate(() => { const c = document.querySelector('.stage').getBoundingClientRect(); return [...document.querySelectorAll('.stage .option,.stage .look-back,.level-story .w')].filter(e => { const r = e.getBoundingClientRect(); return r.bottom > Math.min(innerHeight, c.bottom) + 1 || r.top < c.top - 1 }).length })
+        assert.equal(off, 0, 'Look back fits ' + width) }
+      await p.setViewportSize({ width: 1194, height: 834 }); await p.locator('.look-back').click(); assert.equal(await p.locator('.level-story').isVisible(), false)
       await p.locator('.option').getByText(story.a[0], { exact: true }).click(); await p.waitForFunction(() => window.doneStory === 6)
       await run(2); assert.match(await p.innerText('.stage'), /Last time: 50 seconds/); await read(40); await tap('Next')
       assert.match(await p.innerText('.stage'), /New best!\s+50\s*→\s*40\s*seconds\s+10 seconds faster/); assert.equal(await p.locator('.sr-star:not(.empty)').count(), 2)
       await tap('Next'); assert.equal(await p.evaluate(() => window.doneStory), 10)
+      // Read twice: playing the level again brings one read, at the end, against his best time
+      const replay = await p.evaluate(() => { const WF = window.WordForge; WF.state.places = {}; const a = window.testPlan(3), b = window.testPlan(4); return [a, b].map(t => t.map((x, i) => x.type === 'story' ? [x.part, !!x.again, i === t.length - 1] : 0).filter(Boolean)) })
+      assert.deepEqual(replay, [[[2, true, true]], [[1, false, false], [2, false, true]]])
       await run(2); await read(45); await tap('Next'); assert.match(await p.innerText('.stage'), /Great reading!/); assert.equal(await p.locator('.sr-star:not(.empty)').count(), 3)
       await run(2); await read(Math.ceil(len / 240 * 60)); assert.match(await p.innerText('.stage'), /Did he read every word\?/); await tap('Read it again'); assert.equal((await p.read()).minis.ai.runs.length, 3)
       for (const [width, height] of [[1194, 834], [834, 1194], [1024, 768], [390, 844]]) { await p.setViewportSize({ width, height })
@@ -1023,6 +1040,21 @@ const want = name => !only || only.includes(name)
           window.WordForge.state.minis = was; return bad })
         assert.deepEqual(off, [], 'Story fits ' + width) }
       await p.setViewportSize({ width: 1194, height: 834 })
+      // Leaving at the question or the result never costs another read
+      const leave = await p.evaluate(async () => {
+        const WF = window.WordForge, out = [], text = () => document.querySelector('.stage').innerText, wait = ms => new Promise(r => setTimeout(r, ms)), press = t => [...document.querySelectorAll('.stage .btn')].find(b => b.textContent.includes(t)).click(), now = Date.now
+        const was = structuredClone(WF.state.minis)
+        for (const part of [1, 2]) {
+          WF.state.minis = {}; WF.state.places = {}; WF.showHome(); WF.playLevel(6); const made = window.testPlan(6), at = made.findIndex(t => t.type === 'story' && t.part === part)
+          window.LevelPlace.keep(WF.state, WF.levels[6], made, { done: at, earned: 0, mistakes: 0, action: true })
+          if (part === 2) WF.state.minis.oi = WF.state.minis[WF.levels[6].id] = { best: 60, runs: [{ t: 1, wpm: 60, sec: 60, miss: 0 }] }
+          const resume = () => { WF.showHome(); WF.playLevel(6); press('Keep going') }
+          resume(); press('Start reading'); await wait(650); Date.now = () => now.call(Date) + 49400; press('Done'); Date.now = now; press('Next')
+          const before = WF.state.minis[WF.levels[6].id].runs.length
+          const seen = text().split('\n')[0]; resume(); out.push([seen === text().split('\n')[0], !text().includes('Start reading'), WF.state.minis[WF.levels[6].id].runs.length === before, JSON.parse(localStorage['wordforge.v1']).places[WF.levels[6].id].tasks[at].read.sec])
+        }
+        WF.state.minis = was; WF.state.places = {}; WF.save(); return out })
+      assert.deepEqual(leave, [[true, true, true, 50], [true, true, true, 50]])
       // Parent screen, report, backup
       await p.evaluate(() => window.WordForge.showParent()); const row = p.locator('tr', { hasText: story.title }).last(); assert.match(await row.innerText(), new RegExp(Math.round((len - 1) / 50 * 60) + '\\s+' + Math.round(len / 40 * 60)))
       await row.locator('.chip-x').last().click(); await row.locator('.chip-x').last().click(); assert.equal((await p.read()).minis.ai.runs.length, 2)

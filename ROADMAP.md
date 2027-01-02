@@ -37,6 +37,7 @@ In suggested order. Keep reading panels plain, still and high contrast, and leav
 
 | Version | Work |
 |---|---|
+| v79 | Level stories are put away during the question, never ask for an extra read after leaving, and come once on replays. The save now keeps each word that needed help with the blocks tried, shun/zhun mix-ups, and why a boss fight was lost. |
 | v78 | Vault companions can live in Pet Cove for free. House and Vault pets keep their separate identities, including evolved forms. |
 | v77 | Every level has its own short story, read twice against his own time. A small "shun or zhun" step for -sion. After a wrong word in a sentence, Michael reads it back before the next choice. The parent screen shows first-try boss wins, right-first-time by kind of step, and sentence mix-ups. |
 | v76 | Story stars count in any order, the first three reads of a story pay more, and a grown-up can remove a read that was not the player's. First reads and practised reads are reported apart. |

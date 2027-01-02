@@ -1,7 +1,9 @@
 /*
   A SHORT STORY IN EVERY LEVEL (words in ministories.js). Part 1, early in the level: a
   timed first read, then one question. Part 2, the last step: read it again and try to beat
-  his own time. Scores live in state.minis[levelId], in the same shape as state.reads, so
+  his own time. Once he has read it twice, playing the level again brings only the last read,
+  against his best time. Leaving after a read never means reading it again (t.read).
+  Scores live in state.minis[levelId], in the same shape as state.reads, so
   the stars, "not his read" and first/practised speeds work the same way (storyscore.js).
   The words never move while he reads, and no clock runs on screen.
 */
@@ -12,9 +14,11 @@ window.LevelStory = (() => {
   const norm = (w) => w.toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '');
 
   // In place of one building word, one reading word and one creature, so a level gets no longer.
-  function place(tasks, level) {
+  const again = (state, level) => (window.StoryScore?.count(state.minis?.[level.id]) || 0) >= 2;
+  function place(tasks, level, known) {
     if (!get(level)) return;
-    const step = (part) => ({ type: 'story', part, level });
+    const step = (part) => ({ type: 'story', part, level, ...(known ? { again: true } : {}) });
+    if (known) return tasks.push(step(2));
     let at = Math.round(tasks.length * 0.3);
     const inChain = () => tasks[at]?.type === 'chain' && tasks[at - 1]?.type === 'chain'; // chains stay together
     const from = at;
@@ -28,7 +32,9 @@ window.LevelStory = (() => {
     const WF = window.WordForge, h = WF.h, level = t.level, s = get(level), length = count(s.t), S = window.StoryScore;
     const minis = WF.state.minis || (WF.state.minis = {});
     const words = s.t.split(/\s+/), solo = WF.state.settings.mode !== 'together';
-    const last = minis[level.id]?.runs[0];
+    // The time to beat: the read earlier in this level or, on a replay, his fastest careful one
+    const runs = minis[level.id]?.runs || [];
+    const last = t.again ? runs.filter((r) => r.miss * 20 <= length).sort((a, b) => a.sec - b.sec)[0] || runs[0] : runs[0];
     const show = (...kids) => { stage.replaceChildren(...kids); o.style(stage); };
     const btn = (text, onclick, cls = 'btn') => h('button', { class: cls, onclick }, text);
     const secs = (n) => n + (n === 1 ? ' second' : ' seconds');
@@ -38,7 +44,7 @@ window.LevelStory = (() => {
       let t0 = 0, busy = false;
       const spans = words.map((w) => h('span', { class: 'w', onclick: () => { if (!t0) WF.say(norm(w) || w); } }, w));
       const prompt = h('div', { class: 'prompt' }, s.title);
-      const tip = h('div', { class: 'prompt tap-note' }, note || (t.part === 2 && last ? 'Last time: ' + secs(last.sec) + '. Can you beat it?' : 'Stuck on a word? Tap it before you start.'));
+      const tip = h('div', { class: 'prompt tap-note' }, note || (t.part === 2 && last ? (t.again ? 'Your best: ' : 'Last time: ') + secs(last.sec) + '. Can you beat it?' : 'Stuck on a word? Tap it before you start.'));
       const go = btn('▶ Start reading', () => {
         if (busy) return;
         if (!t0) { t0 = Date.now(); o.quiet(); WF.beep('pop'); go.textContent = '✅ Done!'; tip.textContent = 'Read it out loud'; busy = true; setTimeout(() => { busy = false; }, 600); return; }
@@ -67,33 +73,48 @@ window.LevelStory = (() => {
       rec.runs = [{ t: Date.now(), wpm, sec, miss: missed.size }, ...rec.runs].slice(0, 20);
       for (const i of missed) o.back(norm(words[i]));
       extra = (BLOCKS[n - 1] || AGAIN) + (best ? BEST : 0);
+      t.read = { extra, sec, best, ...(last ? { was: last.sec } : {}) };
+      o.keep?.(); // the read is done, even if he leaves now
       WF.save();
       if (t.part === 1) return ask();
-      const faster = last ? last.sec - sec : 0;
-      WF.beep(best || faster > 0 ? 'win' : 'good');
-      show(h('div', { class: 'prompt' }, best ? 'New best!' : faster > 0 ? 'You beat your last time!' : 'Great reading!'),
-        h('div', { class: 'story-times' }, last ? [h('span', null, String(last.sec)), h('i', null, '→')] : '', h('b', null, String(sec)), h('small', null, 'seconds')),
-        W ? W.stars(h, W.progress(rec, length).stars) : '',
-        h('div', { class: 'prompt tap-note' }, faster > 0 ? secs(faster) + ' faster than last time.' : 'Reading it again makes every word easier.'),
+      WF.beep(best || sec < last?.sec ? 'win' : 'good');
+      scored(t.read);
+    }
+
+    function scored({ sec, was, best }) {
+      const faster = was ? was - sec : 0, rec = minis[level.id], W = window.ReadWorlds;
+      show(h('div', { class: 'prompt' }, best ? 'New best!' : faster > 0 ? (t.again ? 'You beat your best time!' : 'You beat your last time!') : 'Great reading!'),
+        h('div', { class: 'story-times' }, was ? [h('span', null, String(was)), h('i', null, '→')] : '', h('b', null, String(sec)), h('small', null, 'seconds')),
+        W && rec ? W.stars(h, W.progress(rec, length).stars) : '',
+        h('div', { class: 'prompt tap-note' }, faster > 0 ? secs(faster) + (t.again ? ' faster than before.' : ' faster than last time.') : 'Reading it again makes every word easier.'),
         btn('Next', () => done(extra)));
     }
 
     function ask() {
       let locked = false;
       const fb = h('div', { class: 'feedback' });
-      show(h('div', { class: 'prompt' }, 'What did you find out?'), h('div', { class: 'sentence level-story' }, words.map((w) => h('span', { class: 'w', onclick: () => WF.say(norm(w) || w) }, w))),
+      // The story is put away, so he answers from what he remembers. One tap brings it back.
+      const text = h('div', { class: 'sentence level-story', hidden: 'hidden' }, words.map((w) => h('span', { class: 'w', onclick: () => WF.say(norm(w) || w) }, w)));
+      const look = h('button', { class: 'btn secondary small look-back', onclick: () => {
+        text.hidden = !text.hidden; look.classList.remove('glow'); look.textContent = text.hidden ? '👀 Look back' : '🙈 Hide the story';
+        WF.beep('pop'); o.style(stage);
+      } }, '👀 Look back');
+      show(h('div', { class: 'prompt' }, 'What did you find out?'), text,
         h('div', { class: 'sentence passage-q' }, s.q.split(/\s+/).map((w) => h('span', { class: 'w', onclick: () => WF.say(norm(w) || w) }, w))),
         h('div', { class: 'options' }, s.a.map((a) => [Math.random(), a]).sort((x, y) => x[0] - y[0]).map(([, a]) => {
           const b = h('button', { class: 'option' }, a);
           b.onclick = () => {
             if (locked || b.classList.contains('dim')) return;
             if (a === s.a[0]) { locked = true; b.classList.add('right'); WF.beep('good'); fb.className = 'feedback good'; fb.textContent = 'You got it!'; setTimeout(() => { if (stage.isConnected) done(extra); }, 700); return; }
-            o.slip(); WF.beep('bad'); b.classList.add('shake', 'dim'); fb.className = 'feedback warn'; fb.textContent = 'Look back and find it.';
+            o.slip(); WF.beep('bad'); b.classList.add('shake', 'dim'); fb.className = 'feedback warn'; fb.textContent = text.hidden ? 'Look back and find it.' : 'Not that one. Find it in the story.';
+            if (text.hidden) look.classList.add('glow');
           };
           return b;
-        })), fb);
+        })), h('div', { class: 'row' }, look), fb);
     }
-    start();
+    if (!t.read) return start();
+    extra = t.read.extra; // he left after reading: carry on from there
+    if (t.part === 1) ask(); else scored(t.read);
   }
-  return { get, place, run, count };
+  return { get, place, run, count, again };
 })();

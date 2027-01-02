@@ -424,7 +424,7 @@ The screen leads with what he achieved: three words or fewer left (**So close!**
 - **Wrong pick in a sentence:** his word goes into the sentence, the other choices lock, and Michael reads it back. Then he can choose again. The right word joins the review list. Sound-alikes (knight/night) get a spelling prompt with no audio, since they sound right.
 - **Recordings:** 397 clips in `audio/tries-index.js` (keys `try: <sentence>`), 32 kbps packs. After editing a sentence or its choices, `node check-word-audio.cjs` lists what is missing.
 - **Which wrong answer** is saved as `chose` in the log. `heard` (microphone text and typed spellings) is still removed from cloud backups.
-- **Counts** in `state.stats`: steps, right first time and seconds by kind and by minutes already read that day (90 days), and the last 120 boss fights with health left and try number. Shown as "How it's going" on the parent screen.
+- **Counts** in `state.stats`: steps, right first time and seconds by kind and by minutes already read that day (90 days), the last 120 boss fights with health left, try number and why it was lost (time or strikes), and the last 200 words he needed help to build or sort, with the blocks he tried. Typed spellings stay out of it. Shown as "How it's going" on the parent screen.
 - Test: `node addons/integration.cjs pause`.
 
 ## A short story in every level (`levelstory.js`, `ministories.js`, v77)
@@ -432,6 +432,9 @@ The screen leads with what he achieved: three words or fewer left (**So close!**
 - **Each of the 47 levels has its own story** of about 50-65 words, using that level's spelling pattern. It takes the place of one building word, one reading word and one creature.
 - **Read twice:** a timed first read about a third of the way in, then one question. The last step before the boss is a second read against his own last time. No clock shows, and the words stay still.
 - **Scores** are in `state.minis`, in the same shape as `state.reads`, with the same stars, missed words, fast-read question and ✕ on the parent screen. First three reads pay 6 blocks, later ones 2, a new best 4 more.
-- **Off switch:** parent screen, "A short story in each level, read twice".
+- **For the question** the story is put away; "Look back" brings it back (v79).
+- **Leaving** after a read never costs another one: the task keeps `read`, and `once.keep` in game.js saves it.
+- **Replays:** after two reads, the level has one read, as its last step, against his best time.
+- **Off switch:** parent screen, "A short story in each level".
 - **Shun or zhun** (`soundsort.js`): six -sion words to sort by sound. Always in the -sion level; in later levels only while `adapt.js` says one of the two sounds needs practice.
 - Test: `node addons/integration.cjs levelstory`.

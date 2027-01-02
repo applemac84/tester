@@ -208,6 +208,8 @@
 /* A short story in every level (levelstory.js) */
 [data-theme] .stage[data-kind=story]{gap:calc(1.9 * var(--u));padding:calc(2 * var(--u)) calc(3 * var(--u))}
 [data-theme] .sentence.level-story{font-size:calc(4 * var(--u));line-height:1.42;text-align:left;justify-content:flex-start;gap:0 .3em;max-width:min(94%,calc(110 * var(--u)))}
+[data-theme] .level-story[hidden]{display:none}
+[data-theme] .look-back.glow{outline:4px solid #ffdc36;outline-offset:3px}
 [data-theme] .level-story .miss{background:#ffd166;color:#14213d;border-radius:.2em}
 [data-theme] .stage[data-kind=story] .tap-note{font-size:calc(2.7 * var(--u));color:#ffe58a;min-height:1.3em}
 [data-theme] .stage[data-kind=story] .btn{font-size:calc(3.4 * var(--u))}

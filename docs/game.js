@@ -199,9 +199,12 @@
   let taskHinted = false;   // did the current task use a hint?
   let taskRetried = false;  // did a grown-up ask him to try the word again?
   let taskWrong = 0;        // wrong builds of the current word
+  let taskTried = [];       // the wrong blocks he put in, one entry per try (track.js)
+  let taskHints = 0;        // hints taken on the current word
   const comeBack = (word) => window.WordReview?.miss(state, word, dayKey()); // spaced review (review.js)
   function addHint(word) {
     taskHinted = true;
+    taskHints++;
     if (!word) return;
     state.hints[word] = (state.hints[word] || 0) + 1;
     comeBack(word);
@@ -1986,7 +1989,8 @@
       const hard = lv.forge.filter((w) => helped(w) && !window.WordReview?.learned(state, wordOf(w)));
       buildWords.push(hard.length && Math.random() < 0.5 ? pick(hard, 1)[0] : pick(lv.forge, 1)[0]);
     } else buildWords.push(pool[nBuild + nRead] || pool[0]);
-    const creatures = freshFirst(level.creatures, last.creatures).slice(0, 2 - story);
+    const known = story && window.LevelStory.again(state, level); // read twice already: one read, at the end
+    const creatures = freshFirst(level.creatures, last.creatures).slice(0, 2 - (known ? 0 : story));
     const signals = freshFirst(level.signals, last.signals, (s) => s.text).slice(0, 2);
     memo[level.id] = { words: buildWords.concat(readWords), chain: chain ? chain.join() : null, creatures, signals: signals.map((s) => s.text), passage: last.passage };
     save();
@@ -2023,7 +2027,7 @@
         tasks.splice(i, 0, t);
       });
     }
-    if (story) window.LevelStory.place(tasks, level);
+    if (story) window.LevelStory.place(tasks, level, known);
     if (state.settings.adaptive !== false) window.SoundSort?.place(tasks, state, DATA.levels, index);
     return tasks;
   }
@@ -2100,7 +2104,7 @@
       const built = t.spell?.find((w) => state.everyday?.[w]?.b && state.everyday[w].last === dayKey() && !state.everyday[w].m);
       if (built) t = { type: 'memory', word: window.Everyday.rawFor(state, built), level, everyday: true };
       taskHinted = false; taskRetried = slip; slip = false;
-      taskWrong = 0;
+      taskWrong = 0; taskTried = []; taskHints = 0;
       stage.dataset.step = done;
       const began = Date.now();
       stage.dataset.kind = t.type;
@@ -2116,11 +2120,13 @@
         const clean = !taskHinted && !taskRetried && !taskWrong;
         if (!clean) mistakes++;
         window.Track?.step(state, dayKey(), t.type, clean, Date.now() - began);
+        if (['forge', 'memory', 'chain'].includes(t.type) && (taskWrong || taskHints)) window.Track?.miss(state, t.type, wordOf(t.word), taskTried, taskHints);
         if (t.everyday || t.type === 'memory') window.Everyday.done(state, wordOf(t.word), t.type, clean, dayKey());
         else if (tried && !t.plain && !(t.back && window.Everyday?.has(state, tried.replace(/[-|]/g, '')))) window.Adapt?.record(state, tried, level, clean, !['read', 'creature'].includes(t.type));
         track([{ forge: 'build', memory: 'build', chain: 'build', read: 'read', passage: 'read', creature: 'creature', signal: 'signal', story: 'read', sort: 'read' }[t.type]].concat(taskHinted ? [] : ['clean']));
         advance(typeof extra === 'number' ? extra : 0);
       };
+      once.keep = () => keepPlace(done, taskHinted || taskRetried ? { slip: true } : {}); // what this step has done so far
       ({ forge: taskForge, chain: taskChain, read: taskRead, creature: taskCreature, signal: taskSignal, passage: taskPassage, memory: taskMemory, story: taskStory, sort: taskSort })[t.type](stage, t, once);
       chapterPlay?.styleTask(stage);
     };
@@ -2307,7 +2313,7 @@
           if (Math.ceil(hp) > before) floatText('+1', 'heal');
         }
         draw();
-        if (timeLeft <= 0 && !over) end(false);
+        if (timeLeft <= 0 && !over) end(false, 'time');
       }, 100);
     })();
 
@@ -2350,7 +2356,7 @@
             if (shield) { shield = false; floatText('🛡️', 'heal'); }
             else strikes++;
             draw();
-            if (strikes >= BOSS.strikes) end(false);
+            if (strikes >= BOSS.strikes) end(false, 'strikes');
             else say(word);
           }
         };
@@ -2405,7 +2411,7 @@
       nextWord();
     }
 
-    function end(won) {
+    function end(won, why) {
       if (over) return;
       over = true;
       stopBossTimer();
@@ -2415,7 +2421,7 @@
         battle.rounds++;
         battle.spent = 0;
         battle.trained = 0;
-        window.Track?.fight(state, { id: level.id, won: false, try: battle.rounds, built, hp: Math.ceil(hp), max: maxHp, secs: Math.round(duration - Math.max(0, timeLeft)) });
+        window.Track?.fight(state, { id: level.id, won: false, why, wrong: strikes, try: battle.rounds, built, hp: Math.ceil(hp), max: maxHp, secs: Math.round(duration - Math.max(0, timeLeft)) });
         const lost = { from: started, built, best: battle.best || 0 };
         battle.best = Math.max(lost.best, built);
         state.battles[level.id] = battle;
@@ -2427,7 +2433,7 @@
 
       delete state.battles[level.id];
       const secs = Math.round(duration - Math.max(0, timeLeft));
-      window.Track?.fight(state, { id: level.id, won: true, try: (battle.rounds || 0) + 1, built, hp: 0, max: maxHp, secs });
+      window.Track?.fight(state, { id: level.id, won: true, wrong: strikes, try: (battle.rounds || 0) + 1, built, hp: 0, max: maxHp, secs });
       const best = !assisted && (!state.bossBest[level.id] || secs < state.bossBest[level.id]);
       if (best) state.bossBest[level.id] = secs;
       state.bossWins[level.id] = (state.bossWins[level.id] || 0) + 1;
@@ -2582,6 +2588,7 @@
       } else {
         beep('bad');
         // A second wrong build means the word needed help, hint or not (review.js)
+        taskTried.push(slots.join('-'));
         if (++taskWrong === 2) { comeBack(o.word); save(); }
         slots.forEach((c, i) => { if (c !== o.target[i]) slotRow.children[i].classList.add('wrong'); });
         fb.className = 'feedback warn'; fb.textContent = 'Close! Fix the red blocks.';
@@ -2886,12 +2893,12 @@
 
   // ---------- Task: the level's short story, read twice (levelstory.js) ----------
   function taskStory(stage, t, advance) {
-    window.LevelStory.run(stage, t, advance, { back: comeBack, slip: () => { taskHinted = true; }, quiet: interruptSpeech, style: (n) => chapterPlay?.styleTask(n) });
+    window.LevelStory.run(stage, t, advance, { back: comeBack, keep: advance.keep, slip: () => { taskHinted = true; }, quiet: interruptSpeech, style: (n) => chapterPlay?.styleTask(n) });
   }
 
   // ---------- Task: shun or zhun (soundsort.js) ----------
   function taskSort(stage, t, advance) {
-    window.SoundSort.run(stage, t, advance, { back: comeBack, slip: () => { taskHinted = true; }, style: (n) => chapterPlay?.styleTask(n) });
+    window.SoundSort.run(stage, t, advance, { back: comeBack, miss: (word, said) => window.Track?.miss(state, 'sort', word, [said]), slip: () => { taskHinted = true; }, style: (n) => chapterPlay?.styleTask(n) });
   }
 
   // ---------- Task: read a short passage, then one question (passages.js, adapt.js) ----------
@@ -3179,7 +3186,7 @@
       h('p', null, h('b', null, `Harder words spelled from memory: ${words.harder.learned.length} of ${words.harder.total}`), words.harder.learned.length ? ' · ' + words.harder.learned.join(', ') : ''),
       words.harder.practising.length ? h('p', null, h('b', null, 'Practising: '), words.harder.practising.join(', ')) : '',
       h('p', null, h('b', null, `Foods spelled from memory: ${words.foods.learned.length} of ${words.foods.total}`), words.foods.learned.length ? ' · ' + words.foods.learned.join(', ') : ''),
-      h('label', { class: 'toggle' }, h('span', null, 'A short story in each level, read twice'),
+      h('label', { class: 'toggle' }, h('span', null, 'A short story in each level (twice at first, then once)'),
         h('input', { type: 'checkbox', checked: state.settings.levelStories !== false ? 'checked' : false, onchange: (e) => { state.settings.levelStories = e.target.checked; save(); } })),
       h('label', { class: 'toggle' }, h('span', null, 'Everyday and food words in levels'),
         h('input', { type: 'checkbox', checked: state.settings.everyday !== false ? 'checked' : false, onchange: (e) => { state.settings.everyday = e.target.checked; save(); } })),
@@ -3218,10 +3225,12 @@
     const going = h('div', { class: 'card', id: 'going' }, h('h3', null, 'How it’s going'),
       !seen || (!seen.kinds.length && !seen.firsts) ? h('p', null, 'Play a level and this fills in.') : [
         h('p', null, h('b', null, 'Bosses beaten on the first try: '), seen.firsts ? `${seen.firstWins} of the last ${seen.firsts}. About two in three is a good challenge.` : 'none fought yet.'),
-        seen.lost ? h('p', null, `Of the last ${seen.lost} lost fights, ${seen.near} ended with the boss nearly beaten.`) : '',
+        seen.lost ? h('p', null, `Of the last ${seen.lost} lost fights, ${seen.near} ended with the boss nearly beaten.` + (seen.slow + seen.strikes ? ` ${seen.slow} ran out of time and ${seen.strikes} used up the strikes.` : '')) : '',
         seen.kinds.length ? h('table', null, h('tr', null, h('th', null, 'Kind of step'), h('th', null, 'Steps'), h('th', null, 'Right first time'), h('th', null, 'Seconds each')),
           seen.kinds.map(([k, n, ok, sec]) => h('tr', null, h('td', null, KIND[k]), h('td', null, String(n)), h('td', null, share(ok, n)), h('td', null, String(Math.round(sec / n)))))) : '',
         seen.at.filter((a) => a[0]).length > 1 ? h('p', null, h('b', null, 'Right first time as the day goes on: '), seen.at.map((a, i) => a[0] >= 5 ? ['0–10', '10–20', '20–30', '30+'][i] + ' min ' + share(a[1], a[0]) : '').filter(Boolean).join(' · ')) : '',
+        seen.built.length ? h('p', null, h('b', null, 'Words he needed help building: '), seen.built.map(([w, n, put]) => w + (put ? ' (tried ' + put + ')' : '') + (n > 1 ? ' ×' + n : '')).join(' · ')) : '',
+        seen.sorted.length ? h('p', null, h('b', null, 'Shun or zhun mix-ups: '), seen.sorted.map(([w, n, said]) => `${w} (said ${said})` + (n > 1 ? ' ×' + n : '')).join(' · ')) : '',
         seen.picks.length ? h('p', null, h('b', null, 'Sentence mix-ups: '), seen.picks.map(([k, n]) => k + (n > 1 ? ' ×' + n : '')).join(' · ')) : '']);
 
     const resultLabel = (r) => {

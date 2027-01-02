@@ -41,7 +41,7 @@ window.SoundSort = (() => {
           WF.beep(good ? 'good' : 'bad');
           fb.className = 'feedback ' + (good ? 'good' : 'warn');
           fb.textContent = good ? 'Yes! ' + word + ', like ' + k.like + '.' : 'Listen to the end.';
-          if (!good) { if (clean) { clean = false; o.slip(); o.back(word); } }
+          if (!good) { clean = false; o.slip(); o.back(word); o.miss?.(word, k.name); }
           await Promise.all([WF.say(word), new Promise((r) => setTimeout(r, 900))]);
           if (!b.isConnected) return;
           if (!good) { locked = false; fb.textContent = 'Say it slowly. Which one is it?'; return; }
