@@ -60,7 +60,9 @@
 .cx-end-copy{display:flex;flex-direction:column;gap:1.5vmin;font-size:var(--word);font-weight:800;max-width:min(560px,100%)}
 .cx-end-copy p{margin:0}.cx-end-copy h2{text-align:left}.cx-row{justify-content:flex-start}
 .cx-gain{color:#1f6d14;font-size:1.3em}.cx-next{background:var(--ink);color:var(--ivory);padding:.4em .7em}
-.sr-comics{background:#ffd62e!important;color:#101a38!important;font-weight:900}
+/* Comics button in the Stories header: it sits with the star count in the last column */
+[data-read] .sr-comics{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.36em .9em;border:3px solid #101a38;border-radius:10px;background:#ffd62e;color:#101a38;font-weight:900;text-shadow:none;box-shadow:3px 4px 0 #101a38;white-space:nowrap}
+.sr-right{justify-self:end;display:flex;align-items:center;gap:.5em;flex-wrap:wrap;justify-content:flex-end}
 @media (orientation:portrait){
   .cx-grid{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
   .cx-grid.one{grid-template-rows:1fr}

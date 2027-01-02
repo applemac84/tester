@@ -1100,6 +1100,9 @@ const want = name => !only || only.includes(name)
       // Hidden from the player until a grown-up turns it on
       await p.evaluate(() => window.WordForge.showReads()); assert.equal(await p.locator('.sr-comics').count(), 0)
       await p.evaluate(() => window.WordForge.showParent()); await p.locator('#comics-card input').check({ force: true }); await p.evaluate(() => window.WordForge.showReads())
+      // The button sits beside the star count, not stretched across the header
+      const [comicBtn, starBtn] = [await p.locator('.sr-comics').boundingBox(), await p.locator('.sr-progress').boundingBox()]
+      assert(comicBtn.width < 180 && comicBtn.height >= 48 && comicBtn.x + comicBtn.width <= starBtn.x && Math.abs(comicBtn.y - starBtn.y) < 4, 'Comics button ' + JSON.stringify([comicBtn, starBtn]))
       await p.locator('.sr-comics').click(); const off = await check('shelf'); const bank = (await p.read()).bank
       await tap('Read it')
       assert.equal(await p.locator('.cx-panel:visible').count(), 1); assert.equal(await p.getByText('Hear it').isVisible(), false)

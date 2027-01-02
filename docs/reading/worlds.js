@@ -159,10 +159,10 @@ window.ReadWorlds = (() => {
       choose(focus ?? suggest(section).i);
     }
     const first=selected ?? suggest(list).i;
+    const starCount=button('progress','My stars and charts',awards,icon(h,'star'),total+'/'+stories.length*3,icon(h,'chart'));
     app.append(h('div',{class:'sr-library'},
       h('header',null,button('homebtn','Home',()=>{selected=null;home();},icon(h,'home')),h('h1',null,'Stories'),
-        comics ? button('comics','Comics',()=>{selected=null;comics();},'Comics') : '',
-        button('progress','My stars and charts',awards,icon(h,'star'),total+'/'+stories.length*3,icon(h,'chart'))),
+        comics ? h('div',{class:'sr-right'},button('comics','Comics',()=>{selected=null;comics();},'Comics'),starCount) : starCount),
       tabs,feature,shelf));
     openWorld(Math.floor(first/8),first);
   }
